@@ -9,7 +9,7 @@ const OLD3={pass:{'1-1':true},seen:{'1-1':true},fails:{'1-2':3},inst:{},met:true
 const STORES={3:{'teumtak-3':OLD3},4:{'teumtak-4':OLD4,'teumtak-3':OLD3,'teumtak-score':{pass:{'5-8':true},all:true}},new:{'teumtak-score':{pass:{'5-8':true},all:true,calib:.3}},again:{'teumtak-5':{...OLD4,look:'음표',star:{'1-1':3},sign:{'1-4':true}},'teumtak-4':{pass:{'2-1':true}},'drum-calib':.2}},STORE=STORES[CASE]||{};
 W.fetch=async()=>({ok:false});W.localStorage={getItem:k=>STORE[k]?JSON.stringify(STORE[k]):null,setItem:(k,v)=>KEEP.push([k,v]),removeItem:k=>KEEP.push(k)};W.document={documentElement:el(),getElementById:i=>els[i]??=el(),addEventListener(){}};
 const V=W.stub={arms:[{},{}],arm:0,struck:[],moods:[],sc:null,B:0};
-const STUB=`const s=globalThis.stub;export const arms=s.arms;export const strike=()=>{s.arm++},struck=(k,t,kind)=>s.struck.push([kind]),mood=m=>s.moods.push(m),setPads=()=>{},press=()=>{},layout=()=>{},setInst=l=>{s.inst=l},hitInst=()=>{},hatY=()=>200,join=()=>{s.arm2=(s.arm2||0)+1},draw=(t,B,w,bpm,sc)=>{s.sc=sc;s.spin=w;s.B=B},loadTiger=async()=>{};`;
+const STUB=`const s=globalThis.stub;export const arms=s.arms;export const strike=()=>{s.arm++},struck=(k,t,kind)=>s.struck.push([kind]),mood=m=>s.moods.push(m),setPads=()=>{},press=()=>{},layout=()=>{},setInst=l=>{s.inst=l},hitInst=()=>{},hatY=()=>200,draw=(t,B,w,bpm,sc)=>{s.sc=sc;s.spin=w;s.B=B},loadTiger=async()=>{};`;
 registerHooks({resolve:(s,c,n)=>s==='./stage.js'?{url:'stub:stage',format:'module',shortCircuit:true}:n(s,c),load:(u,c,n)=>u==='stub:stage'?{format:'module',source:STUB,shortCircuit:true}:u.endsWith('.js')?n(u,{...c,format:'module'}):n(u,c)});
 await import('./game.js');
 const{STAGES,SIGNS,SONGS,nameOf,BPM}=await import('./core.js');
@@ -26,7 +26,7 @@ const G=window.game,T=G.snd.test,DT=1/60,bad=[],out=[],ok=(c,m)=>{if(!c)bad.push
 const SPB=60/BPM,DRUM=['쿵','덕','덩'],CHILD=['sign','prac','game','song'];
 /* 한 판. how(음) → 칠 때의 어긋남(초) 또는 null(안 침). 끝까지 돌리며 언제나 지켜야 할 것을 함께 본다 */
 async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=false}={}){
- if(G.mode!=='home')G.goHome();const P=G.fresh();if(!sign)P.sign=Object.fromEntries(STAGES.map(s=>[s.id,true]));Object.assign(P,p);G.P=P;const t0=T.t+=50;T.log.length=0;V.arm2=0;let heard=0;V.arm=0;V.struck.length=0;V.moods.length=0;G.sel=id;await G.start(id,force);
+ if(G.mode!=='home')G.goHome();const P=G.fresh();if(!sign)P.sign=Object.fromEntries(STAGES.map(s=>[s.id,true]));Object.assign(P,p);G.P=P;const t0=T.t+=50;T.log.length=0;let heard=0;V.arm=0;V.struck.length=0;V.moods.length=0;G.sel=id;await G.start(id,force);
  const bars=[],says=[],nums=[],seen=new Set(),done=new Set(),E=m=>ok(false,id+' '+m);let end=T.t+max,last=null,ps=-1e9,halts=0,was=null,early=0,played=0,B0=null,wasHold=false,held=0,h0=null,stuck=false,woke=-9;
  while(T.t<end){T.t+=DT;G.step(T.t);const did=await each?.(T.t,G);if(did)woke=T.t;if(did==='skip'){ps=-1e9;continue}if(did){done.clear();seen.clear();was=null;B0=null;last=null;ps=-1e9;continue}const r=G.run,say=els.say.classList.contains('no')?'':els.say.textContent,num=els.num.textContent;
   if(say&&says.at(-1)!==say)says.push(say);if(num&&nums.at(-1)!==num)nums.push(num);if(!num&&nums.at(-1))nums.push('');
@@ -47,12 +47,12 @@ async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=f
    for(const n of r.notes){if(n.bar<(r.resume??0))continue;const on=sc.notes.includes(n),want=!n.b.hide&&!n.b.off[n.k]&&(CHILD.includes(n.b.role)||n.b.role==='listen');if(on!==want)E(`악보의 음 ${n.b.role} ${on}`);if(on&&!seen.has(n)){seen.add(n);if(n.s-s<Math.min(4.67*r.spb,n.s+.4)&&r.cur&&T.t-woke>.3)E(`음이 갑자기 나타남 ${n.b.role} ${((n.s-s)/r.spb).toFixed(2)}`)}
     if(on&&s>=n.s&&s-DT<n.s-1e-9){cells++;if(Math.abs(n.s-(n.bar*4+n.beat)*r.spb)>1e-9)E('음의 때');if(!sc.bars.includes(n.b)||!n.b.vs?.some(v=>!v.rest&&v.b===n.beat))E(`음표에 없는 음 ${n.b.role} ${n.beat}`)}}
    for(const b of sc.bars)if(['ready','count','rest','lead','tell','ens'].includes(b.role))E('빈 악보여야 할 마디 '+b.role)}
-  /* 호랑이는 늘 춤춘다. 아이가 칠 차례에는 팔을 들지 않고 상모도 돌리지 않는다 */
-  if(b){if(B0!=null&&V.B<=B0)E('춤이 멈춤 '+b.role);B0=V.B;if(CHILD.includes(b.role)&&b.jam!=='app'&&b.out==null){if(!!V.spin!==r.chain>=4)E('이어 맞힌 만큼만 상모가 돎 '+b.role);if(x-b.i*4<3.4&&V.arms.some(a=>a.next<1e8))E('아이 차례에 팔을 듦 '+b.role)}}
+  /* 호랑이는 늘 춤춘다. 아이가 치든 안 치든 두 팔은 악보의 다음 음을 제때 겨눈다 */
+  if(b){if(B0!=null&&V.B<=B0)E('춤이 멈춤 '+b.role);B0=V.B;if(CHILD.includes(b.role)&&b.jam!=='app'&&b.out==null){if(!!V.spin!==r.chain>=4)E('이어 맞힌 만큼만 상모가 돎 '+b.role);for(const k of[0,1]){const w=r.notes.filter(n=>n.k===k&&!n.arm&&sc.notes.includes(n)).map(n=>r.t0+n.s);if(w.length&&Math.abs(V.arms[k].next-Math.min(...w))>1e-9)E('호랑이가 다음 음을 겨누지 않음 '+b.role)}}}
   if(b?.role==='listen'&&r.notes.some(n=>n.bar===b.i&&(G.childs(n)||!n.b.auto[n.k])))E('자동인데 내 구슬');
   for(const n of r.notes){if(n.st||done.has(n)||!G.childs(n)||n.bar<(r.resume??0))continue;const d=how(n);if(d==null)continue;if(s>=n.s+d-1e-6&&s<n.s+d+.3){done.add(n);played++;G.tap(n.k,Math.max(r.t0+n.s+d,T.t-DT))}}}
- /* 맞힌 것은 하나하나 몸통, 가락의 음, 호랑이의 팔이 함께. 톡과 툭은 이제 없다 */
- const cnt=x=>T.log.filter(y=>y[0]===x&&!(G.mode==='result'&&y[1]>T.t)).length;if(cnt('쾅')!==V.arm2||cnt('빛')!==V.arm2||cnt('톡')||cnt('툭'))E('맞힌 소리 '+[cnt('쾅'),cnt('빛'),V.arm2]);if(V.arm2)hitsAll+=V.arm2;
+ /* 맞힌 것은 하나하나 몸통, 가락의 음이 함께. 톡과 툭은 이제 없다 */
+ const cnt=x=>T.log.filter(y=>y[0]===x&&!(G.mode==='result'&&y[1]>T.t)).length;if(cnt('쾅')!==cnt('빛')||cnt('톡')||cnt('툭'))E('맞힌 소리 '+[cnt('쾅'),cnt('빛')]);hitsAll+=cnt('쾅');
  const res=G.run?.res||null;return{id,mode:G.mode,star:G.P.star[id],bars,roles:bars.filter((x,i)=>x!==bars[i-1]).join('>'),pass:!!G.P.pass[id],res,sec:Math.round(T.t-t0),log:G.P.log.at(-1),fails:G.P.fails[id]||0,says,nums,halts,played,held,stuck,drums:T.log.filter(x=>DRUM.includes(x[0])&&!(G.mode==='result'&&x[1]>=T.t-.02)).length,wood:T.log.filter(x=>x[0]==='나무').length,arm:V.arm,struck:V.struck.map(x=>x[0])}}
 const R=(...a)=>a.flatMap(([r,n=1])=>Array(n).fill(r)),gameOf=s=>R(['count'],['game',s.game]),againOf=s=>[...R(['ready']),...gameOf(s)],ALL=STAGES.map(s=>s.id);
 const setsOf=s=>s.prac?R(['count'],['prac',s.prac],['rest']):[],byId=id=>STAGES.find(s=>s.id===id);
@@ -64,8 +64,8 @@ for(const id of ALL){
  const q=await play(id,()=>0,{p:seenP(id)});ok(q.pass&&J(q.bars)===J(againOf(byId(id))),id+' 다시 하기 '+q.bars);
  /* 한 번도 안 침: 세 묶음 뒤에 노래가 서고 말을 건다. 게임까지 가는 S는 그냥 끝난다 */
  const m=await play(id,()=>null,{max:200});ok(!m.pass,id+' 모두 놓침');if(STAGES.find(s=>s.id===id).prac)ok(m.says.includes('북을 쳐 봐.')&&m.says.includes('준비되면 눌러 줘.')&&m.halts>1&&m.fails===0,id+' 안 치면 기다림 '+J(m));
- /* 다시 하기를 모두 놓침: 장구는 하나도 안 울리고 호랑이도 가만히 */
- {const n=await play(id,()=>null,{p:seenP(id)}),notes=G.run.notes.filter(n=>n.b.role==='game').length;ok(n.fails===1&&n.res.inst===0,id+' 게임만 놓침 '+J(n.res));ok(n.drums===0&&n.arm===0&&!n.struck.length,`${id} 놓친 판의 소리와 팔 ${n.drums} ${n.arm}/${notes}`);ok(V.moods.every(x=>x==='calm'),id+' 놓쳐도 보통 얼굴')}
+ /* 다시 하기를 모두 놓침: 장구는 하나도 안 울리고 호랑이는 악보의 음을 다 친다 */
+ {const n=await play(id,()=>null,{p:seenP(id)}),notes=G.run.notes.filter(n=>n.b.role==='game').length;ok(n.fails===1&&n.res.inst===0,id+' 게임만 놓침 '+J(n.res));ok(n.drums===0&&n.arm===notes&&!n.struck.length,`${id} 놓친 판의 소리와 팔 ${n.drums} ${n.arm}/${notes}`);ok(V.moods.every(x=>x==='calm'),id+' 놓쳐도 보통 얼굴')}
  const l=await play(id,()=>.1);ok(l.pass&&Math.abs(l.log.m-.1)<.02,id+' 0.1초 늦음 '+J(l));
  const w=await play(id,n=>n.b.role==='game'?(id[0]==='1'?.32:.21):0);ok(!w.pass&&w.struck.includes('late')&&!V.moods.includes('late'),id+' 0.21초 늦음');
  const e=await play(id,n=>n.b.role==='game'?(id[0]==='1'?-.32:-.21):0);ok(!e.pass&&e.struck.includes('early')&&!V.moods.includes('early'),id+' 0.21초 빠름');

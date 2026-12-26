@@ -52,7 +52,7 @@ const el=()=>{const c=new Set(),o={hidden:true,textContent:'',innerHTML:'',style
 const els={},W=globalThis,KEEP={},OLD={pass:{'1-1':true,'2-1':true,song1:true},star:{'1-1':3,'2-1':2,song1:1},seen:{'1-1':true},fails:{'2-2':1},inst:{},sign:{'1-1':true,'1-4':true},look:'음표',log:[{id:'1-1'}]};
 KEEP['teumtak-5']=JSON.stringify(OLD);KEEP['drum-calib']='0.12';
 W.window=W;W.location={search:'?test',hostname:'localhost'};W.innerWidth=1180;W.innerHeight=820;W.addEventListener=()=>{};W.requestAnimationFrame=()=>{};W.setInterval=()=>{};W.setTimeout=()=>{};W.matchMedia=()=>({matches:false});W.getComputedStyle=()=>({});W.localStorage={getItem:k=>KEEP[k]??null,setItem:(k,v)=>{KEEP[k]=v},removeItem(){}};W.document={documentElement:el(),getElementById:i=>els[i]??=el(),addEventListener(){}};
-const V=W.stub={arms:[{},{}]};const STUB=`const s=globalThis.stub;export const arms=s.arms,strike=()=>{},struck=()=>{},mood=()=>{},setPads=()=>{},press=()=>{},layout=()=>{},setInst=()=>{},hitInst=()=>{},hatY=()=>200,join=()=>{},draw=(t,B,w,b,sc)=>{s.sc=sc},loadTiger=async()=>{}`;
+const V=W.stub={arms:[{},{}],hits:[]};const STUB=`const s=globalThis.stub;export const arms=s.arms,strike=(k,t)=>s.hits.push([k,t]),struck=()=>{},mood=()=>{},setPads=()=>{},press=()=>{},layout=()=>{},setInst=()=>{},hitInst=()=>{},hatY=()=>200,join=()=>{},draw=(t,B,w,b,sc)=>{s.sc=sc},loadTiger=async()=>{}`;
 registerHooks({resolve:(s,c,n)=>s==='./stage.js'?{url:'stub:stage',format:'module',shortCircuit:true}:n(s,c),load:(u,c,n)=>u==='stub:stage'?{format:'module',source:STUB,shortCircuit:true}:u.endsWith('.js')?n(u,{...c,format:'module'}):n(u,c)});
 await import('./game.js');const G=window.game,T=G.snd.test,DT=1/60;T.t=1000;
 /* 옛 진도: 별과 통과가 그대로, 일곱 리듬이 먼저, 상자는 비어 있다 */
@@ -94,6 +94,10 @@ G.P=fresh();assert.equal((await play('p5',n=>n.b.pat.fine?0:null)).bars,'ready~ 
  G.P=Object.assign(G.fresh(),{sign:{'1-1':true,'1-4':true}});a=await play('p7',()=>0);assert.equal(a.says.join(),RHYTHMS[6].say)}
 /* 시범에 바로 이어지는 첫 음은 조금 빨리 쳐도 맞는다 */
 G.P=fresh();for(const id of['p1','p4'])for(const d of[-.1,.1]){const a=await play(id,()=>d);assert(a.log.hit===a.log.tot,id+' 첫 음 '+d+JSON.stringify(a.log))}
+/* 호랑이는 늘 정박: 아이가 제때, 늦게, 마구 치든 안 치든 악보의 음마다 한 번, 그때에 친다. 북소리는 새로 나지 않는다 */
+{const at=async(id,how)=>{G.P=Object.assign(fresh(),{box:Object.fromEntries(ids.map(x=>[x,true]))});V.hits.length=0;let R;const a=await play(id,how,(t,G)=>{R=G.run??R}),rel=(k,t)=>k+' '+t.toFixed(4),want=R.notes.filter(n=>!n.b.hide||n.b.out!=null).map(n=>rel(n.k,n.s)).sort(),got=V.hits.map(([k,t])=>rel(k,t-R.t0)).sort();assert.deepEqual(got,want,id+' 정박');return got};
+ for(const id of['e3','e5','e6','e7','big3']){const a=await at(id,()=>0);for(const how of[()=>null,()=>.2,n=>(n.beat*7.3%1-.5)*.3])assert.deepEqual(await at(id,how),a,id+' 터치에 따라 달라짐')}
+ for(const id of ids)await at(id,()=>null);await at('e5',()=>null);assert(!T.log.some(x=>['쿵','덕'].includes(x[0])),'안 친 북소리')}
 /* 멈췄다 이어도, 멈추고 나가도 */
 for(const at of[.5,1.5,2.4,3.96,4.5]){let k=0;const a=await play('p6',()=>0,async(t,G)=>{const r=G.run;if(!k&&r&&(t-r.t0)/(4*r.spb)>=at){k=1;G.pause();T.t+=30;await G.resume();return true}});assert(k&&a.mode==='result'&&a.log.hit===a.log.tot,'멈춤 '+at+JSON.stringify(a))}
 {G.P=fresh();let k=0;await play('p1',()=>0,(t,G)=>{if(!k&&G.run?.cur?.role==='prac'){k=1;G.pause();G.goHome()}});assert(!G.P.box.p1&&G.mode==='home','나가면 상자가 없다')}

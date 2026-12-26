@@ -95,31 +95,24 @@ const YB=[[0,0,0,0,...yv],[.09,.36,.02,0,-.46,.44,.75],[.21,.7,.2,.04,-.82,0,.56
 /* 표 사이를 부드럽게 잇는다. 양 끝(북면에 닿는 순간)만 꺾여서 튕긴다 */
 const along=(L,p,o)=>{let i=0;while(i<L.length-2&&p>L[i+1][0])i++;const a=L[i],b=L[i+1],z=L[i-1],y=L[i+2],d=b[0]-a[0],k=(p-a[0])/d;
  for(let j=1;j<7;j++){const s=(b[j]-a[j])/d,m=z?(b[j]-z[j])/(b[0]-z[0]):s,n=y?(y[j]-a[j])/(y[0]-a[0]):s;o[j-1]=a[j]+k*(d*m+k*(3*(b[j]-a[j])-d*(2*m+n)+k*(d*(m+n)-2*(b[j]-a[j]))))}return o};
-const X1=[],X2=[],SNAP=.055;
-const swing=(a,t,B)=>{const g=a.s<0,S0=g?GS:YS,S1=g?GB:YB,o=a.o,e0=t-a.hit;
- /* 직접 칠 때는 준비 동작 없이 지금 자세에서 바로 친다 */
- if(a.me&&e0>=0&&e0<.12&&a.from&&!a.snap){a.snap=true;a.sf=a.from.slice();a.sk=a.fk;a.sn=SNAP+.045*sm(.2,1,a.from[1])}
- /* 손이 먼저 닿을 자리에 오고, 채 끝은 바깥에 남았다가 마지막에 돌아 들어온다 */
- if(a.me&&a.snap&&e0<a.sn){const k=max(0,e0/a.sn),h=sm(0,.7,k);along(S0,0,X1);for(let j=0;j<6;j++)o[j]=mix(a.sf[j],X1[j],j<3?h:k*k*k);
-  if(g)o[3]+=1.3*sm(.3,1,a.sf[1])*sin(PI*k);a.k=a.sk*(1-h);a.from=o.slice();a.fk=a.k;a.t=t;return}
+const X1=[],X2=[];
+const swing=(a,t,B)=>{const g=a.s<0,S0=g?GS:YS,S1=g?GB:YB,o=a.o,e=t-a.hit;
  /* 다음 타격까지 멀면 크게, 가까우면 작게. 센 박은 가까워도 조금 더 크게 */
- const e=a.me?max(0,e0-(a.sn||SNAP)):e0,to=a.next-t,gap=e+to,G=sm(.4,.9,gap),A=g?max(sm(.8,1.15,gap),a.big?G:0):G*(a.big?1:.7+.3*sm(.8,1.15,gap)),C=min(gap,mix(.65,1.3,g?A:G)),D=A*(1-sm(1,1.35,gap/C)*sm(.55,.95,to/C));
- const p=min(a.me?.9:1,max(min(e/C,gap>C?.3:1),1-to/C)),r=sm(.15,.5,e/C)*sm(.45,.8,to/C)*sm(1,1.35,gap/C);
+ const to=a.next-t,gap=e+to,G=sm(.4,.9,gap),A=g?max(sm(.8,1.15,gap),a.big?G:0):G*(a.big?1:.7+.3*sm(.8,1.15,gap)),C=min(gap,mix(.65,1.3,g?A:G)),D=A*(1-sm(1,1.35,gap/C)*sm(.55,.95,to/C));
+ const p=min(1,max(min(e/C,gap>C?.3:1),1-to/C)),r=sm(.15,.5,e/C)*sm(.45,.8,to/C)*sm(1,1.35,gap/C);
  along(S0,p,X1);along(S1,p,X2);
  /* 다음 타격까지 멀면 박에 맞춰 흔들며 기다린다. 채 끝은 북면 가운데 쪽. 궁채는 팔을 들고 있는 것이 기본 */
  const n=sin(PI*B+(g?0:1.2)),n2=sin(PI*B-(g?.9:-.3)),R0=g?[.4-.04*n,1+.06*n,-.08,...gu(-.08+.14*n2)]:[.42+.05*n,.1+.05*n,.02,-.5+.07*n2,.4,.74];
  for(let j=0;j<6;j++)o[j]=mix(mix(X1[j],X2[j],D),R0[j],r);
  let K=g?mix(D,1,r)*sm(0,.16,p)*(1-sm(.9,1,p)):1;
- /* 직접 칠 때는 언제 칠지 모르니 앞 자세에서 부드럽게 따라간다 */
- if(a.snap&&e0>=.12)a.snap=false;if(a.sf){a.sf=null;a.from=along(S0,0,[]);a.fk=0} /* 닿은 자세에서 이어 간다 */
- if((a.me||t<a.soft)&&a.from){const q=max(0,min(.05,t-a.t)),f=1-exp(-q*18),f2=1-exp(-q*(g?11:16));for(let j=0;j<6;j++)o[j]=mix(a.from[j],o[j],j<3?f:f2);K=mix(a.fk,K,f)}
+ /* 쉬다가 칠 것이 생기면 앞 자세에서 부드럽게 따라간다 */
+ if(t<a.soft&&a.from){const q=max(0,min(.05,t-a.t)),f=1-exp(-q*18),f2=1-exp(-q*(g?11:16));for(let j=0;j<6;j++)o[j]=mix(a.from[j],o[j],j<3?f:f2);K=mix(a.fk,K,f)}
  a.k=a.fk=K;a.t=t;a.from=o.slice()};
 /* 자세만: 검수할 때는 pose를 바로 부른다 */
 let beat=0,pt=0;const dr0=new T.Euler(0,0,.19),dp0=V(0,.4,.88);
 function pose(t,B,ph){beat=B;
- const dt=t-pt,quick=a=>a.next===1e9,hf=dt>=0&&dt<.1?1-exp(-dt*(arms.every(quick)?24:9)):1;pt=t; /* 한 팔이 확 내려와도 몸통은 천천히 따라간다 */
- /* 더 칠 것이 없으면 팔을 두 배 빨리 내린다. 아이 차례가 되기 전에 가만히 있도록 */
- for(const a of arms){swing(a,quick(a)?a.hit+2*(t-a.hit):t,B);a.h=mix(a.h||0,max(0,min(1,a.o[1]/1.2)),hf)}
+ const dt=t-pt,hf=dt>=0&&dt<.1?1-exp(-dt*9):1;pt=t; /* 한 팔이 확 내려와도 몸통은 천천히 따라간다 */
+ for(const a of arms){swing(a,t,B);a.h=mix(a.h||0,max(0,min(1,a.o[1]/1.2)),hf)}
  const lh=arms[0].h,rh=arms[1].h;
  /* 오금: 박에 굽고 박 사이에 편다. 엉덩이만 내려가고 발은 땅에 붙어 있다 */
  const dip=((cos(2*PI*ph)+1)/2)**1.5, bend=.03+mix(.17,.22,spin)*dip, lift=sin(PI*ph)**1.4*mix(.08,.17,spin), foot=((floor(B)%2)+2)%2;
@@ -268,11 +261,9 @@ let moodNow='calm',moodEnd=0;
 export function mood(m,t,hold=false){moodEnd=hold?Infinity:t+.5;if(m===moodNow)return;moodNow=m;paint(fg,m);faceT.needsUpdate=true}
 
 /* ── 여기부터 게임이 쓰는 것 ── */
-for(const a of arms){a.me=false;a.soft=0}
+for(const a of arms)a.soft=0;
 /* 호랑이의 팔 하나가 박에 닿음 */
-export const strike=(k,t)=>{arms[k].me=false;arms[k].hit=t};
-/* 아이가 맞힌 순간 같이 친다: 준비 동작 없이 지금 자세에서 바로 내려친다(swing의 me 갈래) */
-export const join=(k,t)=>Object.assign(arms[k],{me:true,snap:false,hit:t});
+export const strike=(k,t)=>{arms[k].hit=t};
 /* 합주 악기: 북, 징, 꽹과리. 아직 안 온 자리는 옅게 비어 보인다 */
 const gold=new T.MeshPhysicalMaterial({color:'#e0a93c',roughness:.34,metalness:.35,clearcoat:.4}),ghost=new T.MeshBasicMaterial({color:'#fff4ec',transparent:true,opacity:.34,depthWrite:false});
 const inst=[[-2.55,.75],[-1.95,-1.25],[1.95,-1.25]].map(([x,z],i)=>{const g=new T.Group(),h=new T.Group();g.position.set(x,0,z);g.add(h);S.add(g);g.visible=false;

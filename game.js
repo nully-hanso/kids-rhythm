@@ -198,7 +198,7 @@ function tick(t){
  /* 기호의 도움 소리는 음마다 그때 정한다. 박째로 예약하면 기다리는 동안 먼저 울린다 */
  for(const n of r.notes)if(n.b.role==='sign'&&!n.wood&&n.bar>=upto&&s>n.s-.12&&!n.st){n.wood=true;snd.wood(r.t0+n.s,.3)}
  for(const n of r.notes)if(s>=n.s&&n.bar>=upto){
-  if(!n.arm){n.arm=true;if(moves(n.b))view.strike(n.k,r.t0+n.s)}
+  if(!n.arm){n.arm=true;if(plays(n))view.strike(n.k,r.t0+n.s)}
   if(!n.st&&n.b.auto[n.k]){n.st='hit';n.t=t;if(shown(n))view.struck(n.k,t,'hit')}}
  for(const n of sweep(r.notes.filter(n=>childs(n)&&n.bar>=upto),s,r.near)){n.t=t;r.chain=chain(r.chain,false)}
  while(r===run&&r.ev<=r.last&&s>=(r.ev+1)*barLen()-tail(r)){const b=r.bars[r.ev++];if(b.role==='sign')evalSign(b);else if(b.ask)evalStep(b);else if(b.role==='prac'&&b.no===r.p?.n-1)evalSet(b);else if(b.role==='game')evalGame(b);else if(b.role==='song')evalSong(b)}
@@ -229,8 +229,8 @@ function tap(k,t){
  const ok=kind==='hit';r.chain=chain(r.chain,ok);n.level=levelOf(r.chain);view.struck(k,t,kind);
  /* 거의 맞은 것은 조용한 북뿐. 혼내는 소리는 없다 */
  if(!ok)return snd.drum(k,null,.35);
- /* 맞으면 빠르든 늦든 시원하게: 북, 몸통, 가락의 그때 음, 호랑이. 딱이면 종을 덤으로 */
- snd.drum(k);snd.boom(k);const m=noteAt(r.air,...inTune(n.bar,n.beat));snd.shine(m);view.join(k,t);if(!n.feel)snd.bell(m);
+ /* 맞으면 빠르든 늦든 시원하게: 북, 몸통, 가락의 그때 음. 호랑이는 치는 것과 상관없이 정박에 친다. 딱이면 종을 덤으로 */
+ snd.drum(k);snd.boom(k);const m=noteAt(r.air,...inTune(n.bar,n.beat));snd.shine(m);if(!n.feel)snd.bell(m);
  if(r.notes.some(m=>m.k!==k&&m.s===n.s&&m.st==='hit'&&childs(m)))snd.deong(null,.8)}
 /* 말풍선을 눌러 넘긴다 */
 function talkOn(t){const h=run?.halt;if(!h||paused||t-h.t<.4)return;say('');go(h.q(),t)}
@@ -372,15 +372,13 @@ for(const n of['contextmenu','gesturestart','dblclick','selectstart'])document.a
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#adult,#map,#over'))e.preventDefault()},{passive:false});
 
 /* ── 그리기 ── */
-/* 호랑이가 장구를 치는 마디: 시범, 연주의 "내가 치면"과 끝, 통과한 합주. 나머지는 치지 않고 춤만 춘다 */
-const moves=b=>!!b&&(b.role==='listen'||b.jam==='app'||b.out!=null||b.role==='ens'&&b.win);
+/* 호랑이가 치는 음: 악보에 보이는 모든 음(아이가 치든 안 치든 제때), 연주의 끝, 통과한 합주. 소리는 새로 내지 않는다 */
+const plays=n=>shown(n)||n.b.out!=null||n.b.role==='ens'&&n.b.win;
 let B=0,lastT=null;
 function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT)),on=r&&!r.halt;lastT=t;const s=on?(paused?paused.s:t-r.t0):0;
  /* 몸이 타는 박: 늘 춤추고, 노래가 있으면 그 박을 부드럽게 쫓아간다. 거꾸로 가지는 않는다 */
  if(paused);else if(on&&!r.hold&&s>-2){B+=dt/r.spb;let d=(s/r.spb-B)%2;if(d>1)d-=2;if(d<-1)d+=2;B+=Math.max(-dt/r.spb/2,d*Math.min(1,dt*6))}else B+=dt*(r?.bpm||C.BPM)/60;
- /* 팔은 호랑이가 칠 것만 준비한다. 아이가 칠 차례면 마디의 마지막 반 박, 아이의 음이 다 끝난 뒤부터 */
- const kid=on&&CHILD.includes(r.cur?.role)&&!moves(r.cur),busy=kid&&r.notes.some(x=>childs(x)&&!x.st&&x.bar===r.cur.i);
- for(const k of[0,1]){const a=view.arms[k];let n=null;if(on&&!paused&&!busy)for(const x of r.notes)if(x.k===k&&!x.arm&&moves(x.b)&&x.bar>=(r.resume??0)&&(!kid||x.b.jam==='app'&&x.s-s<r.spb/2)&&(!n||x.s<n.s))n=x;if(n){if(a.next===1e9)a.soft=t+.3;a.me=false}a.next=n?r.t0+n.s:1e9;a.big=n?n.beat===0:true}
+ for(const k of[0,1]){const a=view.arms[k];let n=null;if(on&&!paused)for(const x of r.notes)if(x.k===k&&!x.arm&&plays(x)&&x.bar>=(r.resume??0)&&(!n||x.s<n.s))n=x;if(n&&a.next===1e9)a.soft=t+.3;a.next=n?r.t0+n.s:1e9;a.big=n?n.beat===0:true}
  const n=on&&!paused?Math.floor(s/r.spb):0,c=on&&!paused&&mode==='play'&&n>=(r.cnt!=null?r.cnt*4-4:0)&&counts(Math.floor(n/4),r.cnt);num(c?(slowAt(Math.floor(n/4))?['1','1','시작','시작']:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
  view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,slow:i=>!!r.bars[i]?.slow,t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res}
