@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{RHYTHMS,rhythm,PLAYS,opened,half,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{RHYTHMS,rhythm,PLAYS,opened,half,played,swings,TIPS,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf}from'./tunes.js';
@@ -42,7 +42,7 @@ function pick(){const i=Math.max(0,WAY.indexOf(last)),id=[...WAY.slice(i),...WAY
    role: tell·sign 기호 만나기의 말과 기호 / lead 자동이 들어옴 / listen 자동 / ready 준비 / count 3·2·1·시작 / prac 내 구슬(연습) / rest 쉼 / game 내 구슬(게임) / ens 합주 / song 연주
    run.halt가 있으면 노래가 멈춰 있고, 아이가 누르면 halt.q를 이어 다시 간다 */
 function newRun(o){const{bpm}=o;run={kind:o.kind,st:o.st,bpm,spb:60/bpm,win:winOf(o.st?.id||o.x.id),air:o.st?o.st.id[0]:o.x.id[4],tn:0,chain:0,q:[],bars:{},notes:[],last:-1,ev:0,beat:0,t0:0,halt:null,end:o.end,cnt:null,off:[false,false],rec:{tut:0,prac:0,join:null},early:0,...o.x};run.near=nearOf(run.win,run.spb);return run}
-function addBar(spec){const i=++run.last,b={auto:[false,false],off:run.off,voice:false,pat:[[],[]],...spec,i,tally:newTally()};if(written(b))b.vs=values(b.pat,b.gap);run.bars[i]=b;for(const n of notesOf(b.pat,i,run.spb))run.notes.push({...n,b})}
+function addBar(spec){const i=++run.last,b={slow:!!spec.pat?.slow,auto:[false,false],off:run.off,voice:false,pat:[[],[]],...spec,i,tally:newTally()};if(written(b))b.vs=values(b.pat,b.gap);run.bars[i]=b;for(const n of notesOf(b.pat,i,run.spb))run.notes.push({...n,b})}
 function fill(to){while(run.last<to&&run.q.length)addBar(run.q.shift())}
 const CHILD=['sign','prac','game','song'],childs=n=>CHILD.includes(n.b.role)&&!n.b.auto[n.k],shown=n=>!n.b.off[n.k]&&written(n.b);
 /* 악보에 적는 마디. 준비, 숫자, 쉼, 합주는 빈 악보가 흐른다 */
@@ -70,9 +70,11 @@ function beginStage(id,force){
  const after=()=>tut?[...showQ(),...mineQ()]:mineQ(),first=C.SIGNS[id]&&!P.sign[id]&&force!=='prac'?()=>{run.sg={i:0,again:1,after};return signQ()}:after;
  enter('play');
  if(tut)talk(st.say,first,true);else go(first())}
-/* ── 일곱 리듬의 연습: 숫자 1마디 + 두 마디. 반 넘게 맞히거나 두 번(네 마디) 치면 다음 걸음. 누르기를 기다리지 않고 이어지며, 다 하면 몇 점이든 상자가 열린다 ── */
-function beginRhythm(id){const p=rhythm(id);newRun({kind:'learn',bpm:C.BPM,x:{id,air:p.air,steps:p.steps,step:0,tries:0,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:openBox});enter('play');go([{role:'ready',say:p.say},...stepQ()])}
-const stepQ=()=>[{role:'count'},...[0,1].map(no=>({role:'prac',no,ask:no===1,pat:run.steps[run.step],voice:true}))];
+/* 처음 만나는 기호면 그 말 한 마디 */
+const tip=(k,x)=>P.sign[k]||TIPS[k].old.every(o=>P.sign[o])?[]:[{...x,intro:true,tip:k,say:TIPS[k].say}];
+/* ── 일곱 리듬의 연습: 말 1마디 + 호랑이 1마디 + 두 마디. 그다음부터는 숫자 1마디 + 두 마디. 반 넘게 맞히거나 두 번(네 마디) 치면 다음 걸음. 누르기를 기다리지 않고 이어지며, 다 하면 몇 점이든 상자가 열린다 ── */
+function beginRhythm(id){const p=rhythm(id);newRun({kind:'learn',bpm:C.BPM,x:{id,air:p.air,steps:p.steps,step:0,tries:0,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:openBox});enter('play');const a=p.steps[0],x={role:'ready',slow:!!a.slow};go([...tip('hand',x),...id==='p7'?tip('rest',x):[],{...x,intro:true,say:p.say},{role:'listen',pat:a,auto:[true,true],voice:true},...stepQ().slice(1)])}
+const stepQ=()=>[{role:'count',slow:!!run.steps[run.step].slow},...[0,1].map(no=>({role:'prac',no,ask:no===1,pat:run.steps[run.step],voice:true}))];
 function nextStep(){run.tries=0;if(++run.step<run.steps.length)return stepQ();
  const g=run.g,[m,sd]=spread(g.d);P.box[run.id]=true;note({id:run.id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});return[]}
 function evalStep(b){const two={hit:0,tot:0,over:0,d:[]};for(const x of[run.bars[b.i-1],b]){const ns=mine(x),t=closeBar(x.tally,ns,x.i);count(two,ns,t);count(run.g,ns,t)}
@@ -147,18 +149,20 @@ function note(o){const r=run.rec;P.log.push({at:new Date().toISOString().slice(0
 
 /* ── 보상 연주 ── */
 function evalSong(b){const g=run.g,ns=mine(b);if(!ns.length)return;const t=closeBar(b.tally,ns,b.i);count(g,ns,t);g.run.add(t);g.pass=g.run.pass}
-function beginSong(id){const X=SONGS[id]||PLAYS[id],q=[...X.bars?[]:[{role:'song',intro:true}],{role:'song',intro:true,lead:true},...(X.bars||[]).map(pat=>({role:'song',pat}))];let prev;
+function beginSong(id){const X=SONGS[id]||PLAYS[id],q=[...X.bars?tip('dung',{role:'song'}):[{role:'song',intro:true}],{role:'song',intro:true,lead:true,slow:!!X.bars?.[0].slow},...(X.bars||[]).map(pat=>({role:'song',pat}))];let prev;
  X.sec?.forEach((s,n)=>{for(let i=0;i<4;i++){const sp={role:'song',peak:n>X.sec.indexOf('jam')};
    if(s==='jam')q.push(i%2?{...sp,pat:prev[(i>>1)%prev.length],jam:'me'}:{...sp,pat:prev[(i>>1)%prev.length],jam:'app',auto:[true,true],say:i?'':'내가 치면 따라 쳐 봐.'});
    else q.push({...sp,pat:s[i%s.length]})}if(s!=='jam')prev=[...new Set(s)]});
  if(!X.bars)q.push({role:'song',out:0},{role:'song',out:1,pat:[[0],[0]],auto:[true,true],hide:true});
- newRun({kind:'song',bpm:C.BPM,x:{id,len:q.length,...X.air&&{air:X.air}},end:()=>{const g=run.g,star=award(id,X.air?{...g,pass:half(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
+ newRun({kind:'song',bpm:C.BPM,x:{id,len:q.length,...X.air&&{air:X.air}},end:()=>{const g=run.g,star=award(id,X.air?{...g,pass:played(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
 
 /* ── 소리 예약: 박 하나 ── */
-function layers(i,b,n,g=1){const s=run.spb,x=run.t0+(i*4+b)*s,A=(k,d=0,v=1)=>{snd.INST[k](x+d*s,v*g);if(run.bars[i]?.role==='ens'||run.kind==='song')vis.push([k,x+d*s])};
- if(n>0&&b%2===0){A(0,0,b?.7:1);if(b===2)A(0,.5,.45)}
+/* 느린 마디 둘이 반주와 가락의 한 마디다 */
+const inTune=(i,b)=>{const p=phase(i);return run.bars[i]?.slow?[p>>1,p%2*2+b/2]:[p,b]},offOf=B=>B&&swings(B.pat)?2/3:.5,slowAt=i=>!!run.bars[Math.max(i,run.cnt??i)]?.slow;
+function layers(j,b0,n,g=1){const B=run.bars[j],w=B?.slow?2:1;if(b0%w)return;const s=run.spb*w,x=run.t0+(j*4+b0)*run.spb,[i,b]=w>1?inTune(j,b0):[j,b0],half=offOf(B),A=(k,d=0,v=1)=>{snd.INST[k](x+d*s,v*g);if(B?.role==='ens'||run.kind==='song')vis.push([k,x+d*s])};
+ if(n>0&&b%2===0){A(0,0,b?.7:1);if(b===2)A(0,half,.45)}
  if(n>1&&b===0&&i%2===0)A(1);
- if(n>2){if(b%2)A(2,0,.9);if(b===3)A(2,.5,.6)}}
+ if(n>2){if(b%2)A(2,0,.9);if(b===3)A(2,half,.6)}}
 const vis=[];
 /* 깔리는 가락. 숫자를 세거나 앱이 들어오는 마디 뒤에서 첫 마디부터 시작한다. 그 마디들과 노래의 머리는 받침만.
    보는 차례는 조금, 말로 알려 줄 때는 많이 작다 */
@@ -166,21 +170,21 @@ const alone=b=>['count','lead','tell'].includes(b?.role)||!!b?.intro;
 const phase=i=>{let j=i;while(j>=0&&!alone(run.bars[j]))j--;return i-j-1};
 const LOUD={game:1,prac:1,song:1,ens:1,listen:.7};
 /* 반 박 하나. 박 소리와 따로 예약한다: 기호에서 기다릴 때 반 박 뒤의 음이 먼저 울리지 않게 */
-function tune(n){const r=run,i=Math.floor(n/8),h=n%8,b=r.bars[i],x=r.t0+n/2*r.spb;if(!b||b.fin||b.out===1||b.role==='ens'&&!b.win)return;const g=LOUD[b.role]??.45,only=alone(b),p=only?0:phase(i);
- if(h%4===0)snd.bass(x,bassOf(r.air,p),h?g*.55:g);
- const m=only?null:noteOn(r.air,p,h);if(m!=null)snd.pluck(x,m,h?g*.8:g)}
+function tune(n){const r=run,i=Math.floor(n/8),h=n%8,b=r.bars[i],x=r.t0+n/2*r.spb;if(!b||b.fin||b.out===1||b.role==='ens'&&!b.win)return;if(b.slow&&h%2)return;const g=LOUD[b.role]??.45,only=alone(b),w=b.slow?2:1,[p,q]=only?[0,h/2/w]:inTune(i,h/2),k=q*2;
+ if(k%4===0)snd.bass(x,bassOf(r.air,p),k?g*.55:g);
+ const m=only?null:noteOn(r.air,p,k);if(m!=null)snd.pluck(x+(k%2?(offOf(b)-.5)*w*r.spb:0),m,k?g*.8:g)}
 /* 숫자를 세는 마디인가 */
 const counts=(i,c)=>c!=null&&i<c?CHILD.includes(run.bars[c]?.role):run.bars[i]?.role==='count'||!!run.bars[i]?.lead;
-function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.cnt;
- if(c!=null&&i<c)return counts(i,c)?snd.count(x,b===3):snd.tick(x,!b);
+function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.cnt,slow=slowAt(i),off=slow&&b%2,last=b===(slow?2:3);
+ if(c!=null&&i<c)return off?0:counts(i,c)?snd.count(x,last):snd.tick(x,!b);
  const B=run.bars[i];if(!B)return;
- if(B.role==='count')return snd.count(x,b===3);
+ if(B.role==='count')return off?0:snd.count(x,last);
  if(B.role==='song'){
   if(B.out===1){if(b)return;snd.deong(x);snd.INST[1](x);snd.bass(x,48)}
-  if(B.lead)snd.count(x,b===3);
+  if(B.lead&&!off)snd.count(x,last);
   if(B.out==null)layers(i,b,Math.max(levelOf(run.chain),B.peak?2:0),.6);else if(B.out===0)layers(i,b,3,.8)}
  else if(B.role==='ens'){if(B.fin&&b)return;if(B.fin){snd.deong(x);snd.INST.forEach((f,k)=>{f(x);vis.push([k,x])});snd.pluck(x,72)}else{snd.tick(x,!b,.7);layers(i,b,B.inst)}}
- else{snd.tick(x,!b,run.early>=4?1.7:1);if(['prac','game'].includes(B.role))layers(i,b,levelOf(run.chain),.55)}
+ else{if(!off)snd.tick(x,!b,run.early>=4?1.7:1);if(['prac','game'].includes(B.role))layers(i,b,levelOf(run.chain),.55)}
  /* 자동은 호랑이의 장구, 내 구슬은 작은 나무 소리(도움). 장구가 아니어서 놓치면 북이 빈 것이 들린다 */
  for(const k of[0,1])for(const q of B.pat[k])if(Math.floor(q)===b){const y=x+(q-b)*run.spb;if(['listen','ens','song'].includes(B.role)&&B.auto[k])snd.drum(k,y,.85);else if(B.voice&&!B.auto[k]&&B.role!=='sign')snd.wood(y,B.loud||run.loud?.55:.3)}}
 
@@ -204,7 +208,7 @@ function tick(t){
  while(r.tn/2*r.spb<=s+.12&&(r.tn<(r.last+1)*8||r.ev>r.last)){const x=r.tn++;if(x/2*r.spb>s-.25&&x<(r.last+1)*8)tune(x)}
  if(cur!==r.cur){r.cur=cur;onBar(cur)}
  if(r.last>=0&&s>=(r.last+1)*barLen()&&!r.q.length)r.end?.()}
-function onBar(b){const r=run;if(!b)return;
+function onBar(b){const r=run;if(!b)return;if(b.tip){P.sign[b.tip]=true;save()}
  if(r.kind==='stage'&&!P.seen[r.id]&&['prac','game'].includes(b.role)){P.seen[r.id]=true;save()}
  if(b.role==='prac'&&r.pracS==null){r.pracS=b.i*barLen();r.rec.tut=snd.now()-r.t1}
  if(b.role==='ens'&&b.no===0){enter('result');return}
@@ -215,7 +219,9 @@ const lastTap=[-9,-9];
 function tap(k,t){
  if(paused||mode!=='play'||t-lastTap[k]<.06)return;
  if(run?.halt)return talkOn(t);
- if(btns[k]!==1)return;lastTap[k]=t;view.press(k,t);
+ /* 앱의 차례에 바로 이어지는 내 첫 음은 조금 빨리 쳐도 받는다 */
+ const nx=run?.cur&&run.bars[run.cur.i+1],soon=btns[k]===0&&nx&&CHILD.includes(nx.role)&&!nx.auto[k]&&t-run.t0>nx.i*barLen()-run.win;
+ if(btns[k]!==1&&!soon)return;lastTap[k]=t;view.press(k,t);
  const r=run;if(!r)return;if(r.p)r.p.taps++;
  const s=t-r.t0,j=judge(r.notes.filter(n=>childs(n)&&n.bar>=(r.resume??0)),k,s,r.win,r.near,r.spb);
  if(!j.note){snd.wood(null,.6);const b=r.bars[j.bar];if(b&&CHILD.includes(b.role)&&s>=0){b.tally[j.kind][k]++}return}
@@ -224,7 +230,7 @@ function tap(k,t){
  /* 거의 맞은 것은 조용한 북뿐. 혼내는 소리는 없다 */
  if(!ok)return snd.drum(k,null,.35);
  /* 맞으면 빠르든 늦든 시원하게: 북, 몸통, 가락의 그때 음, 호랑이. 딱이면 종을 덤으로 */
- snd.drum(k);snd.boom(k);const m=noteAt(r.air,phase(n.bar),n.beat);snd.shine(m);view.join(k,t);if(!n.feel)snd.bell(m);
+ snd.drum(k);snd.boom(k);const m=noteAt(r.air,...inTune(n.bar,n.beat));snd.shine(m);view.join(k,t);if(!n.feel)snd.bell(m);
  if(r.notes.some(m=>m.k!==k&&m.s===n.s&&m.st==='hit'&&childs(m)))snd.deong(null,.8)}
 /* 말풍선을 눌러 넘긴다 */
 function talkOn(t){const h=run?.halt;if(!h||paused||t-h.t<.4)return;say('');go(h.q(),t)}
@@ -283,7 +289,7 @@ const SIGN=['tell','sign'];
 function paint(b){if(mode!=='play')return;const r=run,h=r?.halt;
  if(!r)return;const off=b?.off||r.off,gray=h?h.gray:b&&(['lead','listen'].includes(b.role)||b.jam==='app'||b.out===1);
  setBtns(off.map(o=>o?null:gray?0:1));view.setPads(off.map(o=>!o));
- show('skip',!h&&!!b&&(['tell','sign','lead','listen'].includes(b.role)||!!r.p&&['prac','rest','count'].includes(b.role)||!!r.steps&&['ready','count','prac'].includes(b.role)));
+ show('skip',!h&&!!b&&(['tell','sign','lead','listen'].includes(b.role)||!!r.p&&['prac','rest','count'].includes(b.role)||!!r.steps&&['ready','count','prac','listen'].includes(b.role)));
  if(!h)say(b?.say||'')}
 /* 첫 화면의 눈길: 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */
 let wayX=[];
@@ -320,7 +326,7 @@ $('looks').onclick=e=>{const l=e.target.dataset.look;if(!l)return;P.look=l;save(
 
 $('stop').onclick=pause;$('resume').onclick=resume;$('quit').onclick=()=>{goHome()};
 /* 넘어가기: 지금 마디를 비우고 다음 마디부터 준비. 기호 만나기면 한 마디 뒤에 자동. 연습에서 누르면 게임으로 */
-$('skip').onclick=()=>{const r=run,b=r?.cur;if(!b||r.halt||paused)return;const auto=['lead','listen'].includes(b.role),q=r.steps?nextStep():SIGN.includes(b.role)?(signDone(),[{role:'rest'},...r.sg.after()]):auto&&r.p?setQ('ready','이제 네 차례야.'):[{role:'ready',say:'이제 네 차례야.'},...gameQ()];
+$('skip').onclick=()=>{const r=run,b=r?.cur;if(!b||r.halt||paused)return;const auto=['lead','listen'].includes(b.role),q=r.steps?['ready','listen'].includes(b.role)?stepQ():nextStep():SIGN.includes(b.role)?(signDone(),[{role:'rest'},...r.sg.after()]):auto&&r.p?setQ('ready','이제 네 차례야.'):[{role:'ready',say:'이제 네 차례야.'},...gameQ()];
  const s=snd.now()-r.t0;r.notes=r.notes.filter(n=>n.s<=s);for(let j=b.i+1;j<=r.last;j++)delete r.bars[j];Object.assign(b,{role:'rest',pat:[[],[]],say:'',no:0,ask:false});r.last=b.i;if(!r.steps)r.end=null;r.q=q;fill(b.i+2);r.ev=Math.max(r.ev,b.i+1);view.arms.forEach(a=>a.soft=snd.now()+.3);show('skip',false)};
 /* 허브의 덮개(쉬는 시간, 오늘은 여기까지)가 뜨면 멈춘다. Web Audio는 tt.js가 못 멈춘다 */
 addEventListener('tt:pause',()=>{if(mode==='play')return pause();run=null;if(cal){cal=null;adult()}snd.silence()});
@@ -375,9 +381,9 @@ function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT))
  /* 팔은 호랑이가 칠 것만 준비한다. 아이가 칠 차례면 마디의 마지막 반 박, 아이의 음이 다 끝난 뒤부터 */
  const kid=on&&CHILD.includes(r.cur?.role)&&!moves(r.cur),busy=kid&&r.notes.some(x=>childs(x)&&!x.st&&x.bar===r.cur.i);
  for(const k of[0,1]){const a=view.arms[k];let n=null;if(on&&!paused&&!busy)for(const x of r.notes)if(x.k===k&&!x.arm&&moves(x.b)&&x.bar>=(r.resume??0)&&(!kid||x.b.jam==='app'&&x.s-s<r.spb/2)&&(!n||x.s<n.s))n=x;if(n){if(a.next===1e9)a.soft=t+.3;a.me=false}a.next=n?r.t0+n.s:1e9;a.big=n?n.beat===0:true}
- const n=on&&!paused?Math.floor(s/r.spb):0,c=on&&!paused&&mode==='play'&&n>=(r.cnt!=null?r.cnt*4-4:0)&&counts(Math.floor(n/4),r.cnt);num(c?['3','2','1','시작'][((n%4)+4)%4]:'');
+ const n=on&&!paused?Math.floor(s/r.spb):0,c=on&&!paused&&mode==='play'&&n>=(r.cnt!=null?r.cnt*4-4:0)&&counts(Math.floor(n/4),r.cnt);num(c?(slowAt(Math.floor(n/4))?['1','1','시작','시작']:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
- view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res}
+ view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,slow:i=>!!r.bars[i]?.slow,t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res}
 let resWas=null;
 const step=t=>{if(cal)calTick(t);tick(t);render(t)};
 

@@ -90,7 +90,7 @@ for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[11
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}
  assert(Math.abs(K.at/W-.15)<1e-9&&Math.abs(W/K.beat-(W<600&&H>W?3.75:5))<1e-9,t+'치는 선과 한 박');
  /* 말은 머리줄 64 안에서 두 줄까지. 넘어가기가 함께 나오는 말은 더 좁은 자리에서 */
- for(const[skip,xs]of[[false,STAGES.map(s=>s.say)],[true,[...Object.values(SIGNS).flat().flatMap(g=>[g.say,NOTE[g.say]||g.say]),'내가 다시 해 볼게.','조금 기다렸다 쳐 봐.','왼손만 해 보자.','오른손만 해 보자.']]]){const p=L.talk(skip),box={x:p.x-p.w/2,y:p.y-32,w:p.w,h:64};assert(box.x>=s.l+76&&box.x+box.w<=W-s.r-76-(skip?60:0)+.5,t+'말의 자리');
+ for(const[skip,xs]of[[false,STAGES.map(s=>s.say)],[true,[...Object.values(SIGNS).flat().flatMap(g=>[g.say,NOTE[g.say]||g.say]),...Object.values(C.TIPS).flatMap(g=>[g.say,NOTE[g.say]||g.say]),...C.RHYTHMS.map(r=>r.say),'내가 다시 해 볼게.','조금 기다렸다 쳐 봐.','왼손만 해 보자.','오른손만 해 보자.']]]){const p=L.talk(skip),box={x:p.x-p.w/2,y:p.y-32,w:p.w,h:64};assert(box.x>=s.l+76&&box.x+box.w<=W-s.r-76-(skip?60:0)+.5,t+'말의 자리');
   for(const x of xs){let n=1,at=0;for(const w of x.split(' ')){const e=[...w].reduce((a,c)=>a+(/[,.!-]/.test(c)?.35:1),0);if(at&&at+.3+e>p.w/L.say-1.6){n++;at=e}else at+=(at?.3:0)+e}assert(n<=2&&(n*1.25+.8)*L.say<=65,t+'말 '+x+n)}}
  /* 맞음과 늦음의 자국은 왼쪽 끝에서 잘리지 않는다: 가장 늦은 친 것(거의 폭)의 음도 화면 안 */
  const lateX=K.at-nearOf(.18,60/C.BPM)/(60/C.BPM)*K.beat;assert(lateX-Math.max(z.r,37*z.u)>0,t+'늦음 자국 '+lateX);
