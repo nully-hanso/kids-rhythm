@@ -80,7 +80,7 @@ export const beats=s=>{const h=[[],[]];s.split(' / ').forEach((b,i)=>[...b].forE
 export const swings=p=>p.flat().some(x=>Math.abs(x%1-2/3)<1e-6);
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
-export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',ASK='더 치기 / 다음',CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
+export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',ASK='더 치기 / 다음',TURN='이제 네 차례야!',CUE='네 차례!',CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
 /* 반을 못 맞혔을 때의 말을 차례로. 셋째는 정말 딱 맞은 음이 있었을 때만. [말, 다음 차례] */
 export const cheer=(i,just)=>{if(i===2&&!just)i=0;return[CHEER[i],(i+1)%3]};
 /* one 새 리듬: [소개 한 줄, 치는 것, 붙는 것(pic 그림 0 쿵 1 덕 2 덩)]. 둘이면 이어서 하나 더(묶음에서는 번호 뒤에 b).
