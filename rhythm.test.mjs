@@ -83,11 +83,14 @@ tabTo('more');assert(els.map.innerHTML.includes('data-id="5-8"')&&G.sel==='1-2')
 function texts(){for(const[k,e]of Object.entries(els))for(const x of[e.textContent,e.innerHTML,...Object.values(e.attr)].map(String))assert(!FRUIT.test(x.replace(/<h2>알아[^]*/,'')),k+'에 과일 이름 '+x.match(FRUIT))}
 /* 한 판. how(음) → 어긋남 또는 null. 누르지 않아도 끝까지 이어지고, 음은 늘 화면 오른쪽 끝에서 들어온다 */
 let gone=-9;
-async function play(id,how,each){if(G.mode!=='home')G.goHome();T.log.length=0;await G.start(id);const t0=T.t,bars=[],says=new Set(),seen=new Set(),done=new Set();let last=null,pop=9;
- while(G.mode==='play'&&T.t<t0+250){T.t+=DT;G.step(T.t);if(await each?.(T.t,G)){seen.clear();done.clear();continue}const r=G.run;if(!r||G.mode!=='play')break;assert(!r.halt,'누르기를 기다림');if(r.ended!==1&&r.last>=0&&!r.q.length&&T.t-r.t0>(r.last+1)*4*r.spb-.05){r.ended=1;hear()}const s=T.t-r.t0;if(r.cur&&r.cur!==last){last=r.cur;bars.push(last.role+(last.slow?'~':''))}
+/* wait: 말풍선마다 기다렸다 누르는 초. 기다린 만큼 앞의 소리의 때를 밀어, 소리와 음을 노래의 때로 견준다 */
+let taps=0,wait=.5;
+async function play(id,how,each){taps=0;let z=null;const slide=r=>{if(z!=null&&r.t0!==z){for(const x of T.log)x[1]+=r.t0-z;for(const x of V.hits)x[1]+=r.t0-z}z=r.t0};if(G.mode!=='home')G.goHome();T.log.length=0;await G.start(id);const t0=T.t,bars=[],says=new Set(),seen=new Set(),done=new Set();let last=null,pop=9;
+ while(G.mode==='play'&&T.t<t0+(wait>9?9999:250)){T.t+=DT;G.step(T.t);if(await each?.(T.t,G)){seen.clear();done.clear();z=null;continue}const r=G.run;if(!r||G.mode!=='play')break;slide(r);assert(!r.halt,'누르기를 기다림');if(r.ended!==1&&r.last>=0&&!r.q.length&&T.t-r.t0>(r.last+1)*4*r.spb-.05){r.ended=1;hear()}const s=T.t-r.t0;if(r.cur&&r.cur!==last){last=r.cur;bars.push(last.role+(last.slow?'~':''))}
   if(!els.say.classList.contains('no'))says.add(els.say.textContent);if((!els.say.classList.contains('no')||els.num.textContent)&&r.notes.some(n=>!n.st&&G.childs(n)&&n.bar>=(r.resume??0)&&Math.abs(n.s-s)<=(n.win??r.win)))assert.fail('칠 때 글이 가림');
   /* 글과 기호는 함께 있지 않는다: 글이 떠 있으면 지난 음은 그리지 않고(clear), 올 음은 아직 화면 오른쪽 밖에 있다(보이는 것은 앞으로 4.25박 + 음의 반) */
   {const text=!els.say.classList.contains('no')||!!els.num.textContent;assert.equal(!!V.sc.clear,text,'글이 있는데 기호를 그림');if(text)gone=T.t;else if(T.t-gone<.2)for(const n of V.sc.notes)assert(n.s<s||(n.s-s)/r.spb>4.27,`글이 옅어지는 동안(.2초) 기호가 들어옴 ${n.b.role} ${(n.s-s)/r.spb}`);if(text)for(const n of V.sc.notes)assert(n.s<s||(n.s-s)/r.spb>4.5,`글과 기호가 함께 ${els.say.textContent}${els.num.textContent} ${n.b.role} ${(n.s-s)/r.spb}`)}
+  if(r.talk){const k=r.talk,n=T.log.length;assert(els.say.classList.contains('ask')&&!els.say.classList.contains('no')&&!r.hold);G.tap(1,k.t+.3);assert(r.talk===k,'뜨자마자 넘어감');if(T.t-k.t>=wait){const x=JSON.stringify(r.cur.tally);G.tap(0,T.t);G.tap(1,T.t);taps++;assert(!r.talk&&T.log.length===n&&JSON.stringify(r.cur.tally)===x&&els.say.classList.contains('no'),'넘긴 터치를 침');slide(r);gone=T.t}else if(wait>9)T.t+=1;continue}
   for(const n of V.sc.notes)if(!V.sc.clear&&!seen.has(n)){seen.add(n);if(r.cur&&!n.st&&s>1)pop=Math.min(pop,(n.s-s)/r.spb)}
   for(const n of r.notes){if(n.st||done.has(n)||!G.childs(n)||n.bar<(r.resume??0))continue;const d=how(n);if(d!=null&&s>=n.s+d-1e-6){done.add(n);G.tap(n.k,Math.max(r.t0+n.s+d,T.t-DT))}}}
  texts();return{mode:G.mode,bars:bars.join(' '),says:[...says],sec:+(T.t-t0).toFixed(1),pop,log:G.P.log.at(-1),mo:!!G.res?.mo}}
@@ -129,8 +132,11 @@ for(const[d,on]of[[0,true],[.1,false]]){G.P=fresh();const a=await play('p4',n=>n
 {G.P=G.fresh();let a=await play('p4',()=>0);assert.equal(a.bars,want(RHYTHMS[3],true));assert(G.P.sign.one&&G.P.sign.dung);a=await play('p4',()=>0);assert.equal(a.bars,want(RHYTHMS[3],false));a=await play('p1',()=>0);assert.equal(a.bars,want(RHYTHMS[0],true));assert.equal(a.log.hit,a.log.tot);
  /* 덩은 둘을 함께 쳐야 */
  G.P=G.fresh();a=await play('p1',n=>n.b.pat.label==='덩덩'&&n.k?null:0);assert.equal(a.bars,want(RHYTHMS[0],true),'덩의 반은 맞힌 것');
- /* 소개를 듣다가 쳐 보면 그 북소리 */
- {let k=0;await play('p1',()=>0,(t,G)=>{if(!k&&G.run?.cur?.pic===0){k=1;assert.deepEqual([...G.btns],[1,null]);const n=T.log.length;G.tap(0,t);assert(T.log.slice(n).some(x=>x[0]==='쿵'))}});assert(k)}
+ /* 말풍선마다 5분을 기다려도 박, 가락, 음이 그대로 맞고 점수에 세지 않는다. 기다리는 동안 소리는 없다 */
+ {const n=[];for(const id of['p1','p2','p4','g1-1','g2-2']){G.P=Object.assign(fresh(),{box:BOX});let len=0,k=null;const b=await play(id,()=>0),c=taps;wait=300;const e=await play(id,()=>0,(t,G)=>{const x=G.run?.talk;if(x&&x===k)assert.equal(T.log.length,len,'기다리는 동안 소리');k=x;len=T.log.length});wait=.5;assert(taps===c&&e.bars===b.bars&&e.log.hit===e.log.tot&&e.mode==='result'&&e.sec>c*300&&Math.abs(e.log.m)<.02,id+' 5분씩 '+JSON.stringify(e));n.push([id,c])}console.log('누르는 횟수(잘 칠 때)',n.join(' / '))}
+ /* 말풍선에서 멈춤, 다른 앱에 다녀오기, 넘어가기 */
+ {G.P=fresh();let k=0;const b=await play('p1',()=>0),e=await play('p1',()=>0,async(t,G)=>{const x=G.run?.talk;if(x&&!x.went){x.went=1;k++;const w=els.say.textContent;G.pause();G.tap(0,t+1);assert(G.run.talk===x);T.t+=9;await G.resume();G.step(T.t+=DT);assert(G.run.talk===x&&els.say.textContent===w&&!els.say.classList.contains('no'),'그 말풍선에서 이어짐');T.log.length=0;return true}});assert(k===taps&&e.bars===b.bars&&e.log.hit===e.log.tot,'말풍선에서 멈춤 '+JSON.stringify([k,taps,b.bars,e]));
+  k=0;const f=await play('p4',()=>0,(t,G)=>{if(!k&&G.run?.talk){k=1;els.skip.onclick();assert(!G.run.talk);return true}});assert(k&&f.mode==='result')}
  for(const role of['ready','listen','prac','bye']){G.P=G.fresh();let k=0;a=await play('p1',()=>0,async(t,G)=>{const r=G.run;if(!k&&r?.cur?.role===role&&t-r.t0-r.cur.i*4*r.spb>1){k=1;G.pause();T.t+=9;await G.resume();T.log.length=0;return true}});assert(k&&a.mode==='result'&&G.P.box.p1,role+' 멈춤')}
  G.P=fresh();delete G.P.sign.rest;a=await play('p7',()=>0);assert.equal(a.says[0],C.TIPS.rest.say);a=await play('p7',()=>0);assert.equal(a.says[0],RHYTHMS[6].say);
  G.P=G.fresh();a=await play('g1-1',()=>0);assert.deepEqual(a.says,[C.TIPS.dung.say,'이제 노래야!']);a=await play('g1-1',()=>0);assert.deepEqual(a.says,['이제 노래야!']);assert(a.bars.startsWith('song song song song'))}
@@ -165,7 +171,7 @@ for(const id of ALL)for(const stops of id==='g1-5'||id==='g2-2'?[[.4],[2.5],[3.2
   for(const n of r.notes)if(n.bar>=r.m0&&n.beat%1===0)q.add(((n.s-r.m0*4*r.spb)*rate+mu.at)/(30/70)/2);
   if(k<stops.length&&(t-r.t0)/(4*r.spb)>=stops[k]){k++;G.pause();T.t+=9;await G.resume();return true}});
  assert(k===stops.length&&got.length===k+1&&a.mode==='result'&&a.log.hit===a.log.tot,id+' 끝까지 '+[stops,got]);assert([...q].every(x=>Math.abs(x-Math.round(x))<1e-6)&&Math.abs(Math.max(...q)-66)<1e-6,id+' 마지막 한 방 '+Math.max(...q));
- assert(!T.log.some(x=>['가락','베이스','북','징','꽹과리','빛','딱'].includes(x[0])&&x[1]<R.t0+R.bars.length*4*R.spb)&&T.log.some(x=>x[0]==='쿵'),id+' 북만');if(!stops.length)for(let b=0;b<R.m0*4;b++)assert(T.log.some(x=>['박','센다'].includes(x[0])&&Math.abs(x[1]-R.t0-b*R.spb)<1e-6),id+' 머리의 박 '+b)}
+ assert(!T.log.some(x=>['가락','베이스','북','징','꽹과리','빛','딱'].includes(x[0])&&x[1]<R.t0+R.bars.length*4*R.spb)&&T.log.some(x=>x[0]==='쿵'),id+' 북만');if(!stops.length)for(let b=0;b<R.m0*4;b++)if(!(R.bars[b>>2].say&&b%4))assert(T.log.some(x=>['박','센다'].includes(x[0])&&Math.abs(x[1]-R.t0-b*R.spb)<1e-6),id+' 머리의 박 '+b)}
 /* 파일이 아직 안 풀려도 바로 시작한다. 노래의 첫 박 전에 풀리면 틀고, 늦으면 끝까지 앱의 가락으로(가운데서 끼어들지 않는다) */
 for(const[late,on]of[[0,true],[2.5,true],[3.5,false],[99,false]]){T.wait=true;let c=0;const t=T.t;G.goHome();G.start('g1-3');for(let i=0;i<9;i++)await null;assert(G.mode==='play'&&T.t===t,'시작이 막힘');const a=await play('g1-3',()=>0,(t,G)=>{const r=G.run;if(r&&(t-r.t0)/(4*r.spb)>=late)T.wait=false});T.wait=false;const has=n=>T.log.some(x=>x[0]===n);assert(a.mode==='result'&&a.log.hit===a.log.tot&&has('반주')===on&&has('가락')===!on&&has('쿵'),'늦게 풀림 '+late)}
 /* 긴 노래도 끝까지: 세 배 길이로 갈아 끼워 본다 */

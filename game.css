@@ -54,10 +54,11 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 쿵, 덕, 덩을 소개하는 그림은 글과 나란히 크게 */
 #say.slim:has(.sign){display:flex;align-items:center;gap:.5em}#say .sign{flex:none;height:2.6em;width:2.6em}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}
-/* 눌러서 넘기는 말이 5초를 넘기면 작은 세모가 천천히 깜빡인다 */
-#say.wait::before{content:"";position:absolute;right:9px;bottom:14px;border:6px solid transparent;border-top:9px solid #4f7aac;border-bottom:0;animation:blink 1.6s infinite}
-@keyframes blink{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#say.wait::before{animation:none}}
+/* 말풍선 안 오른쪽 아래: 누르면 넘어간다는 세모 */
+#say.slim.ask{padding-right:2.3em}
+#next{pointer-events:auto;position:absolute;right:.4em;bottom:.4em;width:1.35em;height:1.35em;min-height:0;padding:0;border-radius:50%;background:#2f5fc4;box-shadow:none;animation:grow 1.6s ease-in-out infinite}#next svg{display:block;width:100%;height:100%;fill:#fff}
+@keyframes grow{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#next{animation:none}}
 #over{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#cfdfece8}
 #over>div{display:grid;gap:14px;width:min(340px,calc(100vw - 48px))}
 #looks{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:8px;font-size:18px}#looks button{min-height:56px;border-radius:28px}#looks button[aria-pressed=true]{background:#13284c;color:#fff;box-shadow:none}

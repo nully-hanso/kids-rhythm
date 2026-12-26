@@ -104,7 +104,7 @@ export const oneHand=(f,k)=>{const a=f[k].filter(x=>Math.floor(x)%2===0),h=a.len
 export function lesson(p,meet,tips=[]){
  const f=p.steps.at(-1),slow=p.steps[1]&&p.steps[0],v=p.turn,TWO=[bar('쿵만',PEAR,[]),bar('덕만',[],PEAR),bar('덩덩',PEAR,PEAR)],ONLY=[{off:[false,true]},{off:[true,false]},{}],pair=q=>[q,q],
   tell=(say,o)=>({role:'ready',intro:true,say,...o}),show=pat=>({role:'listen',pat,auto:[true,true],voice:true,slow:!!pat.slow}),
-  intro=k=>({head:[tell(MEET[k],{pic:k,...ONLY[k]}),tell(MEET[k],{pic:k,...ONLY[k]}),{...show(TWO[k]),...ONLY[k]},tell(MORE,ONLY[k])],pats:pair(TWO[k]),x:ONLY[k]}),
+  intro=k=>({head:[tell(MEET[k],{pic:k,...ONLY[k]}),{...show(TWO[k]),...ONLY[k]},tell(MORE,ONLY[k])],pats:pair(TWO[k]),x:ONLY[k]}),
   hand=k=>({head:[tell(k?'덕만 쳐 보자!':'쿵만 쳐 보자!',ONLY[k])],pats:pair(oneHand(f,k)),x:ONLY[k]}),
   see=[...tips,tell(p.say),show(slow||f)],
   both=[...slow?[{head:[tell('천천히 쳐 보자!',{slow:true})],pats:pair(slow)}]:[],{head:[tell(slow?'이제 조금 빠르게!':meet?MORE:'이제 두 손으로!')],pats:pair(f)},{head:[tell('조금 바꿔 볼까?')],pats:pair(v)}],
