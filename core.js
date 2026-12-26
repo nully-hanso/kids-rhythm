@@ -93,7 +93,7 @@ export const swings=p=>(p.slow||p).flat().some(x=>Math.abs(x%1-2*T)<1e-6);
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
 export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
-/* ── 연습의 차례 ── 처음 만나는 사람에게 소개하듯: 호랑이가 말하고(say), 크게 보여 주고(near 0 왼쪽, 1 오른쪽, 2 가운데), 같이 친다.
+/* ── 연습의 차례 ── 처음 만나는 사람에게 소개하듯: 호랑이가 말하고(say), 쳐서 보여 주고(치는 쪽 터치 북이 커진다), 같이 친다.
    걸음 하나는 {head 먼저 나오는 마디, pats 아이가 칠 마디, x 칠 마디에 붙는 것(한 손만이면 off), all 같이 연주}. 반 넘게 맞히거나 두 번 치면 다음 걸음.
    meet이면 쿵, 덕, 덩을 그림(pic)과 함께 소개한다. 첫 연습은 언제나, 다른 연습은 아직 기호를 모를 때 */
 export const HELLO='안녕! 같이 장구 치자.',MEET=['쿵이야. 쿵은 왼손으로 쳐.','덕이야. 덕은 오른손으로 쳐.','겹치면 덩! 두 손으로 같이 쳐.'],MORE='이어서 쳐 보자!',CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
@@ -103,10 +103,10 @@ export const cheer=(i,just)=>{if(i===2&&!just)i=0;return[CHEER[i],(i+1)%3]};
 export const oneHand=(f,k)=>{const a=f[k].filter(x=>Math.floor(x)%2===0),h=a.length?a:f[k];return Object.assign(bar((k?'덕만 ':'쿵만 ')+f.label,k?[]:h,k?h:[]),{fine:f.fine})};
 export function lesson(p,meet,tips=[]){
  const f=p.steps.at(-1),slow=p.steps[1]&&p.steps[0],v=p.turn,TWO=[bar('쿵만',PEAR,[]),bar('덕만',[],PEAR),bar('덩덩',PEAR,PEAR)],ONLY=[{off:[false,true]},{off:[true,false]},{}],pair=q=>[q,q],
-  tell=(say,o)=>({role:'ready',intro:true,say,...o}),show=(pat,near)=>({role:'listen',pat,auto:[true,true],voice:true,near,slow:!!pat.slow}),
-  intro=k=>({head:[tell(MEET[k],{pic:k,...ONLY[k]}),tell(MEET[k],{pic:k,...ONLY[k]}),{...show(TWO[k],k),...ONLY[k]},tell(MORE,ONLY[k])],pats:pair(TWO[k]),x:ONLY[k]}),
+  tell=(say,o)=>({role:'ready',intro:true,say,...o}),show=pat=>({role:'listen',pat,auto:[true,true],voice:true,slow:!!pat.slow}),
+  intro=k=>({head:[tell(MEET[k],{pic:k,...ONLY[k]}),tell(MEET[k],{pic:k,...ONLY[k]}),{...show(TWO[k]),...ONLY[k]},tell(MORE,ONLY[k])],pats:pair(TWO[k]),x:ONLY[k]}),
   hand=k=>({head:[tell(k?'덕만 쳐 보자!':'쿵만 쳐 보자!',ONLY[k])],pats:pair(oneHand(f,k)),x:ONLY[k]}),
-  see=[...tips,tell(p.say),show(slow||f,2)],
+  see=[...tips,tell(p.say),show(slow||f)],
   both=[...slow?[{head:[tell('천천히 쳐 보자!',{slow:true})],pats:pair(slow)}]:[],{head:[tell(slow?'이제 조금 빠르게!':meet?MORE:'이제 두 손으로!')],pats:pair(f)},{head:[tell('조금 바꿔 볼까?')],pats:pair(v)}],
   first=p.id==='p1',[l,r]=first?TWO:[0,1].map(k=>oneHand(f,k)),end=bar('끝',PEAR,[2]),
   /* 같이 연주: 여덟 마디. 한 손, 기본, 변화를 차례로, 덩으로 끝 */

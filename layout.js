@@ -8,8 +8,10 @@ export const isPhone=(W,H)=>W<600&&H>W;
 export const BTN=64,PAD=12;
 export function spec(W,H,safe={l:0,r:0,b:0,t:0},see=SEE){
  const phone=isPhone(W,H),sys=phone?max(safe.t+14,62):max(safe.t,28),top=sys+8+BTN+12,h=min((H-top)*.5,W*.75),y0=top+h,R=H-y0,beat=W/see[phone?'p':'l'],
-  t=min(R*.84,W*.5),r=min(52,max(27,min(W,H)*.063)),u=t/4.35;
- return{sys,u,su:u,tx:W/2,foot:y0+(R+t)/2,pads:[.16,.84].map(x=>({x:W*x,y:y0+R*.5,r})),score:{top,h,beat,at:W*AT,y:top+h/2,z:sizes(beat,h)},
+  t=min(R*.84,W*.5),r=min(52,max(27,min(W,H)*.063)),u=t/4.35,x=W*.16,
+  /* 보여 줄 때 북이 커지는 배수: 두 배까지, 튀어 오를 때(1.14배)도 악보(아래 8px까지), 화면 끝, 호랑이의 채(1.6u)에 닿지 않게 */
+  big=max(1,min(2,min(R*.5-8,x,W/2-x-u*1.6)/(r*1.2*1.14)));
+ return{sys,u,su:u,tx:W/2,foot:y0+(R+t)/2,pads:[.16,.84].map(x=>({x:W*x,y:y0+R*.5,r,big})),score:{top,h,beat,at:W*AT,y:top+h/2,z:sizes(beat,h)},
   /* 임시: 놀이 중의 말과 숫자는 악보 한가운데. say, num 글자 크기 */
   talk:{x:W/2,y:top+h/2,w:(W-safe.l-safe.r)*.88,say:min(48,W/15,h*.22),num:min(200,h*.6)},
   say:phone?min(18,W/22):min(W,H)<600?20:24}}

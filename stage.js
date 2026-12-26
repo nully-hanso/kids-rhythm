@@ -4,7 +4,7 @@
 import * as T from 'three';
 import{drumHit}from'./burst.js';
 import{drawScore}from'./score.js';
-import{snow}from'./bg.js';
+import{snow,HUE}from'./bg.js';
 import{paint}from'./face.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), {sin,cos,PI,exp,abs,min,max,floor,sign,sqrt}=Math;
 const mix=(a,b,t)=>a+(b-a)*t, sm=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}, bump=(x,c,w)=>exp(-(((x-c)/w)**2));
@@ -221,21 +221,9 @@ export function away(k){if(!L||calm.matches)return;const a=playView,b=endView();
  if(!gone&&k>0){aim(b);backdrop(toY(0,.6),innerHeight/(b.D*TAN));bg.style.background='#cfdfec';bg.firstElementChild?.animate([{opacity:0},{opacity:1}],1800)}
  gone=k;aim({D:a.D*(b.D/a.D)**k,oy:a.oy+(b.oy-a.oy)*k})}
 /* 결과: 북면 없이 호랑이와 악기만 */
-/* 보여 주기: 호랑이의 장구를 당긴다. 악보와 터치 북은 fx에 따로 그려 그대로 있고, 커진 호랑이의 위쪽은 악보 뒤로 들어간다.
-   w 0 왼손 쪽, 1 오른손 쪽, 2 가운데, null 제자리. 그림을 늘리지 않고 카메라가 그 자리만 크게 그린다 */
-let nearTo=null,side=2,nk=0;
-export const near=w=>{nearTo=w};
-const TURN=[-.95,.95,0],ZOOM=[2.6,2.6,2.6],AIM=[V(-.8,1.3,.9),V(.8,1.3,.9),V(0,1.3,.9)],nq=V();
-function pull(dt){const on=nearTo!=null;if(!L||gone||!on&&!nk)return;if(on)side=nearTo;
- nk=calm.matches?+on:nk+(on-nk)*(1-exp(-dt*6));if(!on&&nk<.002)nk=0;
- const W=innerWidth,H=innerHeight,{D,oy}=playView,y0=L.score.top+L.score.h,a=TURN[side]*nk,gap=L.pads[1].x-L.pads[0].x-2*L.pads[0].r,z=min(ZOOM[side],gap/(2.4*L.u))**nk,
-  px=()=>{nq.copy(AIM[side]).project(cam);return[(1+nq.x)/2*W,(1-nq.y)/2*H]};
- cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateMatrixWorld(true);const[x0,q0]=px();
- cam.position.set(sin(a)*(D+.3),2.8,.3+cos(a)*(D+.3));cam.lookAt(0,2.4,.3);cam.updateMatrixWorld(true);const[x1,q1]=px(),sx=mix(x0,W/2,nk),sy=mix(q0-oy,y0+(H-y0)*.55,nk);
- cam.setViewOffset(W,H,x1-sx/z,q1-sy/z,W/z,H/z)}
 const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
 /* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면의 자리(home), null이면 결과 */
-export function layout(l){L=l?.pads?l:null;gone=nk=0;nearTo=null;const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
+export function layout(l){L=l?.pads?l:null;gone=0;big.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
  if(!l)return frameAll();
  R.setSize(W,H,false);cam.aspect=W/H;const D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
@@ -261,9 +249,14 @@ export function setPads(a){a.forEach((v,k)=>live[k]=v)}
 const good=[false,false];
 export const press=(k,t)=>{hits[k]=t;good[k]=false};
 export const struck=(k,t,kind)=>{hits[k]=t;good[k]=kind==='hit'};
+/* 호랑이가 보여 주는 동안 치는 쪽 북이 제자리에서 커진다(어디까지인지는 layout.js의 big). want 바라는 것, big 지금 0~1 */
+const want=[false,false],big=[0,0];
+export const grow=a=>a.forEach((v,k)=>want[k]=v);
+/* 커진 북은 맞는 순간 그 손의 색으로 빛난다 */
+const glow=(g,x,y,r,c,a)=>{const G=g.createRadialGradient(x,y,r*.2,x,y,r*1.3);G.addColorStop(0,'#fff');G.addColorStop(.45,c);G.addColorStop(.75,c);G.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=G;g.beginPath();g.arc(x,y,r*1.3,0,7);g.fill()};
 /* 북 둘과 흐르는 악보 */
 function drawPads(t,sc){const g=g2;g.clearRect(0,0,innerWidth,innerHeight);
- L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},a=p.r*1.2*m.size,y=p.y+m.dy*p.r;g.globalAlpha=(live[k]?1:.3)*(1-gone);g.drawImage(I[k],p.x-a,y-a,a*2,a*2)});g.globalAlpha=1;
+ L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},r=p.r*(1+(p.big-1)*big[k]),a=r*1.2*m.size,y=p.y+m.dy*r;g.globalAlpha=(live[k]?1:.3)*(1-gone);g.drawImage(I[k],p.x-a,y-a,a*2,a*2);if(good[k]&&e>=0&&e<.4&&big[k]>.01)glow(g,p.x,y,a*.77,HUE[k],.7*(1-e/.4)*big[k])});g.globalAlpha=1;
  if(sc){g.save();g.translate(0,-gone*(L.score.top+L.score.h+20));drawScore(g,innerWidth,L.score,sc);g.restore()}}
 /* ══ 그림 끝 ══ */
 
@@ -298,4 +291,4 @@ export{arms,loadTiger,R as renderer};
 export function draw(t,B,wantSpin,bpm,sc){const dt=min(.05,max(0,last==null?0:t-last));last=t;wantSpin=calm.matches?0:wantSpin;
  if(wantSpin)wide+=(wantSpin-wide)*(1-exp(-dt*7));spin+=((wantSpin?1:0)-spin)*(1-exp(-dt*(wantSpin?2.6:1.8)));if(!wantSpin&&spin<.004)spin=0;if(spin)th+=dt*(bpm/60)*PI*mix(.6,1,spin);if(t>=moodEnd)mood('calm',t,true);
  for(const o of inst)if(o.g.visible){const e=t-o.hit,k=o.on&&e>=0?exp(-e/.09):0;o.h.scale.set(1+.05*k,1-.08*k,1+.05*k);o.h.position.y=o.on&&e>=0&&e<.3?.16*sin(PI*e/.3):0}
- if(L)drawPads(t,sc);pull(dt);pose(t,B,((B%1)+1)%1);R.render(S,cam)}
+ if(L){for(const k of[0,1])big[k]=calm.matches?+want[k]:big[k]+(want[k]-big[k])*(1-exp(-dt*6));drawPads(t,sc)}pose(t,B,((B%1)+1)%1);R.render(S,cam)}

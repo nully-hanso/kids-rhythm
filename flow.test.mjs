@@ -9,7 +9,7 @@ const OLD3={pass:{'1-1':true},seen:{'1-1':true},fails:{'1-2':3},inst:{},met:true
 const STORES={3:{'teumtak-3':OLD3},4:{'teumtak-4':OLD4,'teumtak-3':OLD3,'teumtak-score':{pass:{'5-8':true},all:true}},new:{'teumtak-score':{pass:{'5-8':true},all:true,calib:.3}},again:{'teumtak-5':{...OLD4,look:'음표',star:{'1-1':3},sign:{'1-4':true}},'teumtak-4':{pass:{'2-1':true}},'drum-calib':.2}},STORE=STORES[CASE]||{};
 W.fetch=async()=>({ok:false});W.localStorage={getItem:k=>STORE[k]?JSON.stringify(STORE[k]):null,setItem:(k,v)=>KEEP.push([k,v]),removeItem:k=>KEEP.push(k)};W.document={documentElement:el(),getElementById:i=>els[i]??=el(),addEventListener(){}};
 const V=W.stub={arms:[{},{}],arm:0,struck:[],moods:[],sc:null,B:0};
-const STUB=`const s=globalThis.stub;export const arms=s.arms;export const strike=()=>{s.arm++},struck=(k,t,kind)=>s.struck.push([kind]),mood=m=>s.moods.push(m),setPads=()=>{},press=()=>{},layout=()=>{},near=()=>{},setInst=l=>{s.inst=l},hitInst=()=>{},hatY=()=>200,draw=(t,B,w,bpm,sc)=>{s.sc=sc;s.spin=w;s.B=B},loadTiger=async()=>{};`;
+const STUB=`const s=globalThis.stub;export const arms=s.arms;export const strike=()=>{s.arm++},struck=(k,t,kind)=>s.struck.push([kind]),mood=m=>s.moods.push(m),setPads=()=>{},press=()=>{},layout=()=>{},grow=()=>{},setInst=l=>{s.inst=l},hitInst=()=>{},hatY=()=>200,draw=(t,B,w,bpm,sc)=>{s.sc=sc;s.spin=w;s.B=B},loadTiger=async()=>{};`;
 registerHooks({resolve:(s,c,n)=>s==='./stage.js'?{url:'stub:stage',format:'module',shortCircuit:true}:n(s,c),load:(u,c,n)=>u==='stub:stage'?{format:'module',source:STUB,shortCircuit:true}:u.endsWith('.js')?n(u,{...c,format:'module'}):n(u,c)});
 await import('./game.js');
 const{STAGES,SIGNS,SONGS,nameOf,BPM}=await import('./core.js');

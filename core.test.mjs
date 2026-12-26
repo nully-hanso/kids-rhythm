@@ -88,6 +88,8 @@ for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[11
  const box={문:{x:s.l+12,y:L.sys+8,w:64,h:64},멈춤:{x:W-s.r-76,y:L.sys+8,w:64,h:64},악보:{x:0,y:K.top-8,w:W,h:K.h+16},호랑이:{x:W/2-1.6*L.u,y:L.foot-4.25*L.u,w:3.2*L.u,h:4.25*L.u}};
  L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.24,y:p.y-p.r*1.24,w:p.r*2.48,h:p.r*2.48});
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}
+ /* 보여 줄 때 커진 북은 튀어 오를 때도 화면 안, 악보와 호랑이(채까지)와 다른 북에 닿지 않는다 */
+ {const q=L.pads.map(p=>{const r=p.r*1.2*1.14*p.big;return{x:p.x-r,y:p.y-r,w:2*r,h:2*r}});assert(L.pads.every(p=>p.big>=1&&p.big<=2),t+'커진 북의 배수');if(L.pads[0].big>1)for(const x of q)assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'커진 북')}
  assert(Math.abs(K.at/W-.15)<1e-9&&Math.abs(W/K.beat-(W<600&&H>W?3.75:5))<1e-9,t+'치는 선과 한 박');
  /* 놀이 중의 말은 악보 한가운데, 두 줄까지. 숫자와 함께 악보를 벗어나지 않는다 */
  {const p=L.talk;assert(Math.abs(p.x-W/2)<1e-9&&Math.abs(p.y-K.y)<1e-9&&p.num<=K.h*.6+1e-9&&p.num>=80,t+'말의 자리');
