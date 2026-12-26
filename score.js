@@ -8,8 +8,7 @@ export const LOOKS=['정간보','음표'],INK='#13284c';
    적을 줄 모르는 리듬이면 null. 지어내지 않는다 */
 const T=1/3,Q=.25,CUT={'0.67':[[0,2*T,1],[2*T,T]],'0.33,0.67':[[0,T,1],[T,T],[2*T,T]],'0.25,0.75':[[0,Q,1],[Q,.5],[.75,Q]],'0,0.33,0.67':[[0,T],[T,T],[2*T,T]],'0,0.67':[[0,2*T],[2*T,T]],'0,0.25,0.5,0.75':[[0,Q],[Q,Q],[.5,Q],[.75,Q]],'0.25,0.5,0.75':[[0,Q,1],[Q,Q],[.5,Q],[.75,Q]],'0':[[0,1]],'0,0.5':[[0,.5],[.5,.5]],'0,0.75':[[0,.75],[.75,.25]],'0.5':[[0,.5,1],[.5,.5]],'':[[0,1,1]]};
 export function values(pat,gap){
- if(pat.slow)return values(pat.slow).filter(v=>v.b<2).map(v=>({...v,b:v.b*2,len:v.len*2}));
- const all=[...new Set(pat.flat())].sort((x,y)=>x-y);if(all.join()==='0,2')return[{b:0,len:2},{b:2,len:2}];
+ const all=[...new Set(pat.flat())].sort((x,y)=>x-y);if(!pat.rests&&all.join()==='0,2')return[{b:0,len:2},{b:2,len:2}];
  const out=[];for(let i=0;i<4;i++){const on=all.filter(x=>Math.floor(x)===i).map(x=>x-i);if(gap&&!on.length&&!gap.flat().includes(i))continue;
   const c=CUT[on.map(x=>+x.toFixed(2)).join()];if(!c)return null;out.push(...c.map(([d,len,rest])=>({b:i+d,len,...rest&&{rest:true}})))}
  return out}
@@ -47,7 +46,7 @@ export function ties(g,z,beat,x,y,vs){const{u,v}=z,s=Math.max(1.5,5*u)/2,t=y+TOP
 const cl=x=>Math.min(1,Math.max(0,x)),seen=s=>s<0?1:1-.75*cl((s-.1)/.4);
 /* 거의 맞은 것: 음이 빠르면 위로, 늦으면 아래로 옅게 사라진다. s 친 뒤의 초 */
 function almost(g,K,look,n,s,spb){if(s<0||s>=.5)return;const x=Math.max(K.z.r,K.at-n.d/spb*K.beat);g.globalAlpha=.45*(1-s/.5);sign(g,look,K.z,x,K.y+n.feel*(1-(1-s/.5)**3)*K.h*.2,n.k,isHalf(n.b));g.globalAlpha=1}
-const isHalf=b=>b.vs?.[0]?.len===2&&!b.slow;
+const isHalf=b=>b.vs?.[0]?.len===2;
 /* 보는 차례(시범, 노래의 "내가 치면")의 음은 이만큼 옅다 */
 export const FAINT=.36;
 /* 악보 한 장. K 자리(layout.js의 score), sc {look, beat 지금 박, spb, t 지금(초), notes 보일 음, bars 적을 마디, clear 글이 떠 있어 기호를 적지 않음}. 음은 {k, bar, beat, d, t, feel 딱0 빠름-1 늦음1(친 뒤에만), b 마디} */
@@ -55,13 +54,13 @@ export function drawScore(g,W,K,sc){const{top,h,beat,at,y,z}=K,{look,beat:B,spb,
  g.fillStyle='#fbfaf7';g.fillRect(0,top,W,h);
  /* 기호 만나기의 "빈칸": 정간보는 비어 있어 보이지 않으므로 그 자리를 옅게 칠한다 */
  if(look!=='음표'&&!sc.clear){g.fillStyle='#dfe8f2';for(const b of bars)for(const i of b.gap?new Set(b.gap.flat()):[])g.fillRect(X(b.i*4+i)-beat*.22,y-h*.3,beat*.44,h*.6)}
- for(let b=Math.ceil(lo);b<hi;b++)b<0||b%4?sc.slow?.(Math.floor(b/4))&&b%2||line(g,X(b),top,X(b),top+h,1,'#b9c2cc'):line(g,X(b),top,X(b),top+h,2.5,'#6d7c92');
+ for(let b=Math.ceil(lo);b<hi;b++)b<0||b%4?line(g,X(b),top,X(b),top+h,1,'#b9c2cc'):line(g,X(b),top,X(b),top+h,2.5,'#6d7c92');
  const all=sc.clear?[]:notes.filter(n=>n.bar*4+n.beat>lo&&n.bar*4+n.beat<hi),done=notes.filter(n=>n.feel!=null&&t-n.t<LAST);
  /* 치는 선은 음의 뒤에. 앞에 두면 폰에서 파란 막대가 가려진다 */
  g.fillStyle=INK;g.fillRect(at-2.5,top-8,5,h+16);
  /* 맞힌 음은 선에서 터진다. 앞으로 칠 음을 가리지 않게 음의 뒤에 그린다 */
  for(const n of done)if(n.st==='hit')burst(g,{x:at,y:look==='음표'?y+HEAD[n.k]*z.v:y,top,h,k:n.k,feel:n.feel,level:n.level,s:t-n.t,u:beat,calm:calm?.matches,both:look!=='음표'&&!n.b.auto[1-n.k]&&notes.some(m=>m.k!==n.k&&m.b===n.b&&m.beat===n.beat)});
- if(look==='음표'&&!sc.clear)for(const b of bars)if(!isHalf(b))for(let i=0,p=b.slow?2:1;i<4;i+=p){const o=b.i*4+i,on=x=>x>=i&&x<i+p,vs=(b.vs||[]).filter(v=>on(v.b)).map(v=>({...v,b:(v.b-i)/p,len:v.len/p}));if(!vs.length||o<lo||o>hi)continue;
-  const ns=all.filter(n=>n.b===b&&on(n.beat));g.globalAlpha=dim(b)*(ns.length&&ns.every(n=>n.feel!=null)?.2:seen(B-o-vs.at(-1).b*p));ties(g,z,beat*p,X(o),y,vs)}
+ if(look==='음표'&&!sc.clear)for(const b of bars)if(!isHalf(b))for(let i=0;i<4;i++){const o=b.i*4+i,on=x=>x>=i&&x<i+1,vs=(b.vs||[]).filter(v=>on(v.b)).map(v=>({...v,b:v.b-i}));if(!vs.length||o<lo||o>hi)continue;
+  const ns=all.filter(n=>n.b===b&&on(n.beat));g.globalAlpha=dim(b)*(ns.length&&ns.every(n=>n.feel!=null)?.2:seen(B-o-vs.at(-1).b));ties(g,z,beat,X(o),y,vs)}
  for(const k of[0,1])for(const n of all)if(n.k===k){const o=n.bar*4+n.beat;g.globalAlpha=(n.b.auto[k]?FAINT:1)*(n.feel==null?seen(B-o):.16);sign(g,look,z,X(o),y,k,isHalf(n.b))}
  for(const k of[0,1])for(const n of done)if(n.k===k&&n.st!=='hit'&&!sc.clear)almost(g,K,look,n,t-n.t,spb);g.globalAlpha=1}

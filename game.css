@@ -62,6 +62,8 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #say.first{flex-direction:column;gap:.38em}#next.go{position:static;width:auto;min-width:6em;padding:0 1.1em;border-radius:99px;color:#fff;font-size:max(20px,.62em);font-weight:700;animation-name:grow1}
 @media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}}
 /* 끝의 즐겁다는 말: 말에 맞는 작은 칸이라 다음 단추도 작게, 글을 가리지 않게 귀퉁이 밖으로 */
+/* 연습에서 고르기: 말칸에 단추 둘 */
+#say.ask{gap:5%;padding:0 5%}#say.ask button{pointer-events:auto;flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;min-height:0;height:min(92px,62%);padding:0 .3em;border-radius:99px;font-size:min(1em,30px);font-weight:800;white-space:nowrap;box-shadow:inset 0 0 0 3px #13284c}#say.ask [data-c=next]{background:#2f5fc4;color:#fff;box-shadow:0 4px 0 #1f438f}#say.ask svg{flex:none;width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #say.top #next{--n:52px;right:-30px;bottom:-26px}
 @media (max-height:480px){#say.top #next{right:-40px}}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}

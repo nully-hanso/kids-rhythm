@@ -9,8 +9,8 @@ export const stars=n=>`<svg class="stars" viewBox="0 0 284 114" aria-hidden="tru
 const poly=(n,y,R)=>Array.from({length:n},(_,i)=>{const a=Math.PI*(2*i/n-.5)+(n===4?Math.PI/4:0);return(50+R*Math.cos(a)).toFixed(1)+','+(y+R*Math.sin(a)).toFixed(1)}).join(' ');
 const SHAPE=[['세모',poly(3,63,57)],['네모',poly(4,50,64)],['오각형',poly(5,53,50)],['육각형',poly(6,50,50)],['하트',Array.from({length:48},(_,i)=>{const a=i*Math.PI/24;return(50+3.1*16*Math.sin(a)**3).toFixed(1)+','+(47-3.1*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))).toFixed(1)}).join(' ')]];
 export const shapeOf=i=>SHAPE[i][0],badge=i=>`<svg class="badge" viewBox="0 0 100 100" role="img" aria-label="${shapeOf(i)}"><polygon points="${SHAPE[i][1]}"/></svg>`;
-/* 소개하는 그림: 쿵, 덕, 덩 하나를 크게. k 0 쿵, 1 덕, 2 덩. 음표는 바로 뒤 시범의 음(두 박)과 같은 빈 머리 */
-export const signPic=(k,look)=>{const on=[k!==1,k!==0];return`<svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${look==='음표'?`<path d="M64 8V${on[0]?78:42}" stroke="#13284c" stroke-width="5"/>`+[78,42].map((y,i)=>on[i]?`<ellipse cx="47" cy="${y}" rx="18" ry="12" transform="rotate(-18 47 ${y})" fill="none" stroke="${HUE[i]}" stroke-width="6"/>`:'').join(''):(on[0]?`<circle cx="50" cy="50" r="33" fill="none" stroke="${HUE[0]}" stroke-width="13"/>`:'')+(on[1]?`<rect x="42" y="2" width="16" height="96" fill="${HUE[1]}"/>`:'')}</svg>`};
+/* 소개하는 그림: 쿵, 덕, 덩 하나를 크게. k 0 쿵, 1 덕, 2 덩. 음표는 바로 뒤 시범의 음(한 박)과 같은 찬 머리 */
+export const signPic=(k,look)=>{const on=[k!==1,k!==0];return`<svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${look==='음표'?`<path d="M64 8V${on[0]?78:42}" stroke="#13284c" stroke-width="5"/>`+[78,42].map((y,i)=>on[i]?`<ellipse cx="47" cy="${y}" rx="20" ry="14" transform="rotate(-18 47 ${y})" fill="${HUE[i]}"/>`:'').join(''):(on[0]?`<circle cx="50" cy="50" r="33" fill="none" stroke="${HUE[0]}" stroke-width="13"/>`:'')+(on[1]?`<rect x="42" y="2" width="16" height="96" fill="${HUE[1]}"/>`:'')}</svg>`};
 /* 끝난 화면에 들어온 뒤 별이 켜지는 때(초). 합주의 둘째, 셋째, 넷째 박에 하나씩. 소리도 이때 낸다 */
 export const lightAt=(n,spb)=>[1,2,3].slice(0,n).map(b=>b*spb);
 /* 임시: 연습의 상자. 그림이 오면 이것만 바꾼다 */
