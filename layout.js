@@ -10,9 +10,9 @@ export function spec(W,H,safe={l:0,r:0,b:0,t:0},see=SEE){
  const phone=isPhone(W,H),sys=phone?max(safe.t+14,62):max(safe.t,28),top=sys+8+BTN+12,h=min((H-top)*.5,W*.75),y0=top+h,R=H-y0,beat=W/see[phone?'p':'l'],
   t=min(R*.84,W*.5),r=min(52,max(27,min(W,H)*.063)),u=t/4.35;
  return{sys,u,su:u,tx:W/2,foot:y0+(R+t)/2,pads:[.16,.84].map(x=>({x:W*x,y:y0+R*.5,r})),score:{top,h,beat,at:W*AT,y:top+h/2,z:sizes(beat,h)},
-  /* 머리줄의 말과 숫자: 문과 멈춤 사이. skip이면 멈춤 왼쪽에 넘어가기가 있다 */
-  talk(skip){const a=safe.l+PAD+BTN+8,b=W-safe.r-PAD-BTN-8-(skip?60:0),x=phone?(a+b)/2:W/2;return{x,y:sys+8+BTN/2,w:2*min(x-a,b-x)}},
-  say:phone?min(18,W/22):min(W,H)<600?20:24,num:56}}
+  /* 임시: 놀이 중의 말과 숫자는 악보 한가운데. say, num 글자 크기 */
+  talk:{x:W/2,y:top+h/2,w:(W-safe.l-safe.r)*.88,say:min(48,W/15,h*.22),num:min(200,h*.6)},
+  say:phone?min(18,W/22):min(W,H)<600?20:24}}
 /* 첫 화면: 호랑이가 가운데 서고, 계단이 발 앞의 눈길에 한 줄로 놓인다(px).
    y 길의 한가운데, row 길의 높이, dx 구슬 사이, dy 길이 구불거리는 폭, w 누르는 자리, b 보이는 지름, by 폰 가로의 시작과 연습 단추(화면 아래에서) */
 export function home(W,H,safe={l:0,r:0,b:0,t:0}){

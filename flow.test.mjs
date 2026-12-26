@@ -41,6 +41,8 @@ async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=f
    if(['ready','count','prac','rest','game'].includes(b.role)&&!G.btns.includes(1))E(b.role+'인데 버튼이 없음');
    if(b.role==='game'&&say)E('게임인데 말풍선')}
   if(say&&num)E('말풍선과 숫자가 함께')
+  /* 가운데 글은 아이가 칠 음의 폭 안에서는 늘 사라져 있다. 기호의 말은 기호보다 먼저 */
+  if((say||num)&&r.notes.some(n=>!n.st&&G.childs(n)&&n.bar>=(r.resume??0)&&Math.abs(n.s-s)<=(n.win??r.win)))E('칠 때 글이 가림 '+(say||num));
   if(b&&['lead','listen'].includes(b.role)){const n=T.log.length,m=V.struck.length;if(early++%40===0){G.tap(0,T.t);G.tap(1,T.t);if(T.log.length!==n||V.struck.length!==m)E('자동인데 버튼이 들림')}}
   /* 악보: 한 줄로 이어지고, 지금 박이 노래의 박이다. 칠 음과 시범의 음은 화면에 들어올 때(다음 네 박 반)부터 늘 있고, 음이 선에 오는 때가 판정의 때다 */
   const sc=V.sc,x=s/r.spb;if(G.mode==='play'){if(Math.abs(sc.beat-x)>1e-9)E('악보의 박');

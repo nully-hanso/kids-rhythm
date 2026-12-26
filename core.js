@@ -93,17 +93,28 @@ export const swings=p=>(p.slow||p).flat().some(x=>Math.abs(x%1-2*T)<1e-6);
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={hand:{say:'동그라미는 쿵, 막대는 덕!',old:['1-1','1-4']},rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'둘이 같이 선에 오면 덩!',old:['3-1']}};
 export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
-/* 연습곡 여덟 마디. 앞의 셋은 오른손, 왼손, 함께, 번갈아, 덩. 뒤의 넷은 느리게, 제 빠르기, 사과와 바꿔, 섞어서(리듬 쿵 리듬 쿵), 덩 */
-const songOf=({name,steps:[a,b]})=>{const all=a.flat().sort((x,y)=>x-y),hand=(l,r)=>bar(name,l,r);
- if(!b)return[hand([],all),hand([],all),hand(all,[]),hand(all,[]),hand(all,all),hand(all,all),a,dung];
- const half=k=>b[k].filter(x=>Math.floor(x)%2===0);return[a,a,b,b,appleA,b,Object.assign(bar(name+' 쿵',[...half(0),1,3].sort((x,y)=>x-y),half(1)),{fine:true}),dung]};
-const[pear,apple,cher,straw,bana,pine,toma]=RHYTHMS.map(r=>r.steps.at(-1));
-/* 연주하기의 곡. need: 상자를 열어야 하는 연습들. bars면 그대로, sec면 앞의 다섯 곡과 같은 틀(도막마다 네 마디, 주고받기). big1은 song2의 앞 네 도막 */
-export const PLAYS={...Object.fromEntries(RHYTHMS.map((r,i)=>['e'+(i+1),{name:r.name+' 노래',need:[r.id],air:r.air,bars:songOf(r)}])),
- big1:{name:'큰 연주 하나',need:['p1','p2','p3'],air:2,sec:SONGS.song2.sec.slice(0,4)},
- big2:{name:'큰 연주 둘',need:['p1','p2','p3','p4','p5'],air:3,sec:[[straw,straw,apple,apple],[bana,bana,apple,apple],'jam',[pear,cher,straw,bana]]},
- big3:{name:'큰 연주 셋',need:RHYTHMS.map(r=>r.id),air:4,sec:[[pine,pine,apple,apple],[toma,toma,apple,apple],'jam',[straw,bana,pine,toma]]}};
-export const opened=(id,box)=>!PLAYS[id]||PLAYS[id].need.every(p=>box[p]);
+/* ── 연주하기: 노래 셋, 노래마다 도 개 걸 윷 모 ──
+   마디 열여섯 = 도막 넷. 앞의 세 도막은 노래마다 차례가 다르고 마지막은 늘 섞다가 덩으로 끝난다. 한 손 잇달아 치기, 두 손 함께도 단계마다 나온다.
+   딸기, 바나나, 파인애플, 토마토 바로 뒤에는 첫 박이 오른손인 마디를 두지 않는다(오른손이 너무 잇달아 온다). 끝의 덩 앞에는 kung */
+const[pear,apple,cher,straw,bana,pine,toma]=RHYTHMS.map(r=>r.steps.at(-1)),pearB=bar('덩배',PEAR,PEAR),
+ /* 리듬 쿵 리듬 쿵 */
+ kung=p=>{const h=k=>p[k].filter(x=>Math.floor(x)%2===0);return Object.assign(bar(nameOf(p)+' 쿵',[...h(0),1,3].sort((x,y)=>x-y),h(1)),{fine:true})},
+ HANDS4=[appleR,appleL,appleB];
+/* add 이 단계에서 들어오는 연습(상자), sec 도막 넷, bpm 없으면 BPM */
+export const STEPS=[
+ {name:'도',add:['p1','p2'],free:true,sec:[[pear,pear,apple,apple],[pearR,pearL,appleR,appleL],[pearB,pearB,appleB,appleB],[apple,pear,apple,dung]]},
+ {name:'개',add:['p3'],sec:[[apple,apple,cher,cher],[cher,pear,cher,apple],[...HANDS4,cher],[cher,apple,kung(cher),dung]]},
+ {name:'걸',add:['p4','p5'],sec:[[straw,straw,apple,apple],[bana,bana,cher,apple],[...HANDS4,cher],[straw,bana,kung(straw),dung]]},
+ {name:'윷',add:['p6','p7'],sec:[[pine,pine,apple,apple],[toma,toma,cher,cher],[...HANDS4,straw],[bana,toma,kung(pine),dung]]},
+ {name:'모',add:[],bpm:75,sec:[[pear,apple,cher,straw],[bana,pine,toma,cher],[...HANDS4,toma],[straw,pine,kung(bana),dung]]}];
+/* 노래. name과 air(tunes.js의 가락)는 임시. 반주 파일이 오면 music을 넣는다: {src 파일, at 파일에서 첫 마디 첫 박의 초, bpm 파일의 빠르기, key 으뜸음이 도(C)에서 몇 반음 위인가}.
+   at은 브라우저가 푼 소리에서 잰다(mp3는 앞에 빈 소리가 조금 붙는다) */
+export const TRACKS=[{name:'아장아장',air:1},{name:'통통통',air:2},{name:'덩실덩실',air:3}];
+/* n1-1(첫 노래의 도) ~ n3-5(셋째 노래의 모) */
+export const PLAYS=Object.fromEntries(TRACKS.flatMap((t,n)=>STEPS.map((p,i)=>[`n${n+1}-${i+1}`,{...t,song:n,step:i,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars:[...[0,1,2].map(j=>p.sec[(j+n)%3]),p.sec[3]].flat()}])));
+/* 도는 처음부터, 개 걸 윷은 상자로, 모는 어느 노래든 윷을 끝내면 */
+export const stepOpen=(i,{box,pass})=>i<4?!!STEPS[i].free||STEPS[i].add.every(p=>box[p]):TRACKS.some((_,n)=>pass[`n${n+1}-4`]);
+export const opened=(id,P)=>!PLAYS[id]||stepOpen(PLAYS[id].step,P);
 /* 두 마디를 치면 다음으로 가는 비율, 못 넘겨도 다음으로 가는 묶음 수. 별 둘도 같은 비율 */
 export const HALF=.5,TRIES=2,half=g=>g.hit>=g.tot*HALF,
  /* 연주의 별 둘: 반 넘게 맞히고, 헛친 것이 맞힌 것의 절반을 넘지 않는다 */
@@ -114,7 +125,7 @@ export const NOTE={'동그라미는 쿵, 막대는 덕!':'빨강은 쿵, 파랑�
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);
 /* 맞음 폭(초). 배와 사과만 나오는 묶음 1은 넓다. 딸기의 "기"만 좁다: 스윙(2:1)은 맞고 앵두처럼 고르게 치면 안 맞게. 거의 폭은 nearOf */
-export const winOf=id=>id[0]==='1'||['song1','p1','p2','e1','e2'].includes(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
+export const winOf=id=>id[0]==='1'||['song1','p1','p2'].includes(id)||/^n.-1$/.test(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
 /* 이어 맞히기: 4, 8, 16번에서 한 단계씩 신난다. 놓치면 한 단계만 내려간다 */
 export const LEVELS=[4,8,16],levelOf=n=>LEVELS.filter(x=>n>=x).length,chain=(n,ok)=>ok?n+1:LEVELS[levelOf(n)-2]??0;
 export const nearOf=(win,spb)=>Math.min(win*1.5,spb/2);

@@ -36,16 +36,32 @@ let onStop=()=>{};export const whenStopped=f=>onStop=f;
 let still=null;
 export function track(){if(!ac||ac.state!=='running')return;
  /* iOS는 전화나 다른 앱 뒤에 running이라면서 시계가 서 있고 소리가 없을 때가 있다. 1초 넘게 서 있으면 버리고, 다음에 누를 때 새로 만든다 */
- const p=performance.now()/1000,c=ac.currentTime;if(!still||still.c!==c||p<still.p)still={c,p};else if(p-still.p>1){const x=ac;ac=null;off=null;still=null;x.onstatechange=null;x.close().catch(()=>{});onStop();return}
+ const p=performance.now()/1000,c=ac.currentTime;if(!still||still.c!==c||p<still.p)still={c,p};else if(p-still.p>1){const x=ac;ac=null;off=null;still=null;drop();x.onstatechange=null;x.close().catch(()=>{});onStop();return}
  const d=performance.now()/1000-ac.currentTime;off=off==null||Math.abs(d-off)>.06?d:off+(d-off)*.03;
  /* 켠 직후에는 outputLatency가 0이다. 값이 나오면 그때 한 번 더 정한다 */
  if(dev.lat==null||!known&&dev.calib==null&&ac.outputLatency>0){known=ac.outputLatency>0;dev.lat=dev.calib??Math.min(.2,Math.max(0,ac.outputLatency||ac.baseLatency||.02))}}
 let known=false;
 export const setCalib=v=>{dev.calib=v;dev.lat=v};
 /* 예약한 소리까지 모두 끊는다 */
-export const silence=()=>{letGo();if(!ac)return;bus.disconnect();newBus()};
+export const silence=()=>{letGo();drop();if(!ac)return;bus.disconnect();newBus()};
 const at=x=>x==null?ac.currentTime:Math.max(ac.currentTime,x-off-dev.lat);
 const go=(name,x,f)=>{if(test.t!=null){test.log.push([name,x??test.t,f]);return}if(ac&&ac.state==='running'&&off!=null)f(at(x))};
+/* ── 반주 파일 ── 풀어 둔 소리를 앱의 박에 맞춰 튼다 */
+const bufs={};
+/* 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 다음에 다시 해 본다 */
+export const load=src=>test.t!=null?Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([fetch(new URL(src,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>!!(bufs[src]=b)),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
+let track0=null;
+const drop=(f=.02)=>{const p=track0;track0=null;if(!p?.n||!ac)return;const t=ac.currentTime;p.g.gain.cancelScheduledValues?.(t);p.g.gain.setTargetAtTime?.(0,t,f/3);try{p.n.stop(t+f*2)}catch{}};
+/* 때 x에 파일의 from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다 */
+export function music(src,x,from,rate=1,g=.8){
+ if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate]])}return}
+ const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;
+ const zero=x-off-dev.lat-from/rate; /* 파일의 0초가 나오는 소리 장치의 때 */
+ if(track0&&track0.src===src&&track0.rate===rate&&Math.abs(track0.zero-zero)<.03)return;
+ drop();const n=ac.createBufferSource(),a=ac.createGain(),t=Math.max(ac.currentTime+.005,zero,zero+from/rate),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a};if(pos>=b.duration)return;
+ n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);n.connect(a).connect(bus);n.start(t,pos)}
+/* 노래가 끝나면 스르르 */
+export const fade=()=>drop(.8);
 /* 0에서 바로 튀지 않게 RISE 동안 올린다. 귀에는 늦지 않고 딱딱거림만 없어진다 */
 const RISE=.004;
 const tone=(t,type,f0,f1,dur,g,slide=.07)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+slide);

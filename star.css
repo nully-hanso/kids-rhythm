@@ -22,3 +22,9 @@
 @media (prefers-reduced-motion:reduce){#stars .lit{animation:show .2s both;animation-delay:calc((var(--i) + 1)*var(--spb)*1s)}#map .stars{transition:none}@keyframes show{from{opacity:0}}}
 /* 폰 가로는 모자 위가 좁아 오른쪽 하늘에 놓는다 */
 @media (max-height:480px) and (orientation:landscape){#stars{left:83%;top:32%!important;width:min(20vw,170px)!important;transform:translate(-50%,-50%)}}
+/* 임시: 윷가락(연주하기의 단계, 새로 열린 단계) */
+.yut .flat{fill:#fbe9c6;stroke:#8a5a2b;stroke-width:2}.yut .back{fill:#a86a35;stroke:#6e421c;stroke-width:2}.yut path{fill:none;stroke:#fbe9c6;stroke-width:2;stroke-linecap:round}
+#map .yut{position:absolute;left:50%;top:50%;width:calc(var(--s)*.62);transform:translate(-50%,-50%);transition:transform .2s;pointer-events:none}#map .now .yut{transform:translate(-50%,-50%) scale(1.5)}
+#say .yut{height:1.5em;margin-left:.4em;vertical-align:middle}
+.bead.play::before{background:#fff8ea!important}
+@media (prefers-reduced-motion:reduce){#map .yut{transition:none}}

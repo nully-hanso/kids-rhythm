@@ -42,17 +42,15 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 치는 자리: 화면의 왼쪽 반과 오른쪽 반. 보이는 것은 없고 북을 바로 친다. 멈춤 같은 단추는 이 위에 있다 */
 .tap,.tap:active{position:fixed;z-index:1;top:0;bottom:0;width:50%;min-height:0;padding:0;background:none;box-shadow:none;border-radius:0;transform:none;touch-action:none}
 #b0{left:0}#b1{right:0}.tap.off{visibility:hidden;pointer-events:none}.tap:focus-visible{outline:4px solid #13284c;outline-offset:-8px}
-/* 가운데 숫자와 말풍선. 놀이 중에는 머리줄 가운데(layout.js의 talk) */
+/* 숫자와 말. 놀이 중에는 악보 한가운데(layout.js의 talk) */
 #num{position:fixed;left:0;right:0;transform:translateY(-50%);text-align:center;font-weight:900;line-height:1;pointer-events:none;color:#fff;-webkit-text-stroke:.16em #13284c;paint-order:stroke fill}
 #say{position:fixed;left:50%;z-index:1;transform:translate(-50%,-100%);transform-origin:50% 100%;background:#fff;border-radius:30px;padding:16px 24px;font-weight:700;line-height:1.25;white-space:nowrap;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.6,1),opacity .15s}
 #say::after{content:"";position:absolute;left:50%;top:calc(100% - 2px);margin-left:-13px;border:13px solid transparent;border-top:17px solid #fff;border-bottom:0}
-#say.slim{box-sizing:border-box;width:max-content;max-height:64px;transform:translate(-50%,-50%);padding:.4em .8em;border-radius:1.2em;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center}
+#say.slim{box-sizing:border-box;width:max-content;transform:translate(-50%,-50%);padding:.4em .8em;border-radius:1em;box-shadow:0 0 0 3px #13284c;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center}
 #say.slim::after{display:none}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}
 /* 눌러서 넘기는 말이 5초를 넘기면 작은 세모가 천천히 깜빡인다 */
 #say.wait::before{content:"";position:absolute;right:9px;bottom:14px;border:6px solid transparent;border-top:9px solid #4f7aac;border-bottom:0;animation:blink 1.6s infinite}
-/* 좁은 말에서는 글자를 덮지 않게 아래 가운데에 작게 */
-#say.slim.wait::before{right:calc(50% - 4px);bottom:1px;border-width:5px 4px 0}
 @keyframes blink{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#say.wait::before{animation:none}}
 #over{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#cfdfece8}
@@ -80,3 +78,4 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 임시: 연습, 연주하기, 더 신나게. 첫 화면 시안이 정해지면 바꾼다 */
 #tabs{position:fixed;z-index:2;top:calc(var(--sys) + 14px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}#tabs button{padding:0 14px}#tabs button[aria-pressed=true]{background:#13284c;color:#fff;box-shadow:none}#tabs button:last-child{font-size:13px;padding:0 10px}
 .bead.shut{opacity:.45}#go:disabled{background:#8ba0bd;box-shadow:none;font-size:18px}
+@media (max-width:599px){#main{column-gap:12px}#go{padding:0 20px;font-size:20px}#prac{padding:0 12px;white-space:nowrap}}

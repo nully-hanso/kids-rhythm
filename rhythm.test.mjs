@@ -13,14 +13,17 @@ assert.equal(RHYTHMS.map(r=>r.name).join(),'배,사과,앵두,딸기,바나나,�
   assert.equal(r.steps.length,i<3?1:2);if(i>2)for(const k of[0,1])assert(r.steps[0][k].join()===f[k].filter(x=>x<2).map(x=>2*x).join()&&r.steps[0].slow===f,'느리게는 두 박에 걸쳐 같은 손')
   /* 연습은 두 손이 번갈아 */
   const seq=f.flatMap((h,k)=>h.map(x=>[x,k])).sort((a,b)=>a[0]-b[0]);if(!['p5','p7'].includes(r.id))assert(seq.every((x,j)=>!j||x[1]!==seq[j-1][1]),r.name+' 번갈아')})}
-/* ── 연습곡과 큰 연주 ── */
-const barsOf=x=>x.bars||x.sec.flatMap((s,n)=>s==='jam'?[0,1,2,3].map(i=>[...new Set(x.sec[n-1])][i>>1]):[0,1,2,3].map(i=>s[i%s.length]));
-assert.equal(Object.keys(PLAYS).join(),'e1,e2,e3,e4,e5,e6,e7,big1,big2,big3');
-for(const[id,x]of Object.entries(PLAYS)){const bs=barsOf(x);assert.equal(bs.length,id[0]==='e'?8:16,id);
- if(x.bars){assert.deepEqual([...bs[7]],[[0],[0]],id+' 덩으로 끝');if(id<'e4'){assert(!bs[0][0].length&&!bs[1][0].length&&!bs[2][1].length&&!bs[3][1].length,id+' 한 손씩');assert.deepEqual(bs[4][0],bs[4][1])}}
+/* ── 노래 셋, 도 개 걸 윷 모 ── */
+const barsOf=x=>x.bars,ALL=Object.keys(PLAYS),NEED=[['p1','p2'],['p3'],['p4','p5'],['p6','p7'],[]];
+assert.equal(ALL.join(),[1,2,3].flatMap(n=>[1,2,3,4,5].map(i=>`n${n}-${i}`)).join());assert.equal(C.STEPS.map(s=>s.name).join(''),'도개걸윷모');assert.deepEqual(C.STEPS.map(s=>s.add),NEED);assert.equal(new Set(C.TRACKS.map(t=>t.name)).size,3);
+for(const[id,x]of Object.entries(PLAYS)){const bs=x.bars,i=x.step,spb=60/x.bpm,F=RHYTHMS.map(r=>r.steps.at(-1)),used=new Set(bs.map(p=>F.indexOf(p)).filter(k=>k>=0));assert.equal(bs.length,16,id);assert(i===4?x.bpm>BPM:x.bpm===BPM);
+ /* 나올 수 있는 리듬만, 새로 들어온 것은 반드시. 모에는 일곱 모두 */
+ const max=[1,2,4,6,6][i];assert([...used].every(k=>k<=max),id+' 아직인 리듬');for(let k=[0,2,3,5,0][i];k<=max;k++)assert(used.has(k),id+' 새 리듬이 없음 '+k);
+ assert(bs.some(p=>!p[0].length)&&bs.some(p=>!p[1].length)&&bs.some(p=>p[0].length===4&&p[0].join()===p[1].join()),id+' 한 손, 두 손 함께');assert.deepEqual([...bs[15]],[[0],[0]],id+' 덩으로 끝');
  /* 맞음 폭은 같은 손의 옆 음과 겹치지 않는다. 연습의 걸음도 함께 */
- for(const[win,list]of[[winOf(id),bs],...x.bars?RHYTHMS[id[1]-1].steps.map(p=>[winOf('p'+id[1]),[p,p]]):[]]){const ns=list.flatMap((p,i)=>notesOf(p,i,SPB));for(const k of[0,1]){const h=ns.filter(n=>n.k===k).sort((a,b)=>a.s-b.s);h.forEach((n,i)=>{if(i){const p=h[i-1];assert((n.win??win)+(p.win??win)<n.s-p.s-1e-9,`${id} 폭이 겹침 ${n.bar} ${n.beat}`);assert(n.s-p.s>.28)}})}}}
-assert(C.opened('e1',{p1:true})&&!C.opened('e2',{p1:true})&&C.opened('2-1',{}));assert(!C.opened('big2',{p1:1,p2:1,p3:1,p4:1})&&C.opened('big2',{p1:1,p2:1,p3:1,p4:1,p5:1}));
+ for(const[win,list,q]of[[winOf(id),bs,spb],...RHYTHMS.flatMap(r=>r.steps.map(p=>[winOf(r.id),[p,p],SPB]))]){const ns=list.flatMap((p,i)=>notesOf(p,i,q));for(const k of[0,1]){const h=ns.filter(n=>n.k===k).sort((a,b)=>a.s-b.s);h.forEach((n,i)=>{if(i){const p=h[i-1];assert((n.win??win)+(p.win??win)<n.s-p.s-1e-9,`${id} 폭이 겹침 ${n.bar} ${n.beat}`);assert(n.s-p.s>.26)}})}}}
+for(const i of[0,1,2,3,4])assert.equal(new Set([1,2,3].map(n=>PLAYS[`n${n}-${i+1}`].bars.map(C.nameOf).join())).size,3,'노래마다 차례가 다름');
+{const o=(id,box,pass={})=>C.opened(id,{box:Object.fromEntries(box.map(x=>[x,1])),pass});for(const n of[1,2,3])assert(o(`n${n}-1`,[])&&!o(`n${n}-2`,['p1','p2'])&&o(`n${n}-2`,['p3'])&&!o(`n${n}-3`,['p4'])&&o(`n${n}-3`,['p4','p5'])&&!o(`n${n}-4`,['p6'])&&o(`n${n}-4`,['p6','p7'])&&!o(`n${n}-5`,ids)&&o(`n${n}-5`,ids,{'n2-4':1}));assert(o('2-1',[]))}
 /* 음마다의 폭: 옆 음이 0.3초 안이면 좁게 */
 {const w=(p,k,b)=>notesOf(p,0,SPB).find(n=>n.k===k&&near(n.beat,b)).win,f=i=>RHYTHMS[i].steps.at(-1);assert(w(f(2),1,.5)===undefined&&w(f(3),1,2/3)===TIGHT&&w(f(3),0,0)===TIGHT&&w(f(4),1,1/3)===TIGHT&&w(f(5),1,.75)===TIGHT&&w(RHYTHMS[4].steps[0],1,2/3)===undefined);
  /* 딸기를 앵두처럼 고르게 치면 덕은 안 맞고, 바나나의 덕 하나를 0.12초 늦게 쳐도 그 음에 붙는다 */
@@ -58,27 +61,26 @@ await import('./game.js');const G=window.game,T=G.snd.test,DT=1/60;T.t=1000;
 /* 옛 진도: 별과 통과가 그대로, 일곱 리듬이 먼저, 상자는 비어 있다 */
 assert.deepEqual([G.P.pass,G.P.star,G.P.look,G.P.calib,G.P.box],[OLD.pass,OLD.star,'음표',.12,{}]);assert.equal(G.sel,'p1');
 const tabTo=t=>els.tabs.onclick({target:{dataset:{tab:t}}});
-tabTo('more');assert(els.map.innerHTML.includes('data-id="5-8"')&&G.sel==='1-2');tabTo('play');assert(els.go.disabled&&els.go.textContent==='상자를 열면 나와요');await G.start('e1');assert.equal(G.mode,'home','닫힌 곡');tabTo('prac');
+tabTo('more');assert(els.map.innerHTML.includes('data-id="5-8"')&&G.sel==='1-2');tabTo('play');assert(G.sel==='n1-1'&&!els.go.disabled&&els.go.textContent==='아장아장 도 시작');await G.start('n1-2');assert.equal(G.mode,'home','닫힌 단계');tabTo('prac');
 /* 한 판. how(음) → 어긋남 또는 null. 누르지 않아도 끝까지 이어지고, 음은 늘 화면 오른쪽 끝에서 들어온다 */
 async function play(id,how,each){if(G.mode!=='home')G.goHome();T.log.length=0;await G.start(id);const t0=T.t,bars=[],says=new Set(),seen=new Set(),done=new Set();let last=null,pop=9;
  while(G.mode==='play'&&T.t<t0+150){T.t+=DT;G.step(T.t);if(await each?.(T.t,G)){seen.clear();done.clear()}const r=G.run;if(!r||G.mode!=='play')break;assert(!r.halt,'누르기를 기다림');if(r.ended!==1&&r.last>=0&&!r.q.length&&T.t-r.t0>(r.last+1)*4*r.spb-.05){r.ended=1;hear()}const s=T.t-r.t0;if(r.cur&&r.cur!==last){last=r.cur;bars.push(last.role+(last.slow?'~':''))}
-  if(!els.say.classList.contains('no'))says.add(els.say.textContent);
+  if(!els.say.classList.contains('no'))says.add(els.say.textContent);if((!els.say.classList.contains('no')||els.num.textContent)&&r.notes.some(n=>!n.st&&G.childs(n)&&n.bar>=(r.resume??0)&&Math.abs(n.s-s)<=(n.win??r.win)))assert.fail('칠 때 글이 가림');
   for(const n of V.sc.notes)if(!seen.has(n)){seen.add(n);if(r.cur&&!n.st&&s>1)pop=Math.min(pop,(n.s-s)/r.spb)}
   for(const n of r.notes){if(n.st||done.has(n)||!G.childs(n)||n.bar<(r.resume??0))continue;const d=how(n);if(d!=null&&s>=n.s+d-1e-6){done.add(n);G.tap(n.k,Math.max(r.t0+n.s+d,T.t-DT))}}}
  return{mode:G.mode,bars:bars.join(' '),says:[...says],sec:+(T.t-t0).toFixed(1),pop,log:G.P.log.at(-1)}}
-const len=[],FAST='ready listen prac prac',LONG=FAST+' count prac prac',SLOW='ready~ listen~ prac~ prac~ count prac prac',KNOW={sign:{hand:true,rest:true,dung:true}},fresh=()=>Object.assign(G.fresh(),structuredClone(KNOW));
+const len=[],BOX=Object.fromEntries(ids.map(x=>[x,true])),FAST='ready listen prac prac',LONG=FAST+' count prac prac',SLOW='ready~ listen~ prac~ prac~ count prac prac',KNOW={sign:{hand:true,rest:true,dung:true}},fresh=()=>Object.assign(G.fresh(),structuredClone(KNOW));
 /* 반주와 가락과 박 소리가 치는 음과 맞는가: 마디 안의 자리를 모아, 허락된 자리에서 가장 멀리 벗어난 것(초)과 마디마다의 박 소리 수 */
 const fit={};function hear(kind){const r=G.run;if(!r)return;for(const[n,at]of T.log){if(!['박','센다','가락','베이스','북','징','꽹과리'].includes(n))continue;const x=(at-r.t0)/r.spb,i=Math.floor(x+1e-6),B=r.bars[i>>2];if(!B||x<0)continue;
   const w=B.slow?2:1,y=(x-(i>>2)*4)/w,slots=C.swings(B.pat)?[0,2/3,1]:[0,.5,1],f=y-Math.floor(y+1e-6),d=Math.min(...slots.map(s=>Math.abs(f-s)))*w*r.spb;const k=(B.pat.slow||B.pat).label+(B.slow?' 느리게':'');const o=fit[k||'빈 마디']??={'가장 어긋남(초)':0,소리:0,박:new Set()};o['가장 어긋남(초)']=Math.max(o['가장 어긋남(초)'],+d.toFixed(4));o.소리++;if(n==='박')o.박.add(+(y*w).toFixed(2))}}
+const GIFT=[['노래에 배가 들어갔어!','쳐 보기','n1-1'],['노래에 사과가 들어갔어!','쳐 보기','n1-1'],['노래에 앵두가 들어갔어! 개가 열렸어!','쳐 보기','n1-2'],['딸기가 나왔어! 바나나도 나오면 걸이 열려.','바나나 연습','p5'],['바나나가 나왔어! 딸기도 나오면 걸이 열려.','딸기 연습','p4'],['파인애플이 나왔어! 토마토도 나오면 윷이 열려.','토마토 연습','p7'],['토마토가 나왔어! 파인애플도 나오면 윷이 열려.','파인애플 연습','p6']];
 for(const[i,r]of RHYTHMS.entries()){
  for(const[kind,how]of[['잘함',()=>0],['0.1초 늦음',()=>.1],['안 침',()=>null]]){G.P=fresh();const a=await play(r.id,how),two=r.steps[1];
   assert.equal(a.bars,kind==='안 침'?two?'ready~ listen~ prac~ prac~ count~ prac~ prac~ count prac prac count prac prac':LONG:two?SLOW:FAST,r.name+kind);
-  assert(a.mode==='result'&&G.P.box[r.id]&&!els.prac.hidden&&els.go.textContent==='쳐 보기'&&els.say.textContent.includes(r.name+' 노래')&&els.stars.hidden,r.name+' 상자');assert(a.pop>4,r.name+' 음이 갑자기 나타남 '+a.pop);assert.deepEqual(a.says,[r.say]);assert(!G.P.star[r.id]&&!G.P.pass[r.id]);
+  assert(a.mode==='result'&&G.P.box[r.id]&&!els.prac.hidden&&els.go.textContent===GIFT[i][1]&&els.say.textContent===GIFT[i][0]&&els.stars.hidden,r.name+' 상자 '+els.say.textContent+els.go.textContent);assert(a.pop>4,r.name+' 음이 갑자기 나타남 '+a.pop);assert.deepEqual(a.says,[r.say]);assert(!G.P.star[r.id]&&!G.P.pass[r.id]);
   if(kind!=='0.1초 늦음')(len[i]??={이름:r.name})[kind]=a.sec;else assert(a.log.hit===a.log.tot)}
- /* 상자에서 바로 연습곡으로, 끝나면 연습의 다음 리듬이 골라져 있다 */
- T.t+=1;els.go.onclick();await null;await null;assert(G.mode==='play'&&G.run.id==='e'+(i+1),r.name+' 쳐 보기');G.goHome();
- for(const[how,star]of[[()=>null,1],[n=>n.bar%3?0:null,2],[()=>0,3]]){const a=await play('e'+(i+1),how);assert(a.mode==='result'&&G.P.star['e'+(i+1)]===star,`${r.name} 노래 별 ${star} `+[G.P.star['e'+(i+1)],JSON.stringify(a.log)]);len[i].노래=a.sec}
- G.goHome();assert.equal(G.sel,ids[(i+1)%7]);
+ /* 상자에서 바로 노래로(짝이 되는 상자가 남았으면 그 연습으로), 끝나면 연습의 다음 리듬이 골라져 있다 */
+ T.t+=1;els.go.onclick();await null;await null;assert(G.mode==='play'&&G.run.id===GIFT[i][2],r.name+' 쳐 보기');G.goHome();
  /* 다시 연습해도 상자는 그대로 열려 있다 */
  await play(r.id,()=>null);assert(G.P.box[r.id]);
  G.goHome();assert(JSON.parse(KEEP['teumtak-5']).box[r.id])}
@@ -90,18 +92,28 @@ G.P=fresh();assert.equal((await play('p5',n=>n.b.pat.fine?0:null)).bars,'ready~ 
 {let k=0;const a=await play('p5',()=>0,(t,G)=>{if(!k&&G.run?.cur?.role==='listen'){k=1;els.skip.onclick();return true}});assert.equal(a.bars,'ready~ rest~ count~ prac~ prac~ count prac prac')}
 /* 기호의 말은 처음 만날 때 한 번. "더 신나게"에서 배운 아이에게는 안 나온다 */
 {G.P=G.fresh();const H=C.TIPS.hand.say;let a=await play('p2',()=>0);assert(a.says[0]===H&&a.bars==='ready ready listen prac prac');console.log('기호의 말까지',a.sec);a=await play('p2',()=>0);assert(!a.says.includes(H));
- a=await play('p7',()=>0);assert.equal(a.says[0],C.TIPS.rest.say);G.P.box.p1=true;a=await play('e1',()=>0);assert.equal(a.says[0],C.TIPS.dung.say);a=await play('e1',()=>0);assert.equal(a.says.length,0);
+ a=await play('p7',()=>0);assert.equal(a.says[0],C.TIPS.rest.say);a=await play('n1-1',()=>0);assert.equal(a.says[0],C.TIPS.dung.say);a=await play('n1-1',()=>0);assert.equal(a.says.length,0);
  G.P=Object.assign(G.fresh(),{sign:{'1-1':true,'1-4':true}});a=await play('p7',()=>0);assert.equal(a.says.join(),RHYTHMS[6].say)}
 /* 시범에 바로 이어지는 첫 음은 조금 빨리 쳐도 맞는다 */
 G.P=fresh();for(const id of['p1','p4'])for(const d of[-.1,.1]){const a=await play(id,()=>d);assert(a.log.hit===a.log.tot,id+' 첫 음 '+d+JSON.stringify(a.log))}
 /* 호랑이는 늘 정박: 아이가 제때, 늦게, 마구 치든 안 치든 악보의 음마다 한 번, 그때에 친다. 북소리는 새로 나지 않는다 */
-{const at=async(id,how)=>{G.P=Object.assign(fresh(),{box:Object.fromEntries(ids.map(x=>[x,true]))});V.hits.length=0;let R;const a=await play(id,how,(t,G)=>{R=G.run??R}),rel=(k,t)=>k+' '+t.toFixed(4),want=R.notes.filter(n=>!n.b.hide||n.b.out!=null).map(n=>rel(n.k,n.s)).sort(),got=V.hits.map(([k,t])=>rel(k,t-R.t0)).sort();assert.deepEqual(got,want,id+' 정박');return got};
- for(const id of['e3','e5','e6','e7','big3']){const a=await at(id,()=>0);for(const how of[()=>null,()=>.2,n=>(n.beat*7.3%1-.5)*.3])assert.deepEqual(await at(id,how),a,id+' 터치에 따라 달라짐')}
- for(const id of ids)await at(id,()=>null);await at('e5',()=>null);assert(!T.log.some(x=>['쿵','덕'].includes(x[0])),'안 친 북소리')}
+{const at=async(id,how)=>{G.P=Object.assign(fresh(),{box:BOX,pass:{'n1-4':true}});V.hits.length=0;let R;const a=await play(id,how,(t,G)=>{R=G.run??R}),rel=(k,t)=>k+' '+t.toFixed(4),want=R.notes.filter(n=>!n.b.hide||n.b.out!=null).map(n=>rel(n.k,n.s)).sort(),got=V.hits.map(([k,t])=>rel(k,t-R.t0)).sort();assert.deepEqual(got,want,id+' 정박');return got};
+ for(const id of['n1-1','n2-3','n3-4','n1-5']){const a=await at(id,()=>0);for(const how of[()=>null,()=>.2,n=>(n.beat*7.3%1-.5)*.3])assert.deepEqual(await at(id,how),a,id+' 터치에 따라 달라짐')}
+ for(const id of ids)await at(id,()=>null);await at('n1-3',()=>null);assert(!T.log.some(x=>['쿵','덕'].includes(x[0])),'안 친 북소리')}
 /* 멈췄다 이어도, 멈추고 나가도 */
 for(const at of[.5,1.5,2.4,3.96,4.5]){let k=0;const a=await play('p6',()=>0,async(t,G)=>{const r=G.run;if(!k&&r&&(t-r.t0)/(4*r.spb)>=at){k=1;G.pause();T.t+=30;await G.resume();return true}});assert(k&&a.mode==='result'&&a.log.hit===a.log.tot,'멈춤 '+at+JSON.stringify(a))}
 {G.P=fresh();let k=0;await play('p1',()=>0,(t,G)=>{if(!k&&G.run?.cur?.role==='prac'){k=1;G.pause();G.goHome()}});assert(!G.P.box.p1&&G.mode==='home','나가면 상자가 없다')}
-/* 큰 연주 */
-G.P=Object.assign(fresh(),{box:Object.fromEntries(ids.map(x=>[x,true]))});const big={};for(const id of['big1','big2','big3']){const a=await play(id,()=>0);assert(a.mode==='result'&&G.P.star[id]===3&&G.P.pass[id],id+JSON.stringify(a));big[PLAYS[id].name]=a.sec}
+/* 두 상자가 다 열리면 새 단계. 다시 연 상자는 열렸다고 하지 않는다 */
+{G.P=Object.assign(fresh(),{box:{p4:true}});await play('p5',()=>null);assert(els.say.textContent==='노래에 바나나가 들어갔어! 걸이 열렸어!'&&els.go.textContent==='쳐 보기');await play('p5',()=>null);assert.equal(els.say.textContent,'노래에 바나나가 들어갔어!')}
+/* 노래: 단계마다 별, 윷을 끝내면 모가 열린다 */
+G.P=Object.assign(fresh(),{box:{...BOX}});const songs={};for(const id of ALL.filter(x=>x[3]<5)){const a=await play(id,()=>0),mo=els.go.textContent==='모가 열렸어!';assert(a.mode==='result'&&G.P.star[id]===3&&G.P.pass[id]&&mo===(id==='n1-4'),id+JSON.stringify(a));songs[PLAYS[id].name]=a.sec;if(mo){T.t+=1;els.go.onclick();assert.equal(G.sel,'n1-5')}}
+for(const[id,how,star]of[['n1-5',()=>null,1],['n2-5',n=>n.bar%3?0:null,2],['n3-5',()=>0,3]]){const a=await play(id,how);assert(G.P.star[id]===star&&a.mode==='result',id+' 별 '+G.P.star[id]);songs[PLAYS[id].name]=a.sec}
+assert(Object.values(songs).every(x=>x>45&&x<70));
+/* 반주 파일: 첫 노래 마디에 at이 오고, 빠르기를 맞추고, 멈춘 마디의 자리부터 다시 튼다. 앱의 가락과 악기는 빠지고 장구와 숫자는 그대로 */
+{const X=PLAYS['n1-5'],mu={src:'x.mp3',at:7,bpm:100,key:2};X.music=mu;let k=0,R,b0;const got=[],plays=()=>T.log.filter(x=>x[0]==='반주');
+ const a=await play('n1-5',()=>0,async(t,G)=>{R=G.run??R;const r=G.run;if(!k&&r&&(t-r.t0)/(4*r.spb)>=5.5){k=1;got.push(...plays().map(x=>[(x[1]-r.t0)/r.spb,...x[2]]));G.pause();T.t+=9;await G.resume();return true}});const p=plays();got.push([(p.at(-1)[1]-R.t0)/R.spb,...p.at(-1)[2]]);
+ assert.equal(p.length,2);const rate=.75,bar=240/100; /* 파일의 한 마디 */
+ for(const[beat,from,rt]of got){assert(near(rt,rate)&&Math.abs(from-(7+(beat/4-1)*bar))<1e-6,JSON.stringify(got))}assert(Math.abs(got[0][0])<1e-6&&Math.abs(got[1][0]-20)<1e-6,JSON.stringify(got));
+ assert(a.log.hit===a.log.tot&&!T.log.some(x=>['가락','베이스','북','징','꽹과리'].includes(x[0]))&&T.log.some(x=>x[0]==='센다')&&T.log.some(x=>x[0]==='쿵'));delete X.music}
 {const T1={};for(const[k,o]of Object.entries(fit)){T1[k]={...o,박:[...o.박].sort().join(' ')};assert(o['가장 어긋남(초)']<1e-3,k+' 반주가 어긋남');if(k.endsWith('느리게'))assert.equal(T1[k].박,'0 2',k)}console.log('반주, 가락, 박 소리의 자리');console.table(T1);assert(fit['바나나 느리게']&&fit['딸기'])}
-console.log('길이(초)');console.table(len);console.log(big);console.log('일곱 리듬 모두 통과');
+console.log('길이(초)');console.table(len);console.log(songs);console.log('일곱 리듬 모두 통과');
