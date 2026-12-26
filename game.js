@@ -3,7 +3,7 @@ import{RHYTHMS,rhythm,PLAYS,STEPS,TRACKS,stepOpen,opened,half,played,swings,TIPS
 import{spec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf}from'./tunes.js';
-import{stars,lightAt,badge,signPic}from'./star.js';
+import{stars,lightAt,badge,shapeOf,signPic}from'./star.js';
 import*as snd from'./sound.js';
 import*as view from'./stage.js';
 const $=i=>document.getElementById(i),show=(i,v=true)=>{$(i).hidden=!v};
@@ -287,9 +287,9 @@ function say(x,pic){sayPic=pic;const e=$('say'),c=e.classList;c.toggle('no',!x);
  if(slim){e.style.top=p.y+'px';if(pic!=null)e.insertAdjacentHTML?.('afterbegin',signPic(pic,P.look));
   const ask=!!(run?.halt||run?.talk);c.toggle('ask',ask);if(ask)e.insertAdjacentHTML?.('beforeend',NEXT);return}
  if(resWas?.no)e.insertAdjacentHTML?.('afterbegin',`<b>${resWas.no}</b>`);
- const up=resWas?.mo?4:resWas?.step;if(up!=null)e.insertAdjacentHTML?.('beforeend',badge(up));
+ const up=resWas?.mo?4:resWas?.step;if(up!=null)e.insertAdjacentHTML?.('beforeend',badge(up,resWas.soon?'soon':''));
  const w=e.offsetWidth+30,W=innerWidth-16;if(w>W)e.style.fontSize=L.say*W/w+'px';
- /* 모가 열렸다는 말은 별을 가리지 않게 단추 바로 위에 */
+ /* 별(모)이 열렸다는 말은 별을 가리지 않게 단추 바로 위에 */
  e.style.top=(resWas?.mo?innerHeight-96:Math.max(L.say*4,view.hatY()-8))+'px'}
 let numNow='';
 function num(x){if(x===numNow)return;numNow=x;const e=$('num');e.textContent=x;e.style.fontSize=L.talk.num*(x==='시작'?.6:1)+'px';
@@ -302,16 +302,16 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
  if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];$('go').textContent='도전하기';$('go').disabled=false;$('go').classList.remove('long');lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
   /* 임시: 상자 그림과 여는 움직임은 디자인 시안 뒤에. 지금은 말과 단추 둘 */
   if(box){say(x.say);[72,76,79].forEach((m,i)=>snd.shine(m,t+i*.12));return}
-  if(x.mo)say('모가 열렸어!');
+  if(x.mo)say(NEW);
   const e=$('stars'),t0=run.kind==='stage'?run.t0+run.cur.i*barLen():t;
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
   lightAt(x.star,run.spb).forEach((d,i)=>{snd.shine([72,76,79][i],t0+d);snd.bell([72,76,79][i],t0+d)})}}
-const GA=w=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?'이':'가');
 /* 상자를 연 뒤: 그 연습의 번호(no)와 말, 새 단계가 열렸나(step), 도전하기로 갈 곳.
    그 단계까지의 리듬을 다 배웠을 때만 노래를 권한다. 아니면 아직 안 한 다음 연습으로 */
-function gift(id,was){const i=STEPS.findIndex(s=>s.add.includes(id)),{name,free,add}=STEPS[i],fresh=!free&&!was,wait=!free&&add.some(p=>!P.box[p]),k=WAYS.prac.indexOf(id),next=[...WAYS.prac.slice(k),...WAYS.prac.slice(0,k)].find(p=>!P.box[p]),
+const NEW='새 연주가 열렸어!',nameOf=Y=>TRACKS[Y.song].name;
+function gift(id,was){const i=STEPS.findIndex(s=>s.add.includes(id)),{free,add}=STEPS[i],fresh=!free&&!was,wait=!free&&add.some(p=>!P.box[p]),k=WAYS.prac.indexOf(id),next=[...WAYS.prac.slice(k),...WAYS.prac.slice(0,k)].find(p=>!P.box[p]),
   ids=Object.keys(PLAYS).filter(x=>PLAYS[x].step===i),song=ids.find(x=>!P.pass[x]),all=STEPS.slice(0,i+1).every(s=>s.add.every(p=>P.box[p]));
- return{no:noOf(id),say:wait?`나왔어! 하나 더 하면 ${GA(name)} 열려.`:'노래에 들어갔어!'+(fresh?` ${GA(name)} 열렸어!`:''),...fresh&&!wait&&{step:i},go:all&&(song||!next)?song||ids[0]:next}}
+ return{no:noOf(id),say:wait?`나왔어! 하나 더 하면 새 연주가 열려.`:'노래에 들어갔어!'+(fresh?' '+NEW:''),...(fresh||wait)&&{step:i,soon:wait},go:all&&(song||!next)?song||ids[0]:next}}
 /* 별은 모자 위. 화면을 돌리면 자리만 다시 셈한다. 그림을 다시 넣으면 별이 또 켜진다 */
 const COUNT=['없음','하나','둘','셋'];
 function placeStars(){const e=$('stars'),y=view.hatY()-6,h=Math.min(y-L.sys-8,innerWidth*.2,124);e.style.width=h*284/114+'px';e.style.top=y+'px'}
@@ -338,16 +338,16 @@ function paintMap(lit){for(const b of $('tabs').querySelectorAll('button'))b.set
 let glide=null;
 function bead(id,[x,y],next,lit){
  /* 임시: 연습과 연주하기의 구슬은 앞의 구슬을 그대로 쓴다. 노래의 이름은 시작 단추에, 리듬은 고른 구슬에 한 마디 그림으로 */
- const R=rhythm(id),Y=PLAYS[id];if(R||Y){const open=opened(id,P);return`<button class="bead ${R?'B rh':'song play'}${did(id)?' done':''}${next&&open?' next':''}${open?'':' shut'}${Y&&!P.star[id]?' zero':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${R?calledOf(id):Y.name}, ${R?P.box[id]?'상자 열림':'상자 닫힘':open?'별 '+COUNT[P.star[id]||0]:lockOf(Y)}">${Y?badge(Y.step)+(open?stars(P.star[id]||0):''):`<b>${noOf(id)}</b>`}</button>`}const s=stage(id),g=s?id[0]:id[4];
+ const R=rhythm(id),Y=PLAYS[id];if(R||Y){const open=opened(id,P);return`<button class="bead ${R?'B rh':'song play'}${did(id)?' done':''}${next&&open?' next':''}${open?'':' shut'}${Y&&!P.star[id]?' zero':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${R?calledOf(id):nameOf(Y)+' '+shapeOf(Y.step)}, ${R?P.box[id]?'상자 열림':'상자 닫힘':open?'별 '+COUNT[P.star[id]||0]:lockOf(Y)}">${Y?badge(Y.step)+(open?stars(P.star[id]||0):''):`<b>${noOf(id)}</b>`}</button>`}const s=stage(id),g=s?id[0]:id[4];
  return`<button class="bead ${s?usesHand(s,0)?usesHand(s,1)?'B':'L':'R':'song'}${P.pass[id]?' done':''}${next?' next':''}${P.star[id]?'':' zero'}${lit?' lit1':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${GROUP[g]} ${s?id[2]:'연주'}, 별 ${COUNT[P.star[id]||0]}">${stars(P.star[id]||0)}</button>`}
 /* 잠긴 까닭 */
-const needOf=Y=>STEPS[Y.step].add.find(p=>!P.box[p]),lockOf=Y=>Y.step===4?'윷을 끝내면 나와요':'연습 먼저!';
+const needOf=Y=>STEPS[Y.step].add.find(p=>!P.box[p]),lockOf=Y=>Y.step===4?shapeOf(3)+'을 끝내면 나와요':'연습 먼저!';
 /* 연습은 번호로 부른다 */
 const calledOf=id=>'연습 '+noOf(id);
 /* 고른 구슬만 바꾼다. 다시 그리면 미는 것이 끊긴다 */
 function mark(id){sel=id;for(const b of $('map').querySelectorAll('.bead')){const on=b.dataset.id===id;b.classList.toggle('now',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
  show('prac',tab==='more'&&Object.keys(P.seen).length>0&&!SONGS[id]);
- const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=need?noOf(need)+' '+lockOf(Y):!open?lockOf(Y):Y?Y.name+' 시작':(rhythm(id)?noOf(id)+' ':'')+'시작';$('go').disabled=!open;$('go').classList.toggle('long',!!Y&&open)}
+ const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=need?noOf(need)+' '+lockOf(Y):!open?lockOf(Y):Y?nameOf(Y)+' 시작':(rhythm(id)?noOf(id)+' ':'')+'시작';$('go').disabled=!open;$('go').classList.toggle('long',!!Y&&open)}
 $('tabs').onclick=e=>{const t=e.target.dataset?.tab;if(!t||mode!=='home')return;setTab(t);again=false;sel=pick();paintMap()};
 $('map').onclick=e=>{const id=e.target.dataset?.id;if(id)$('map').scrollTo({left:wayX[WAY.indexOf(id)]-innerWidth/2,behavior:calm?'auto':'smooth'})};
 $('map').onpointerdown=()=>{glide=null};
