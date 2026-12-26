@@ -260,6 +260,16 @@ const glow=(g,x,y,r,c,a)=>{const G=g.createRadialGradient(x,y,r*.2,x,y,r*1.3);G.
 function drawPads(t,sc){const g=g2;g.clearRect(0,0,innerWidth,innerHeight);
  L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},r=p.r*(1+(p.big-1)*big[k]),a=r*1.2*m.size,y=p.y+m.dy*r;g.globalAlpha=(live[k]?1:.3)*(1-gone);g.drawImage(I[k],p.x-a,y-a,a*2,a*2);if(good[k]&&e>=0&&e<.4&&big[k]>.01)glow(g,p.x,y,a*.77,HUE[k],.7*(1-e/.4)*big[k])});g.globalAlpha=1;
  if(sc){g.save();g.translate(0,-gone*(L.score.top+L.score.h+20));drawScore(g,innerWidth,L.score,sc);g.restore()}}
+/* 컷을 나누는 북: 북면이 가운데에서 커져 화면을 다 덮고(full), 가운데부터 둥글게 열린다(hold부터 end까지). e 시작한 뒤의 초, null이면 없음.
+   덮인 동안 game.js가 장면을 바꾼다. 움직임을 줄이는 설정이면 옅어지며 바뀐다 */
+export const CUT={full:.4,hold:.5,end:.95};
+const cc=document.createElement('canvas'),g3=cc.getContext('2d');cc.id='cut';cc.hidden=true;cc.setAttribute('aria-hidden','true');document.body.append(cc);
+export function cut(e){if(e==null||e<0||e>=CUT.end){cc.hidden=true;return}
+ const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2),g=g3,far=Math.hypot(W,H)/2+4,up=min(1,e/CUT.full),out=max(0,(e-CUT.hold)/(CUT.end-CUT.hold)),soft=k=>k*k*(3-2*k);
+ if(cc.width!==(W*q|0)||cc.height!==(H*q|0)){cc.width=W*q;cc.height=H*q}cc.hidden=false;g.setTransform(q,0,0,q,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
+ if(calm.matches){g.globalAlpha=up*(1-out);g.fillStyle='#fbe8dc';g.fillRect(0,0,W,H);g.globalAlpha=1;return}
+ const r=far/.84*soft(up);g.drawImage(I[0],W/2-r,H/2-r,r*2,r*2); /* .84 테 안쪽 가죽의 반지름 */
+ if(out){const h=far*soft(out);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(W/2,H/2,h,0,7);g.fill();g.globalCompositeOperation='source-over';g.lineWidth=14;g.strokeStyle='#f3cba6';g.beginPath();g.arc(W/2,H/2,h+7,0,7);g.stroke()}}
 /* ══ 그림 끝 ══ */
 
 /* ── 표정: 얼굴 앞에서 비춘 그림 한 장을 모델의 살에 입힌다. 고개를 따라 움직인다 ── */

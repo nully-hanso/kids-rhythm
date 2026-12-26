@@ -182,24 +182,29 @@ Object.assign(PLAYS,Object.fromEntries(minis.flat()));
 /* 연주하기에 보이는 것의 차례: 도형의 두 곡, 육각형 뒤에 눈산 대모험, 하트 뒤에 꼬마 호랑이. 긴 노래의 다른 단계는 자료로만 남아 있다 */
 export const LONG=['g1-5','g2-4'];PLAYS['g2-4'].need=GROUPS[3].at(-1);PLAYS['g1-5'].need=GROUPS[4].at(-1);
 export const SHOWN=minis.flatMap((m,g)=>[...m.map(x=>x[0]),...LONG.filter(id=>PLAYS[id].step===g)]);
-/* ── 레벨 1 작은 별 한 판 ── 노래의 구간을 하나씩 배우고, 잇고, 끝까지 친다. 시작의 말 뒤로는 누를 것이 없고 박이 멈추지 않는다.
-   part 구간: [노래의 몇째 마디부터, 치는 두 마디]. rows 차례: learn 배우기(호랑이 한 번, 아이 두 번), join 이어 치기. play 다 치면 열리는 연주 */
-export const LV={id:'lv1',play:'s1-1',name:'작은 별',say:'작은 별! 덕은 오른손, 쿵은 왼손이야.',done:'작은 별을 끝까지 쳤어!',
- part:{a:[0,['1-1','1-2']],b:[2,['1-3','1-3b']],c:[4,['1-5','2-2']]},
- rows:[{learn:'a'},{learn:'b'},{join:'ab',times:2,cue:'이어서!'},{learn:'c'},{join:'abccab',times:1,cue:'처음부터 끝까지!',fin:DUNG}]};
+/* ── 레벨 1 작은 별: 연습 셋 ── 노래의 구간을 하나씩 배우고, 잇고, 끝까지 친다. 한 연습 안에서는 시작의 말 뒤로 누를 것이 없고 박이 멈추지 않는다.
+   part 구간: [노래의 몇째 마디부터, 치는 두 마디]. rows 차례: learn 배우기(호랑이 한 번, 아이 두 번), join 이어 치기, whole 한 곡 전체(박 소리 없이 노래만). 연습마다 마지막 차례 뒤에 노래의 끝 마디(bars째)와 덩이 온다.
+   play 셋을 다 하면 열리는 연주. done 끝의 말 */
+export const LV={play:'s1-1',name:'작은 별',bars:12,part:{a:[0,['1-1','1-2']],b:[2,['1-3','1-3b']],c:[4,['1-5','2-2']]},sets:[
+ {id:'lv1-1',no:'1-1',say:'작은 별 1-1! 덕은 오른손, 쿵은 왼손이야.',done:'앞부분을 다 배웠어!',rows:[{learn:'a'},{learn:'b'},{join:'ab',times:2,cue:'이어서!'}]},
+ {id:'lv1-2',no:'1-2',say:'작은 별 1-2! 새로 하나 배우고 이어 보자.',done:'이제 한 곡을 칠 수 있어!',rows:[{learn:'c'},{join:'abc',times:2,cue:'이어서!'}]},
+ {id:'lv1-3',no:'1-3',say:'작은 별 1-3! 한 곡을 다 쳐 보자.',done:'작은 별을 끝까지 쳤어!',rows:[{join:'abccab',times:1,cue:'처음부터 끝까지!',whole:true}]}]};
+export const lvOf=id=>LV.sets.find(x=>x.id===id),
+ /* 연습을 누르면 갈 곳: 아직 안 한 번호, 다 했으면 처음 */
+ lvNext=P=>(LV.sets.find(x=>!P.box[x.id])||LV.sets[0]).id,
+ learns=rows=>rows.filter(r=>r.learn).length;
 /* 차례 하나의 마디들. 음이 들어오는 빈 마디(in)에는 노래의 여는 마디(-1)가 나와 노래가 멈추지 않는다.
-   n 마친 연습의 수. 구간 하나를 연습 하나로 세어, 시범 다음의 신호가 이 판 안에서도 짧아진다: 말 넷을 차례로, 그다음부터는 숫자만.
+   n 앞서 배운 연습과 구간의 수. 시범 다음의 신호가 그만큼 짧다: 말 넷을 차례로, 그다음부터는 숫자만. fin 이 연습의 마지막 차례인가.
    clip은 그 마디부터 트는 노래의 자리 [노래의 몇째 마디, 몇 마디, 크기의 배수]. ask 여기까지 치면 다음 차례를 정한다: 아이가 친 마디의 수.
    끝 마디(end)는 노래의 마지막 울림이 앞 마디보다 9데시벨 작아 END배로 키우고, 앱의 악기가 같은 화음을 길게 울린다 */
 export const END=2.8;
-export function levelQ(row,n){const pats=k=>LV.part[k][1].map(no=>PAT[no]);
+export function levelQ(row,n,fin){const pats=k=>LV.part[k][1].map(no=>PAT[no]);
  /* 여는 마디에서 구간의 처음까지 이어지면 한 번에, 아니면 여는 마디 하나를 튼 뒤 구간을 튼다. times번 되풀이 */
  const part=(at,ps,o,times=1)=>{const N=ps.length,flow=at===0;return[{role:'in',of:o.role,intro:true,...o.off&&{off:o.off},clip:flow?[-1,N+1]:[-1,1]},...Array.from({length:N*times},(_,i)=>({...o,pat:ps[i%N],...i%N===0&&(i||!flow)&&{clip:[at,N]}}))]};
- if(row.learn){const k=row.learn,p=pats(k),at=LV.part[k][0],off=[0,1].map(h=>!p.some(q=>q[h].length)),cue=[TURN,...CUES][n+LV.rows.filter(r=>r.learn).indexOf(row)],mine=part(at,p,{role:'prac',voice:true,off},2);mine.at(-1).ask=4;
+ if(row.learn){const k=row.learn,p=pats(k),at=LV.part[k][0],off=[0,1].map(h=>!p.some(q=>q[h].length)),cue=[TURN,...CUES][n],mine=part(at,p,{role:'prac',voice:true,off},2);mine.at(-1).ask=4;
   return[...part(at,p,{role:'listen',voice:true,auto:[true,true],off}),{role:'count',cue,off},...mine]}
- const one=[...row.join].flatMap(pats),q=[{role:'count',cue:row.cue}];
- if(row.fin)return[...q,...part(0,one,{role:'song'}),{role:'song',pat:beats(row.fin),end:true,clip:[one.length,1,END],ask:one.length+1}];
- q.push(...part(0,one,{role:'prac'},row.times));q.at(-1).ask=one.length*row.times;return q}
+ const one=[...row.join].flatMap(pats),q=[{role:'count',cue:row.cue},...part(0,one,{role:row.whole?'song':'prac'},row.times)];
+ if(fin)q.push({role:'song',pat:beats(DUNG),end:true,clip:[LV.bars,1,END]});q.at(-1).ask=one.length*row.times+!!fin;return q}
 /* 노래의 단계가 쓰는 연습. 덩덩덩덩과 네 박짜리 ·덕쿵덕은 꼭 같은 연습이 없어 가장 가까운 것 */
 const NEAR=new Map([[appleB,'n2-6'],[toma,'n4-7']]),same=(a,b)=>[0,1].every(k=>a[k].length===b[k].length&&a[k].every((x,i)=>Math.abs(x-b[k][i])<1e-6));
 const learn=pat=>NEAR.get(pat)||PRACTICE.find(p=>p.parts?.some(x=>same(x.pat,pat)))?.id;
@@ -210,7 +215,7 @@ export const missing=(i,{box})=>NEED[i].filter(id=>!box[id]),
 /* 앞의 판(일곱 리듬)의 저장 자료에서 열려 있던 단계. 도는 처음부터 열려 있었다 */
 export const hadOf=({box,pass={}})=>box?Object.fromEntries([[],['p3'],['p4','p5'],['p6','p7']].map((a,i)=>[i,a.every(p=>box[p])]).concat([[4,!!(pass['g1-4']||pass['g2-4'])]]).filter(x=>x[1])):{};
 /* 긴 노래는 앞의 판에서 이미 열렸거나 어느 단계든 끝낸 적이 있으면 닫지 않는다 */
-export const opened=(id,P)=>{const x=PLAYS[id];return!x||(x.need?!!P.box[x.need]||id===LV.play&&!!P.box[LV.id]||!x.mini&&(!!P.had?.[x.step]||STEPS.some((_,i)=>P.pass[id.slice(0,3)+(i+1)])):stepOpen(x.step,P))};
+export const opened=(id,P)=>{const x=PLAYS[id];return!x||(x.need?!!P.box[x.need]||id===LV.play&&(!!P.box[LV.sets.at(-1).id]||!!P.box.lv1)||!x.mini&&(!!P.had?.[x.step]||STEPS.some((_,i)=>P.pass[id.slice(0,3)+(i+1)])):stepOpen(x.step,P))};
 /* 넘으면 격려 없이 두 단추로 가는 비율. 별 둘도 같은 비율 */
 export const HALF=.5,half=g=>g.hit>=g.tot*HALF,
  /* 연주의 별 둘: 반 넘게 맞히고, 헛친 것이 맞힌 것의 절반을 넘지 않는다 */
@@ -221,7 +226,7 @@ export const NOTE={'겹쳐 있으면 덩!':'같이 있으면 덩!','파란 막�
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);
 /* 맞음 폭(초). 정박만 나오는 묶음 1과 연습의 세모, 네모는 넓다. 딸기의 "기"만 좁다: 스윙(2:1)은 맞고 앵두처럼 고르게 치면 안 맞게. 거의 폭은 nearOf */
-export const winOf=id=>id[0]==='1'||id==='song1'||/^([ns][12]|lv1$)/.test(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
+export const winOf=id=>id[0]==='1'||id==='song1'||/^([ns][12]|lv1)/.test(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
 /* 이어 맞히기: 4, 8, 16번에서 한 단계씩 신난다. 놓치면 한 단계만 내려간다 */
 export const LEVELS=[4,8,16],levelOf=n=>LEVELS.filter(x=>n>=x).length,chain=(n,ok)=>ok?n+1:LEVELS[levelOf(n)-2]??0;
 export const nearOf=(win,spb)=>Math.min(win*1.5,spb/2);

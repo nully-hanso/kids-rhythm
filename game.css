@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 .bead.now::before{transform:scale(1.5);outline:3px solid #2f5fc4;outline-offset:3px}.bead.now.next:not(.done):not(.song)::before{outline:0}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #bg{z-index:-1}#bg svg{display:block}
-#fx{pointer-events:none}
+#fx{pointer-events:none}#cut{z-index:3;pointer-events:none}
 /* 치는 자리: 화면의 왼쪽 반과 오른쪽 반. 보이는 것은 없고 북을 바로 친다. 멈춤 같은 단추는 이 위에 있다 */
 .tap,.tap:active{position:fixed;z-index:1;top:0;bottom:0;width:50%;min-height:0;padding:0;background:none;box-shadow:none;border-radius:0;transform:none;touch-action:none}
 #b0{left:0}#b1{right:0}.tap.off{visibility:hidden;pointer-events:none}.tap:focus-visible{outline:4px solid #13284c;outline-offset:-8px}

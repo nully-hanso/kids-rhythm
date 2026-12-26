@@ -40,6 +40,7 @@ export function menu(W,H,safe={l:0,r:0,b:0,t:0},count=8,songs=2,steps=5){
   title:{y:head-BTN/2,f:isPhone(W,H)?26:34},
   prac:{tiger:kind==='l'?none:tiger(0,low(v(820,0,780)),v(150,0,250)),dots,size},shapes:grid([2,1,2],v(0,150,205),v(100,88,150)),
   play:{tiger:none,list,f:v(30,26,44)*k,cell:cell*k,mark:mark*k,star:v(41,41,62)*k,need:v(32,32,46)*k,drop:(mark/2+v(14,14,24))*k},
+  cheer:{...tiger(0,low(ty),v(400,225,560)),su}, /* 상자 없는 끝: 호랑이가 가운데 크게 */
   fin:{tiger:{...tiger(v(-55,-84,-118),low(ty),v(230,230,480)),su},say:p?H*.3:v(0,40,80)-28+head-72,chest:[X(bx),low(ty-cw*.425),cw*k,cw*.85*k],no:[X(bx),low(by-v(50,42,80)),v(92,78,150)*k],shape:[X(bx),low(by-v(58,48,105)),v(100,92,210)*k]}}}
 /* 더 신나게: 호랑이가 가운데 서고, 계단이 발 앞의 눈길에 한 줄로 놓인다(px).
    y 길의 한가운데, row 길의 높이, dx 구슬 사이, dy 길이 구불거리는 폭, w 누르는 자리, b 보이는 지름, by 폰 가로의 시작과 연습 단추(화면 아래에서) */
