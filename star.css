@@ -22,14 +22,25 @@
 @media (prefers-reduced-motion:reduce){#stars .lit{animation:show .2s both;animation-delay:calc((var(--i) + 1)*var(--spb)*1s)}#map .stars{transition:none}@keyframes show{from{opacity:0}}}
 /* 폰 가로는 모자 위가 좁아 오른쪽 하늘에 놓는다 */
 @media (max-height:480px) and (orientation:landscape){#stars{left:83%;top:32%!important;width:min(20vw,170px)!important;transform:translate(-50%,-50%)}}
-/* 도 개 걸 윷 모의 도형: 한 가지 색, 무늬와 테두리 없음. 첫 화면에서는 도형이 곧 구슬 */
-.badge polygon{fill:#2f5fc4}
-.bead.play::before{display:none}.bead.play.shut{opacity:1}.shut .badge polygon,.badge.soon polygon{fill:#8ba0bd}
-#map .badge{position:absolute;left:50%;top:50%;width:calc(var(--s)*1.05);height:auto;transform:translate(-50%,-50%);transition:transform .2s;pointer-events:none}#map .now .badge{transform:translate(-50%,-50%) scale(1.5)}
-#say .badge{height:2.2em;width:2.2em;margin-block:-.3em;margin-left:.3em;vertical-align:middle}
+/* ── 첫 화면, 연습, 연주하기, 연습의 끝 ── 자리와 크기는 layout.js의 menu가 px로 준다 */
+#title{position:fixed;left:0;right:0;z-index:1;margin:0;transform:translateY(-50%);text-align:center;font-weight:800;line-height:1.2;pointer-events:none}
+#menu button,#menu .pic{position:absolute}#menu{position:fixed;inset:0;z-index:1;pointer-events:none}#menu button{pointer-events:auto;min-height:0;padding:0}#menu button *{pointer-events:none}
+#menu>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#eef4fa;stroke-linecap:round;stroke-linejoin:round}
+/* 그림 자리. 그림이 오면 여기에 background-image로: .pic.prac .pic.play .pic.song1 .pic.song2 */
+.pic{display:block;border-radius:36px;background:#dce8f3 center/cover}
+.pick,.pick:active{background:none;box-shadow:none}.pick .pic{inset:0}.pick b{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding-top:.15em;font-size:var(--f);font-weight:800;line-height:1.4;white-space:nowrap}
+#menu .line{border-radius:99px;font-size:18px;box-shadow:inset 0 0 0 2.5px #13284c}
+.pic>b{position:absolute;left:.64em;bottom:.55em;font-weight:800;line-height:1.15;text-align:left}
+@media (max-width:599px),(max-height:480px){.pic{border-radius:28px}}
 /* 연습의 번호 */
-#say b{font-size:1.25em;font-weight:900;margin-right:.45em;vertical-align:-.04em}
-.rh b{position:relative;display:block;font-size:calc(var(--b)*.38);font-weight:800;transition:transform .2s;pointer-events:none}.rh.now b{transform:scale(1.5)}
-.bead.rh.done::before{background:#2f5fc4;box-shadow:none}.rh.done b{color:#fff}
-@media (prefers-reduced-motion:reduce){#map .badge,.rh b{transition:none}}
-@media (max-width:599px){.home #go.long{font-size:15px;padding:0 16px}}
+.num,.num:active{border-radius:50%;background:#fff;color:#13284c;font-weight:800;font-style:normal;line-height:1;box-shadow:inset 0 0 0 3px #8ba0bd}.num.done{background:#2f5fc4;color:#fff;box-shadow:none}.num.next{box-shadow:inset 0 0 0 6px #13284c}
+/* 단계의 도형: 한 가지 색, 무늬와 테두리 없음 */
+.badge{display:block;width:100%;height:100%;overflow:visible}.badge polygon{fill:#2f5fc4}.shut>.badge polygon{fill:#c9d8e8}
+.step,.step:active{background:none;box-shadow:none}.step>.badge{position:absolute;left:50%;top:calc(var(--m)*.1);width:var(--m);height:var(--m);transform:translateX(-50%)}
+.step .stars{position:absolute;left:50%;top:var(--d);width:var(--s);transform:translate(-50%,-50%)}.step .hole{fill:#e4edf6;stroke:#e4edf6}.step .shine{display:none}
+.need{position:absolute;left:50%;top:var(--d);display:flex;gap:calc(var(--e)*.08);transform:translate(-50%,-50%)}.need .num{display:grid;place-items:center;width:var(--e);height:var(--e);font-size:calc(var(--e)*.4);box-shadow:inset 0 0 0 2px #8ba0bd}.need .num.done{box-shadow:none}.need .badge{width:var(--e);height:var(--e)}
+#say .badge{display:inline-block;height:2.2em;width:2.2em;margin-block:-.3em;margin-left:.3em;vertical-align:middle}
+/* 연습의 끝: 상자에서 번호, 그다음 새 도형 */
+#box{position:fixed;inset:0;pointer-events:none}#box>div{position:absolute}.chest{display:block;width:100%;height:100%}#box .num{display:grid;place-items:center;box-shadow:inset 0 0 0 6px #8ba0bd}
+.pop{transform-origin:50% 130%;animation:pop .5s cubic-bezier(.3,1.5,.6,1) both}@keyframes pop{from{opacity:0;transform:translateY(60%) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}

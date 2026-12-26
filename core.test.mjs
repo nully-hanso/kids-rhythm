@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
-import{spec,home,AT,SEE}from'./layout.js';
+import{spec,home,menu,AT,SEE}from'./layout.js';
 import{values}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
@@ -126,4 +126,11 @@ assert.equal(median([3,1,2]),2);
 /* 가락: 묶음마다 하나, 여덟 마디, 다섯 음만, 마디의 첫 자리는 늘 새 음이라 첫 박이 들린다 */
 {const{TUNES,noteOn,noteAt,bassOf}=await import('./tunes.js'),PENTA=[0,2,4,7,9];assert(Object.keys(TUNES).join()==='1,2,3,4,5');for(const[g,T]of Object.entries(TUNES)){assert(T.bars.length===8&&T.bass.length===8&&T.bars.every(b=>/^[1235689a][-1235689a]{7}$/.test(b)),T.name);
  for(let b=0;b<16;b++){assert(PENTA.includes((bassOf(g,b)-T.key)%12)&&noteOn(g,b,0)!=null);for(const q of[0,.5,.75,1,2,3.75])assert(PENTA.includes((noteAt(g,b,q)-T.key)%12),T.name+b+q)}}}
+/* 첫 화면, 연습, 연주하기, 연습의 끝: 연습이나 노래의 수가 바뀌어도 단추가 화면 안에 있고 44px보다 크고 서로 겹치지 않는다 */
+for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024],[844,390],[390,844],[667,375],[375,667],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]])for(const rows of[[2,1,2,2],[1,1,1,2],[2,2,2,2,1],[3,2,3]])for(const songs of[2,3]){
+ const m=menu(W,H,s,rows,songs),t=`${W}x${H} ${rows} ${songs} `,ph=Math.min(W,H)<600,head=(W<600||H<=480?Math.max(s.t+14,62):Math.max(s.t,28))+72,box=(b,n,side)=>assert(b[0]-b[2]/2>=-1&&b[0]+b[2]/2<=W+1&&(b[1]-b[3]/2>=head-13||side&&b[0]-b[2]/2>=s.l+80&&b[0]+b[2]/2<=W-s.r-80)&&b[1]+b[3]/2<=H-s.b+1&&b[2]>=43.9&&b[3]>=43.9,t+n+b.map(Math.round));
+ box([...m.top.prac,m.top.w,m.top.h],'연습',true);box([...m.top.play,m.top.w,m.top.h],'연주',true);box(m.top.more,'더');assert(m.top.play[0]-m.top.prac[0]>=m.top.w+8&&m.top.more[1]-m.top.more[3]/2>m.top.prac[1]+m.top.h/2+m.top.f*1.4,t+'첫 화면');
+ const n=rows.reduce((a,b)=>a+b);assert(m.prac.dots.length===n);m.prac.dots.forEach((d,i)=>{box([...d,m.prac.size,m.prac.size],'번호'+i);m.prac.dots.forEach((e,j)=>assert(j<=i||Math.hypot(d[0]-e[0],d[1]-e[1])>=m.prac.size*1.12,t+'번호가 겹침 '+[i,j]))});
+ m.play.list.forEach((g,i)=>{const deep=m.play.mark*.6+m.play.drop+m.play.need*.6;box([g.pic[0],g.pic[1],g.pic[2],Math.max(44,g.pic[3])],'노래');g.steps.forEach((p,j)=>box([p[0],p[1]-m.play.mark*.6+deep/2,/* 노래 셋이면 아이폰 SE 가로에서만 40px */m.play.cell+(songs===3&&W===667?4:0),deep],'단계'+j));const nx=m.play.list[i+1];if(nx)assert(nx.pic[0]-g.pic[0]>=g.pic[2]||nx.pic[1]-nx.pic[3]/2>=g.steps[0][1]-m.play.mark*.6+deep,t+'노래가 겹침')});
+ for(const b of[m.fin.chest,[...m.fin.no,m.fin.no[2]],[...m.fin.shape,m.fin.shape[2]]])box(b,'끝',true);const sk=spec(W,H,s);assert((sk.box.y+sk.box.h/2+18+8<=sk.skip.top||W/2+sk.box.w/2+14<=W-s.r-20-(ph?92:108))&&sk.skip.top+sk.skip.h<=sk.score.top+sk.score.h&&sk.box.y-sk.box.h/2>=sk.score.top-1,t+'말칸')}
 console.log('모두 통과');

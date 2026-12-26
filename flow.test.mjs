@@ -76,7 +76,7 @@ for(const id of ALL){
  const e=await play(id,n=>n.b.role==='game'?(id[0]==='1'?-.32:-.21):0);ok(!e.pass&&e.struck.includes('early')&&!V.moods.includes('early'),id+' 0.21초 빠름');
  ok(!byId(id).pat.every(p=>p===byId(id).pat[0])||a.sec<=50*92/BPM+1,id+' 익히기의 길이 '+a.sec);out.push([id,a.sec+'초',a.bars.length+'마디',a.roles])}
 /* 첫머리의 말은 누르지 않으면 넘어가지 않는다 */
-{const a=await play('1-1',()=>0,{talk:false});ok(a.halts===1&&!a.bars.length&&els.say.classList.contains('ask')&&G.btns[1]===0,'말 기다리기 '+J(a))}
+{const a=await play('1-1',()=>0,{talk:false});ok(a.halts===1&&!a.bars.length&&els.say.innerHTML.includes('id="next"')&&G.btns[1]===0,'말 기다리기 '+J(a))}
 /* ── 기호 만나기 ── */
 const SQ=n=>Array(n).fill(['tell','sign']).flat();
 /* 기호 만나기 동안의 초. 첫 말풍선을 누른 때부터 자동이나 준비가 시작될 때까지 */
@@ -99,7 +99,7 @@ for(const[id,g]of Object.entries(SIGNS)){const st=STAGES.find(s=>s.id===id),max=
  const ri=g.findIndex(y=>!y.pat.flat().length);if(ri>=0)for(const once of[true,false]){let hits=0;const e=await signSec(id,()=>0,{each:(t,G)=>{const r=G.run;for(const b of Object.values(r?.bars||{}))if(b.role==='sign'&&!b.pat.flat().length&&!b.hit&&t-r.t0>=b.i*4*r.spb+.05&&!(once&&hits)){b.hit=1;hits++;const m=V.struck.length;G.tap(b.gap[0].length?0:1,t);ok(V.struck.length===m&&T.log.at(-1)[0]==='나무','쉼에 침')}}});
   ok(hits===(once?1:2)&&e.res?.all&&J(e.bars)===J([...SQ(g.length+1),...wantOf(st)])&&e.sg<max,`쉬는 기호에 침 ${id} ${once} `+J([hits,e.bars,e.sg]))}
  /* 넘어가기: 말에서도 기호에서도 자동으로. 본 것으로 남는다 */
- for(const role of['tell','sign']){let k=0;const e=await play(id,()=>0,{sign:true,skips:true,each:(t,G)=>{const r=G.run;if(!k&&r?.cur?.role===role&&t-r.t0-r.cur.i*4*r.spb>.9){k=1;ok(!els.skip.hidden,'기호 넘어가기 단추');els.skip.onclick();return'skip'}}});ok(k&&e.res?.all&&J(e.bars.slice(e.bars.indexOf('rest')))===J(['rest',...wantOf(st)])&&G.P.sign[id],`기호 넘어가기 ${id} ${role} `+e.bars)}
+ for(const role of['tell','sign']){let k=0;const e=await play(id,()=>0,{sign:true,skips:true,each:(t,G)=>{const r=G.run;if(!k&&r?.cur?.role===role&&t-r.t0-r.cur.i*4*r.spb>.9){k=1;els.skip.onclick();return'skip'}}});ok(k&&e.res?.all&&J(e.bars.slice(e.bars.indexOf('rest')))===J(['rest',...wantOf(st)])&&G.P.sign[id],`기호 넘어가기 ${id} ${role} `+e.bars)}
  /* 멈췄다 이어도 그대로 */
  for(const[role,at]of[['tell',.5],['sign',.02],['sign',.9]]){let k=0;const e=await play(id,()=>0,{sign:true,each:async(t,G)=>{const r=G.run;if(!r||k||r.halt)return;const b=Object.values(r.bars).find(b=>b.role===role);if(b&&(t-r.t0)/(4*r.spb)>=b.i+at){k=1;G.pause();T.t+=30;await G.resume();return true}}});ok(k&&e.res?.all&&G.P.sign[id],`기호 멈춤 ${id} ${role} ${at} `+J([e.res,e.roles]))}}
 /* 1-1: 쉬는 기호에도 버튼이 살아 있고, 섞인 기호의 쉼에 치면 한 번 더. 도중에 그만두면 다음에 처음부터 */
@@ -135,7 +135,7 @@ for(const[role,at]of[['game',1.9],['game',3.95],['prac',.5],['prac',1.5],['liste
 /* 말을 거는 동안 멈춰도 그대로 */
 {let st=0;const a=await play('1-1',()=>0,{each:async(t,G)=>{if(!st&&G.run?.halt){st=1;G.pause();T.t+=5;await G.resume();return true}}});ok(st&&a.res?.all,'말 도중 멈춤 '+J(a.res))}
 /* 넘어가기: 자동이면 준비로, 연습이면 게임으로 */
-for(const role of['lead','listen','count','prac']){let st=0;const a=await play('1-1',()=>0,{each:(t,G)=>{const r=G.run;if(!st&&r?.cur?.role===role&&t-r.t0-r.cur.i*4*r.spb>1){st=1;ok(!els.skip.hidden,role+' 넘어가기 단추');els.skip.onclick();return'skip'}}});const i=a.bars.lastIndexOf('ready');ok(st&&a.res?.all&&J(a.bars.slice(i))===J(['lead','listen'].includes(role)?[...R(['ready']),...setsOf(S11),...gameOf(S11)]:againOf(S11)),`넘어가기 ${role} `+a.bars)}
+for(const role of['lead','listen','count','prac']){let st=0;const a=await play('1-1',()=>0,{each:(t,G)=>{const r=G.run;if(!st&&r?.cur?.role===role&&t-r.t0-r.cur.i*4*r.spb>1){st=1;els.skip.onclick();return'skip'}}});const i=a.bars.lastIndexOf('ready');ok(st&&a.res?.all&&J(a.bars.slice(i))===J(['lead','listen'].includes(role)?[...R(['ready']),...setsOf(S11),...gameOf(S11)]:againOf(S11)),`넘어가기 ${role} `+a.bars)}
 const G1=Object.fromEntries(ALL.filter(x=>x[0]<'3').map(x=>[x,true]));G1.song1=G1.song2=true;
 /* 막힘: 한 번은 도움말, 두 번째는 자동 다시, 세 번째는 한 손만, 여섯 번째는 쉬운 계단. 그 계단을 하고 나면 다시 원래 계단 */
 {const a=await play('3-4',n=>n.k?.22:0,{p:{pass:{...G1,'3-1':true,'3-2':true,'3-3':true}}});ok(a.mode==='home'&&G.sel==='3-2'&&a.bars.filter(x=>x==='prac').length===12&&a.says.includes('내가 다시 해 볼게.')&&a.says.includes('오른손만 해 보자.')&&a.says.includes('이것부터 다시 해 볼까?'),'막힘 '+J([a.says,a.bars.length,G.sel]));const P=G.P,b=await play('3-2',()=>0,{p:P});G.goHome();ok(b.pass&&G.sel==='3-4','되돌아옴 '+G.sel)}

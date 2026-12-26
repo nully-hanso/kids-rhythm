@@ -16,16 +16,19 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #main{bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;column-gap:24px}
 #prac{justify-self:end}#go{grid-column:2}
 /* 끝: 성장하기와 도전하기는 크기와 색이 같다 */
-#main.two{grid-template-columns:1fr 1fr}#main.two button{width:min(220px,42vw);padding:0 8px;min-height:64px;border-radius:32px;font-size:24px;background:#2f5fc4;color:#fff;box-shadow:0 3px 0 #1f438f;white-space:nowrap}#main.two #go{justify-self:start}
-/* 머리줄: 왼쪽 끝 문(다른 앱의 tt.js와 같은 자리와 크기), 오른쪽 끝 멈춤, 그 왼쪽에 넘어가기. --sys는 layout.js가 정한 맨 위 비우는 띠 */
+#main.two{grid-template-columns:1fr 1fr}#main.two{column-gap:20px;bottom:max(20px,env(safe-area-inset-bottom))}#main.two button{display:flex;align-items:center;justify-content:center;gap:10px;width:min(250px,43vw);padding:0 8px;min-height:76px;border-radius:38px;font-size:min(28px,5.6vw);background:#2f5fc4;color:#fff;box-shadow:0 3px 0 #1f438f;white-space:nowrap}#main.two #go{justify-self:start}
+#main.two svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* 머리줄: 왼쪽 끝 문(다른 앱의 tt.js와 같은 자리와 크기), 오른쪽 끝 멈춤이나 집. --sys는 layout.js가 정한 맨 위 비우는 띠 */
 .round,.round:active{position:fixed;z-index:2;top:calc(var(--sys) + 8px);width:64px;height:64px;padding:0;border-radius:50%;display:grid;place-items:center;box-shadow:none;transform:none}
 .round svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #door{left:calc(env(safe-area-inset-left) + 12px);background:#13284c;color:#cfdfec}#door svg{width:42px;height:42px}
 #home{right:calc(env(safe-area-inset-right) + 12px);background:none;box-shadow:inset 0 0 0 2px currentColor}
 #stop{right:calc(env(safe-area-inset-right) + 12px);background:none;box-shadow:inset 0 0 0 2px currentColor}
-#skip{position:fixed;z-index:2;top:calc(var(--sys) + 14px);right:calc(env(safe-area-inset-right) + 84px);width:52px;height:52px;min-height:0;padding:0;border-radius:26px;font-size:15px;line-height:1.1}
-#adultBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;opacity:.75}
-/* 첫 화면의 눈길: 밀어서 고르는 한 줄. 자리는 layout.js의 home. 잠긴 구슬에는 snap이 없어 지나치게 밀어도 열린 곳으로 돌아온다 */
+/* 건너뛰기: 악보의 오른쪽 아래 구석. 말이 떠 있을 때만. 위와 높이는 layout.js의 skip */
+#skip{position:fixed;z-index:2;right:calc(env(safe-area-inset-right) + 20px);min-height:0;padding:0 18px;border-radius:99px;font-size:18px;box-shadow:inset 0 0 0 2.5px #13284c}
+@media (max-width:599px),(max-height:480px){#skip{font-size:16px;padding:0 14px}}
+#adultBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;min-height:44px;padding:0 18px;font-size:16px;opacity:.75}
+/* 더 신나게의 눈길: 밀어서 고르는 한 줄. 자리는 layout.js의 home */
 #map{position:fixed;left:0;right:0;z-index:2;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}
 #map::-webkit-scrollbar{display:none}#map>div{position:relative;height:100%}#map svg{position:absolute;left:0;top:0;pointer-events:none}
 .bead,.bead:active{position:absolute;width:var(--w);height:var(--w);min-height:0;margin:calc(var(--w)/-2);padding:0;background:none;box-shadow:none;border-radius:50%;transform:none;touch-action:pan-x;scroll-snap-align:center}
@@ -51,13 +54,15 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #say::after{content:"";position:absolute;left:50%;top:calc(100% - 2px);margin-left:-13px;border:13px solid transparent;border-top:17px solid #fff;border-bottom:0}
 #say.slim{box-sizing:border-box;width:max-content;transform:translate(-50%,-50%);padding:.4em .8em;border-radius:1em;box-shadow:0 0 0 3px #13284c;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center}
 #say.slim::after{display:none}
-/* 쿵, 덕, 덩을 소개하는 그림은 글과 나란히 크게 */
-#say.slim:has(.sign){display:flex;align-items:center;gap:.5em}#say .sign{flex:none;height:2.6em;width:2.6em}
+#say.top{transform:translate(-50%,-50%)}#say.top::after{display:none}
+/* 말칸: 어느 말에서나 크기와 자리가 같다(layout.js의 box). 그래서 다음 단추도 늘 오른쪽 아래 귀퉁이에 있다. 소개하는 그림은 글과 나란히 크게 */
+#say.slim{display:flex;align-items:center;justify-content:center;gap:.5em;width:var(--w);height:var(--h);padding:0 .6em;border-radius:36px}#say .sign{flex:none;height:3.1em;width:3.1em}
+#next{pointer-events:auto;position:absolute;right:-14px;bottom:-18px;width:var(--n);height:var(--n);min-height:0;padding:0;border-radius:50%;background:#2f5fc4;box-shadow:0 4px 0 #1f438f;animation:grow 1.6s ease-in-out infinite}#next svg{display:block;width:62%;height:62%;margin:auto;fill:#fff;pointer-events:none}
+/* 맨 첫 말: 글 아래 가운데에 시작 */
+#say.first{flex-direction:column;gap:.38em}#next.go{position:static;width:auto;min-width:6em;padding:0 1.1em;border-radius:99px;color:#fff;font-size:max(20px,.62em);font-weight:700;animation-name:grow1}
+@media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}
-/* 말풍선 안 오른쪽 아래: 누르면 넘어간다는 세모 */
-#say.slim.ask{padding-right:2.3em}
-#next{pointer-events:auto;position:absolute;right:.4em;bottom:.4em;width:1.35em;height:1.35em;min-height:0;padding:0;border-radius:50%;background:#2f5fc4;box-shadow:none;animation:grow 1.6s ease-in-out infinite}#next svg{display:block;width:100%;height:100%;fill:#fff}
-@keyframes grow{50%{transform:scale(1.18)}}
+@keyframes grow{50%{transform:scale(1.12)}}@keyframes grow1{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#next{animation:none}}
 #over{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#cfdfece8}
 #over>div{display:grid;gap:14px;width:min(340px,calc(100vw - 48px))}
@@ -78,10 +83,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #adult th:first-child,#adult td:first-child{text-align:left}
 #adult .row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 #tapHere{min-height:120px;width:100%;font-size:20px;touch-action:none}
-@media (max-height:480px){.big{min-height:52px;font-size:20px;padding:0 34px;border-radius:26px}#over .big{min-height:64px}#say:not(.slim){padding:10px 16px;border-radius:22px}}
+@media (max-height:480px){.big{min-height:52px;font-size:20px;padding:0 34px;border-radius:26px}#over .big{min-height:64px}#main.two button{min-height:52px}#say:not(.slim){padding:10px 16px;border-radius:22px}}
 /* 폰 가로의 첫 화면: 시작은 오른쪽, 연습은 왼쪽, 둘 다 길 바로 위. 어른은 오른쪽 위 */
-@media (max-height:480px) and (orientation:landscape){#main.home :is(#go,#prac){position:fixed;bottom:var(--by);min-height:52px}#main.home #go{right:max(24px,env(safe-area-inset-right))}#main.home #prac{left:max(24px,env(safe-area-inset-left))}#adultBtn{top:max(12px,env(safe-area-inset-top));bottom:auto;min-height:52px}}
-/* 임시: 연습, 연주하기, 더 신나게. 첫 화면 시안이 정해지면 바꾼다 */
-#tabs{position:fixed;z-index:2;top:calc(var(--sys) + 14px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}#tabs button{padding:0 14px}#tabs button[aria-pressed=true]{background:#13284c;color:#fff;box-shadow:none}#tabs button:last-child{font-size:13px;padding:0 10px}
-.bead.shut{opacity:.45}#go:disabled{background:#8ba0bd;box-shadow:none;font-size:18px}
+@media (max-height:480px) and (orientation:landscape){#main.home :is(#go,#prac){position:fixed;bottom:var(--by);min-height:52px}#main.home #go{right:max(24px,env(safe-area-inset-right))}#main.home #prac{left:max(24px,env(safe-area-inset-left))}#adultBtn{top:max(12px,env(safe-area-inset-top));bottom:auto;min-height:44px}}
 @media (max-width:599px){#main{column-gap:12px}#go{padding:0 20px;font-size:20px}#prac{padding:0 12px;white-space:nowrap}}
