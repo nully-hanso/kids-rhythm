@@ -22,14 +22,14 @@
 @media (prefers-reduced-motion:reduce){#stars .lit{animation:show .2s both;animation-delay:calc((var(--i) + 1)*var(--spb)*1s)}#map .stars{transition:none}@keyframes show{from{opacity:0}}}
 /* 폰 가로는 모자 위가 좁아 오른쪽 하늘에 놓는다 */
 @media (max-height:480px) and (orientation:landscape){#stars{left:83%;top:32%!important;width:min(20vw,170px)!important;transform:translate(-50%,-50%)}}
-/* 임시: 윷가락(연주하기의 단계, 새로 열린 단계) */
-.yut .flat{fill:#fbe9c6;stroke:#8a5a2b;stroke-width:2}.yut .back{fill:#a86a35;stroke:#6e421c;stroke-width:2}.yut path{fill:none;stroke:#fbe9c6;stroke-width:2;stroke-linecap:round}
-#map .yut{position:absolute;left:50%;top:50%;width:calc(var(--s)*.62);transform:translate(-50%,-50%);transition:transform .2s;pointer-events:none}#map .now .yut{transform:translate(-50%,-50%) scale(1.5)}
-#say .yut,#go .yut{height:1.3em;width:1.7em;margin-left:.4em;vertical-align:middle}
-.bead.play::before{background:#fff8ea!important}
-@media (prefers-reduced-motion:reduce){#map .yut{transition:none}}
-/* 임시: 리듬의 한 마디 그림. 첫 화면에서는 고른 구슬만 넓어지며 보인다 */
-#say .pat{height:1.5em;margin-right:.5em;vertical-align:middle}#go .pat{height:1.3em;margin-right:.4em;vertical-align:middle;background:#fff;border-radius:.4em}
-#map .rh .pat{display:none}#map .rh.now .pat{display:block;left:50%;top:50%;width:calc(var(--dx)*1.25);transform:translate(-50%,-50%)}
-#map .rh.now::before{inset:auto;left:50%;top:50%;margin:calc(var(--b)*-.6) 0 0 calc(var(--dx)*-.725);width:calc(var(--dx)*1.45);height:calc(var(--b)*1.2);border-radius:99px;background:#fff;transform:none;transition:none}#map .rh.now{z-index:1}
-@media (max-width:599px){#go .pat{height:.75em}.home #go.long{font-size:15px;padding:0 16px}}
+/* 도 개 걸 윷 모의 도형: 한 가지 색, 무늬와 테두리 없음. 첫 화면에서는 도형이 곧 구슬 */
+.badge polygon{fill:#2f5fc4}.badge text{fill:#fff;font-weight:800;text-anchor:middle}
+.bead.play::before{display:none}.bead.play.shut{opacity:1}.shut .badge polygon{fill:#8ba0bd}
+#map .badge{position:absolute;left:50%;top:50%;width:calc(var(--s)*1.05);height:auto;transform:translate(-50%,-50%);transition:transform .2s;pointer-events:none}#map .now .badge{transform:translate(-50%,-50%) scale(1.5)}
+#say .badge{height:1.7em;width:1.7em;margin-left:.3em;vertical-align:middle}
+/* 연습의 번호 */
+#say b{font-size:1.25em;font-weight:900;margin-right:.45em;vertical-align:-.04em}
+.rh b{position:relative;display:block;font-size:calc(var(--b)*.38);font-weight:800;transition:transform .2s;pointer-events:none}.rh.now b{transform:scale(1.5)}
+.bead.rh.done::before{background:#2f5fc4;box-shadow:none}.rh.done b{color:#fff}
+@media (prefers-reduced-motion:reduce){#map .badge,.rh b{transition:none}}
+@media (max-width:599px){.home #go.long{font-size:15px;padding:0 16px}}

@@ -8,7 +8,7 @@ export const LOOKS=['정간보','음표'],INK='#13284c';
    적을 줄 모르는 리듬이면 null. 지어내지 않는다 */
 const T=1/3,Q=.25,CUT={'0.67':[[0,2*T,1],[2*T,T]],'0.33,0.67':[[0,T,1],[T,T],[2*T,T]],'0.25,0.75':[[0,Q,1],[Q,.5],[.75,Q]],'0,0.33,0.67':[[0,T],[T,T],[2*T,T]],'0,0.67':[[0,2*T],[2*T,T]],'0,0.25,0.5,0.75':[[0,Q],[Q,Q],[.5,Q],[.75,Q]],'0.25,0.5,0.75':[[0,Q,1],[Q,Q],[.5,Q],[.75,Q]],'0':[[0,1]],'0,0.5':[[0,.5],[.5,.5]],'0,0.75':[[0,.75],[.75,.25]],'0.5':[[0,.5,1],[.5,.5]],'':[[0,1,1]]};
 export function values(pat,gap){
- if(pat.slow)return values(pat.slow).filter(v=>v.b>=pat.from&&v.b<pat.from+2).map(v=>({...v,b:(v.b-pat.from)*2,len:v.len*2}));
+ if(pat.slow)return values(pat.slow).filter(v=>v.b<2).map(v=>({...v,b:v.b*2,len:v.len*2}));
  const all=[...new Set(pat.flat())].sort((x,y)=>x-y);if(all.join()==='0,2')return[{b:0,len:2},{b:2,len:2}];
  const out=[];for(let i=0;i<4;i++){const on=all.filter(x=>Math.floor(x)===i).map(x=>x-i);if(gap&&!on.length&&!gap.flat().includes(i))continue;
   const c=CUT[on.map(x=>+x.toFixed(2)).join()];if(!c)return null;out.push(...c.map(([d,len,rest])=>({b:i+d,len,...rest&&{rest:true}})))}
@@ -47,7 +47,7 @@ export function ties(g,z,beat,x,y,vs){const{u,v}=z,s=Math.max(1.5,5*u)/2,t=y+TOP
 const cl=x=>Math.min(1,Math.max(0,x)),seen=s=>s<0?1:1-.75*cl((s-.1)/.4);
 /* 거의 맞은 것: 음이 빠르면 위로, 늦으면 아래로 옅게 사라진다. s 친 뒤의 초 */
 function almost(g,K,look,n,s,spb){if(s<0||s>=.5)return;const x=Math.max(K.z.r,K.at-n.d/spb*K.beat);g.globalAlpha=.45*(1-s/.5);sign(g,look,K.z,x,K.y+n.feel*(1-(1-s/.5)**3)*K.h*.2,n.k,isHalf(n.b));g.globalAlpha=1}
-const isHalf=b=>b.vs?.[0]?.len===(b.slow?4:2);
+const isHalf=b=>b.vs?.[0]?.len===2&&!b.slow;
 /* 보는 차례(시범, 노래의 "내가 치면")의 음은 이만큼 옅다 */
 export const FAINT=.36;
 /* 악보 한 장. K 자리(layout.js의 score), sc {look, beat 지금 박, spb, t 지금(초), notes 보일 음, bars 적을 마디, clear 글이 떠 있어 기호를 적지 않음}. 음은 {k, bar, beat, d, t, feel 딱0 빠름-1 늦음1(친 뒤에만), b 마디} */

@@ -1,9 +1,9 @@
 import*as C from'./core.js';
-import{RHYTHMS,rhythm,PLAYS,STEPS,TRACKS,stepOpen,opened,half,played,swings,TIPS,soundOf,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{RHYTHMS,rhythm,PLAYS,STEPS,TRACKS,stepOpen,opened,half,played,swings,TIPS,noOf,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf}from'./tunes.js';
-import{stars,lightAt,yut,pat,signPic}from'./star.js';
+import{stars,lightAt,badge,signPic}from'./star.js';
 import*as snd from'./sound.js';
 import*as view from'./stage.js';
 const $=i=>document.getElementById(i),show=(i,v=true)=>{$(i).hidden=!v};
@@ -78,13 +78,14 @@ function beginStage(id,force){
 const tip=(k,x)=>P.sign[k]||TIPS[k].old.every(o=>P.sign[o])?[]:[{...x,intro:true,tip:k,say:TIPS[k].say}];
 /* ── 일곱 리듬의 연습: 걸음(core.js의 lesson)을 차례로. 반 넘게 맞히거나 두 번 치면 다음 걸음. 누르기를 기다리지 않고 이어지며, 다 하면 몇 점이든 상자가 열린다 ── */
 function beginRhythm(id){const p=rhythm(id),meet=id==='p1'||!P.sign.one;newRun({kind:'learn',bpm:C.BPM,x:{id,air:p.air,plan:C.lesson(p,meet,id==='p7'?tip('rest',{role:'ready'}):[]),step:0,tries:0,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:openBox});enter('play');go(stepQ())}
-const stepQ=()=>{const{head,pats,x,all}=run.plan[run.step],n=pats.length;return[...run.tries?[{role:'ready',intro:true,say:C.AGAIN,slow:!!pats[0].slow,...x}]:head,...pats.map((pat,i)=>({role:'prac',no:i,ask:i===n-1&&n,pat,voice:true,all,...x}))]};
+let turn=0; /* 격려하는 말의 차례 */
+const stepQ=()=>{const{head,pats,x,all}=run.plan[run.step],n=pats.length;return[...run.tries?[{role:'ready',intro:true,say:run.cheer,slow:!!pats[0].slow,...x}]:head,...pats.map((pat,i)=>({role:'prac',no:i,ask:i===n-1&&n,pat,voice:true,all,...x}))]};
 function nextStep(){run.tries=0;const s=run.plan[++run.step];if(s?.all){P.sign.one=P.sign.dung=true;save()}if(s)return stepQ();
  const g=run.g,[m,sd]=spread(g.d);run.was=!!P.box[run.id];P.box[run.id]=true;note({id:run.id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});
  /* 마무리 두 마디: 가락은 이어지고 호랑이가 덩, 함께해서 즐겁다는 말. 다음 마디에 악보가 비켜난다 */
  return[{role:'bye',out:1,say:C.JOY,pat:[[0],[0]],auto:[true,true],hide:true},{role:'bye',leave:true}]}
-function evalStep(b){const two={hit:0,tot:0,over:0,d:[]};for(let i=b.i-b.ask+1;i<=b.i;i++){const x=run.bars[i],ns=mine(x),t=closeBar(x.tally,ns,x.i);count(two,ns,t);count(run.g,ns,t)}
- run.q=b.all||half(two)||++run.tries>=TRIES?nextStep():stepQ()}
+function evalStep(b){let just=false;const two={hit:0,tot:0,over:0,d:[]};for(let i=b.i-b.ask+1;i<=b.i;i++){const x=run.bars[i],ns=mine(x),t=closeBar(x.tally,ns,x.i);count(two,ns,t);count(run.g,ns,t);just||=ns.some(n=>n.st==='hit'&&n.feel===0)}
+ run.q=b.all||half(two)||++run.tries>=TRIES?nextStep():([run.cheer,turn]=C.cheer(turn,just),stepQ())}
 function openBox(){run.res={inst:0,pass:true,box:run.id,...gift(run.id,run.was)};enter('result');run=null}
 /* ── 기호 만나기: 말 1마디 + 기호 1마디. 안 되면 같은 것을 한 번 더. 시간을 지키려고 다시 보여 주기는 한 계단에 한 번 ── */
 const signQ=()=>{const g=C.SIGNS[run.id][run.sg.i];return[{role:'tell',say:g.say},{role:'sign',...g,voice:true}]};
@@ -277,10 +278,11 @@ function say(x,pic){sayPic=pic;const e=$('say'),c=e.classList;c.toggle('no',!x);
  /* 놀이 중의 말은 악보 한가운데에 크게 */
  const slim=c.contains('slim'),p=L.talk;e.style.fontSize=(slim?p.say:L.say)+'px';e.style.left=slim?p.x+'px':'';e.style.maxWidth=slim?p.w+'px':'';
  if(slim){e.style.top=p.y+'px';if(pic!=null)e.insertAdjacentHTML?.('afterbegin',signPic(pic,P.look));return}
- if(resWas?.pic)e.insertAdjacentHTML?.('afterbegin',resWas.pic);
- if(resWas?.step!=null)e.insertAdjacentHTML?.('beforeend',yut(resWas.step));
+ if(resWas?.no)e.insertAdjacentHTML?.('afterbegin',`<b>${resWas.no}</b>`);
+ const up=resWas?.mo?4:resWas?.step;if(up!=null)e.insertAdjacentHTML?.('beforeend',badge(up));
  const w=e.offsetWidth+30,W=innerWidth-16;if(w>W)e.style.fontSize=L.say*W/w+'px';
- e.style.top=Math.max(L.say*4,view.hatY()-8)+'px'}
+ /* 모가 열렸다는 말은 별을 가리지 않게 단추 바로 위에 */
+ e.style.top=(resWas?.mo?innerHeight-96:Math.max(L.say*4,view.hatY()-8))+'px'}
 let numNow='';
 function num(x){if(x===numNow)return;numNow=x;const e=$('num');e.textContent=x;e.style.fontSize=L.talk.num*(x==='시작'?.6:1)+'px';
  if(x&&x!=='시작'&&!calm)e.animate?.([{transform:'translateY(-50%) scale(1.7)',opacity:0},{transform:'translateY(-50%) scale(.92)',opacity:1,offset:.28},{transform:'translateY(-50%)',offset:.42},{transform:'translateY(-50%)',opacity:1,offset:.8},{transform:'translateY(-50%) scale(.9)',opacity:0}],{duration:run.spb*1000,fill:'both',easing:'ease-out'})}
@@ -289,18 +291,19 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
  if(!play)setBtns([null,null]);
  if(home){sel=again&&WAY.includes(last)?last:pick();view.setInst(null);view.mood('calm',t);paintMap()}
  if(play){paint(run?.bars[0])}
- if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];$('go').textContent='도전하기';$('go').disabled=false;$('go').classList.remove('long');if(x.mo)$('go').insertAdjacentHTML?.('beforeend',yut(4)); /* 모가 열렸다 */lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
+ if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];$('go').textContent='도전하기';$('go').disabled=false;$('go').classList.remove('long');lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
   /* 임시: 상자 그림과 여는 움직임은 디자인 시안 뒤에. 지금은 말과 단추 둘 */
   if(box){say(x.say);[72,76,79].forEach((m,i)=>snd.shine(m,t+i*.12));return}
+  if(x.mo)say('모가 열렸어!');
   const e=$('stars'),t0=run.kind==='stage'?run.t0+run.cur.i*barLen():t;
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
   lightAt(x.star,run.spb).forEach((d,i)=>{snd.shine([72,76,79][i],t0+d);snd.bell([72,76,79][i],t0+d)})}}
 const GA=w=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?'이':'가');
-/* 상자를 연 뒤: 그 리듬의 그림(pic)과 말, 새 단계가 열렸나(step), 도전하기로 갈 곳.
+/* 상자를 연 뒤: 그 연습의 번호(no)와 말, 새 단계가 열렸나(step), 도전하기로 갈 곳.
    그 단계까지의 리듬을 다 배웠을 때만 노래를 권한다. 아니면 아직 안 한 다음 연습으로 */
 function gift(id,was){const i=STEPS.findIndex(s=>s.add.includes(id)),{name,free,add}=STEPS[i],fresh=!free&&!was,wait=!free&&add.some(p=>!P.box[p]),k=WAYS.prac.indexOf(id),next=[...WAYS.prac.slice(k),...WAYS.prac.slice(0,k)].find(p=>!P.box[p]),
   ids=Object.keys(PLAYS).filter(x=>PLAYS[x].step===i),song=ids.find(x=>!P.pass[x]),all=STEPS.slice(0,i+1).every(s=>s.add.every(p=>P.box[p]));
- return{pic:picOf(id),say:wait?`나왔어! 하나 더 하면 ${GA(name)} 열려.`:'노래에 들어갔어!'+(fresh?` ${GA(name)} 열렸어!`:''),...fresh&&!wait&&{step:i},go:all&&(song||!next)?song||ids[0]:next}}
+ return{no:noOf(id),say:wait?`나왔어! 하나 더 하면 ${GA(name)} 열려.`:'노래에 들어갔어!'+(fresh?` ${GA(name)} 열렸어!`:''),...fresh&&!wait&&{step:i},go:all&&(song||!next)?song||ids[0]:next}}
 /* 별은 모자 위. 화면을 돌리면 자리만 다시 셈한다. 그림을 다시 넣으면 별이 또 켜진다 */
 const COUNT=['없음','하나','둘','셋'];
 function placeStars(){const e=$('stars'),y=view.hatY()-6,h=Math.min(y-L.sys-8,innerWidth*.2,124);e.style.width=h*284/114+'px';e.style.top=y+'px'}
@@ -327,16 +330,16 @@ function paintMap(lit){for(const b of $('tabs').querySelectorAll('button'))b.set
 let glide=null;
 function bead(id,[x,y],next,lit){
  /* 임시: 연습과 연주하기의 구슬은 앞의 구슬을 그대로 쓴다. 노래의 이름은 시작 단추에, 리듬은 고른 구슬에 한 마디 그림으로 */
- const R=rhythm(id),Y=PLAYS[id];if(R||Y){const open=opened(id,P);return`<button class="bead ${R?'B rh':'song play'}${did(id)?' done':''}${next&&open?' next':''}${open?'':' shut'}${Y&&!P.star[id]?' zero':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${R?calledOf(id):Y.name}, ${R?P.box[id]?'상자 열림':'상자 닫힘':open?'별 '+COUNT[P.star[id]||0]:lockOf(Y)}">${Y?yut(Y.step)+(open?stars(P.star[id]||0):''):picOf(id)}</button>`}const s=stage(id),g=s?id[0]:id[4];
+ const R=rhythm(id),Y=PLAYS[id];if(R||Y){const open=opened(id,P);return`<button class="bead ${R?'B rh':'song play'}${did(id)?' done':''}${next&&open?' next':''}${open?'':' shut'}${Y&&!P.star[id]?' zero':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${R?calledOf(id):Y.name}, ${R?P.box[id]?'상자 열림':'상자 닫힘':open?'별 '+COUNT[P.star[id]||0]:lockOf(Y)}">${Y?badge(Y.step)+(open?stars(P.star[id]||0):''):`<b>${noOf(id)}</b>`}</button>`}const s=stage(id),g=s?id[0]:id[4];
  return`<button class="bead ${s?usesHand(s,0)?usesHand(s,1)?'B':'L':'R':'song'}${P.pass[id]?' done':''}${next?' next':''}${P.star[id]?'':' zero'}${lit?' lit1':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${GROUP[g]} ${s?id[2]:'연주'}, 별 ${COUNT[P.star[id]||0]}">${stars(P.star[id]||0)}</button>`}
 /* 잠긴 까닭 */
 const needOf=Y=>STEPS[Y.step].add.find(p=>!P.box[p]),lockOf=Y=>Y.step===4?'윷을 끝내면 나와요':'연습 먼저!';
-/* 리듬의 이름은 부르지 않는다. 한 마디 그림과 그 소리 */
-const fullOf=id=>rhythm(id).steps.at(-1),picOf=id=>pat(fullOf(id),soundOf(fullOf(id))),calledOf=id=>`연습 ${WAYS.prac.indexOf(id)+1} ${soundOf(fullOf(id))}`;
+/* 연습은 번호로 부른다 */
+const calledOf=id=>'연습 '+noOf(id);
 /* 고른 구슬만 바꾼다. 다시 그리면 미는 것이 끊긴다 */
 function mark(id){sel=id;for(const b of $('map').querySelectorAll('.bead')){const on=b.dataset.id===id;b.classList.toggle('now',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
  show('prac',tab==='more'&&Object.keys(P.seen).length>0&&!SONGS[id]);
- const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=!open?lockOf(Y):Y?Y.name+' 시작':'시작';if(need)$('go').insertAdjacentHTML?.('afterbegin',picOf(need));$('go').disabled=!open;$('go').classList.toggle('long',!!Y&&open)}
+ const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=need?noOf(need)+' '+lockOf(Y):!open?lockOf(Y):Y?Y.name+' 시작':(rhythm(id)?noOf(id)+' ':'')+'시작';$('go').disabled=!open;$('go').classList.toggle('long',!!Y&&open)}
 $('tabs').onclick=e=>{const t=e.target.dataset?.tab;if(!t||mode!=='home')return;setTab(t);again=false;sel=pick();paintMap()};
 $('map').onclick=e=>{const id=e.target.dataset?.id;if(id)$('map').scrollTo({left:wayX[WAY.indexOf(id)]-innerWidth/2,behavior:calm?'auto':'smooth'})};
 $('map').onpointerdown=()=>{glide=null};
@@ -373,7 +376,7 @@ function adult(){const g=[...RHYTHMS.map(r=>r.id),...Object.keys(PLAYS),...STAGE
 <h2>소리 맞추기</h2><p>${P.calib==null?'아직 맞추지 않았습니다. 지금은 짐작한 값을 씁니다.':`이 기기의 늦음은 ${ms(P.calib)}밀리초로 맞춰져 있습니다.`} 블루투스 없이 iPad 스피커로, 어른이 한 번 하면 됩니다. 똑 소리에 맞춰 열여섯 번 칩니다.</p>
 ${cal?`<button id="tapHere">소리에 맞춰 여기를 치세요</button><p id="calMsg">${cal.msg||''}</p>`:`<div class="row"><button data-a="cal">맞추기 시작</button>${P.calib==null?'':'<button data-a="uncal">짐작한 값으로 되돌리기</button>'}</div><p id="calMsg">${calMsg}</p>`}
 <h2>기록</h2>
-${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${rhythm(id)?calledOf(id):PLAYS[id]?.name||id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
+${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${rhythm(id)?calledOf(id):PLAYS[id]?.name||'더 신나게 '+id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
 <div class="row"><button data-a="${ask?'wipe':'ask'}">${ask?'정말 지우기':'기록과 진도 지우기'}</button>${ask?'<button data-a="no">그대로 두기</button>':''}</div>
 <h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
  const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}
