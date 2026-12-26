@@ -61,6 +61,9 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 맨 첫 말: 글 아래 가운데에 시작 */
 #say.first{flex-direction:column;gap:.38em}#next.go{position:static;width:auto;min-width:6em;padding:0 1.1em;border-radius:99px;color:#fff;font-size:max(20px,.62em);font-weight:700;animation-name:grow1}
 @media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}}
+/* 끝의 즐겁다는 말: 말에 맞는 작은 칸이라 다음 단추도 작게, 글을 가리지 않게 귀퉁이 밖으로 */
+#say.top #next{--n:52px;right:-30px;bottom:-26px}
+@media (max-height:480px){#say.top #next{right:-40px}}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}
 @keyframes grow{50%{transform:scale(1.12)}}@keyframes grow1{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#next{animation:none}}
