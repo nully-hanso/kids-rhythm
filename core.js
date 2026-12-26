@@ -1,6 +1,6 @@
 /* 계단 자료, 판정, 통과 셈. 화면과 소리를 모른다. 때는 모두 노래 시작부터의 초 */
 /* ── 리듬과 말. 이름이나 글을 바꾸려면 여기서만 ──
-   마디 하나 = [왼손의 박 자리들, 오른손의 박 자리들], label은 화면의 이름표. .5는 반 박, .75는 딸기의 "기" */
+   마디 하나 = [왼손의 박 자리들, 오른손의 박 자리들], label은 코드와 검사에서만 쓰는 이름(화면에는 나가지 않는다). .5는 반 박, .75는 딸기의 "기" */
 const bar=(label,l,r=[])=>Object.assign([l,r],{label}),PEAR=[0,2],FOUR=[0,1,2,3];
 export const pearL=bar('배',PEAR),pearR=bar('배',[],PEAR),
  appleL=bar('사과',FOUR),appleR=bar('사과',[],FOUR),appleB=bar('덩덩덩덩',FOUR,FOUR),
@@ -22,23 +22,23 @@ const one=(id,a,back,say,prac=2,game=8)=>({id,say,back,pat:[a,a,a,a],show:[0,1],
 export const STAGES=[
  /* 배는 한 마디에 두 번뿐이라 연습을 늘리고 게임을 줄였다. 길이는 다른 익히기와 같다 */
  /* 묶음 1은 오른손부터. 왼손은 1-4에서 만난다 */
- one('1-1',pearR,null,'배는 천천히! 선에 오면 덕.',4,6),
- one('1-2',appleR,'1-1','사과는 네 번! 덕덕덕덕.'),
- two('1-3',pearR,appleR,'1-2','배 배, 사과 사과! 바꿔 보자.'),
- one('1-4',appleL,'1-2','왼쪽은 쿵! 왼손 사과야.'),
- two('1-5',right,left,'1-4','오른손 사과, 왼손 사과!'),
- one('2-1',cherry,'1-5','앵은 왼쪽, 두는 오른쪽! 앵두.'),
- two('2-2',appleL,cherry,'2-1','사과 사과, 앵두 앵두!'),
- one('2-3',berry,'2-1','딸은 길게, 기는 짧게! 딸-기.'),
- two('2-4',appleL,berry,'2-3','사과 사과, 딸기 딸기!'),
- mix('2-5',[pearL,appleL,cherry,berry],'2-3','배, 사과, 앵두, 딸기!'),
+ one('1-1',pearR,null,'천천히! 선에 오면 덕.',4,6),
+ one('1-2',appleR,'1-1','이번엔 네 번! 덕덕덕덕.'),
+ two('1-3',pearR,appleR,'1-2','두 번, 네 번! 바꿔 보자.'),
+ one('1-4',appleL,'1-2','왼쪽은 쿵! 쿵쿵쿵쿵.'),
+ two('1-5',right,left,'1-4','덕덕덕덕, 쿵쿵쿵쿵!'),
+ one('2-1',cherry,'1-5','쿵은 왼쪽, 덕은 오른쪽! 쿵덕.'),
+ two('2-2',appleL,cherry,'2-1','쿵 쿵, 쿵덕 쿵덕!'),
+ one('2-3',berry,'2-1','쿵은 길게, 덕은 짧게!'),
+ two('2-4',appleL,berry,'2-3','쿵 쿵, 쿵-덕 쿵-덕!'),
+ mix('2-5',[pearL,appleL,cherry,berry],'2-3','네 가지를 이어서!'),
  one('3-1',appleB,'1-4','둘이 같이 치면 덩!'),
  one('3-2',restLast,'3-1','덩덩덩틈! 틈은 쉬는 거야.'),
  two('3-3',appleB,restLast,'3-2','덩덩덩덩, 덩덩덩틈! 바꿔 보자.'),
  one('3-4',restFirst,'3-2','틈이 먼저! 틈덩덩덩.'),
  one('3-5',teum,'3-2','틈탁틈탁! 틈이 두 번이야.'),
  two('3-6',restLast,teum,'3-5','덩덩덩틈, 틈탁틈탁! 바꿔 보자.'),
- one('3-7',dungCherry,'3-2','덩 앵두 덩 틈!'),
+ one('3-7',dungCherry,'3-2','덩 쿵덕 덩 틈!'),
  {...mix('3-8',[teum,restLast,dungCherry,berry],'3-7','이번엔 너 혼자 쳐 봐.'),voice:false,prac:0},
  one('4-1',kungDeok,'3-1','한 번씩 번갈아! 쿵덕쿵덕.'),
  one('4-2',deongKung,'4-1','왼손은 계속 쿵! 덩쿵덩쿵.'),
@@ -48,13 +48,13 @@ export const STAGES=[
  one('4-6',deongDeok,'4-2','오른손은 계속 덕! 덩덕덩덕.'),
  two('4-7',deongKung,deongDeok,'4-6','덩쿵덩쿵, 덩덕덩덕! 바꿔 보자.'),
  mix('4-8',[kungDeok,deongKung,kungDeong,deongDeok],'4-6','쿵덕, 덩쿵, 쿵덩, 덩덕!'),
- one('5-1',endCherry,'2-1','쿵쿵쿵, 끝에만 앵두!'),
- two('5-2',appleL,endCherry,'5-1','사과 사과, 쿵쿵쿵앵두! 바꿔 보자.'),
- one('5-3',cherryKung,'5-1','앵두 쿵, 앵두 쿵!'),
- two('5-4',endCherry,cherryKung,'5-3','쿵쿵쿵앵두, 앵두쿵앵두쿵!'),
+ one('5-1',endCherry,'2-1','쿵쿵쿵, 끝에만 쿵덕!'),
+ two('5-2',appleL,endCherry,'5-1','쿵쿵쿵쿵, 쿵쿵쿵쿵덕! 바꿔 보자.'),
+ one('5-3',cherryKung,'5-1','쿵덕 쿵, 쿵덕 쿵!'),
+ two('5-4',endCherry,cherryKung,'5-3','쿵쿵쿵쿵덕, 쿵덕쿵쿵덕쿵!'),
  one('5-5',offDeok,'2-1','반 칸 쉬고 덕! 읏덕읏덕.'),
- two('5-6',cherry,offDeok,'5-5','앵두 앵두, 읏덕읏덕! 바꿔 보자.'),
- one('5-7',berryKung,'2-3','딸기 쿵, 딸기 쿵!'),
+ two('5-6',cherry,offDeok,'5-5','쿵덕 쿵덕, 읏덕읏덕! 바꿔 보자.'),
+ one('5-7',berryKung,'2-3','쿵-덕 쿵, 쿵-덕 쿵!'),
  {...mix('5-8',[endCherry,cherryKung,offDeok,berryKung],'5-7','이번에도 너 혼자 쳐 봐.'),voice:false,prac:0},
 ].map(s=>({bpm:BPM,voice:true,...s}));
 /* 보상 연주: 묶음을 마치면 열린다. 도막마다 네 마디 또는 주고받기(jam). 그 묶음까지 배운 리듬만 */
@@ -68,8 +68,8 @@ export const SONGS={
 export const SIGNS={
  '1-1':[{say:'파란 막대가 선에 오면 덕!',pat:[[],[0]],gap:[[],[]]},{say:'빈칸은 쉬는 거야.',pat:[[],[]],gap:[[],[0]]},{say:'한 번 치고 한 칸 기다려!',pat:[[],[0,2]],gap:[[],[1,3]]}],
  '1-4':[{say:'동그라미는 왼손, 쿵!',pat:[[0],[]],gap:[[],[]]}],
- '2-1':[{say:'빨강 치고 바로 파랑! 앵두.',pat:[[0],[.5]],gap:[[],[]]}],
- '2-3':[{say:'딸은 길게, 기는 바로!',pat:[[0],[.75]],gap:[[],[]]}],
+ '2-1':[{say:'빨강 치고 바로 파랑! 쿵덕.',pat:[[0],[.5]],gap:[[],[]]}],
+ '2-3':[{say:'쿵은 길게, 덕은 바로!',pat:[[0],[.75]],gap:[[],[]]}],
  '3-1':[{say:'둘이 같이 선에 오면 덩!',pat:[[0],[0]],gap:[[],[]]}],
  '3-2':[{say:'빈칸은 틈!',pat:[[],[]],gap:[[0],[0]]}],
  '5-5':[{say:'반 칸 쉬고 덕!',pat:[[],[.5]],gap:[[],[0]]}]};
@@ -78,20 +78,24 @@ export const SIGNS={
 const each=(label,l,r)=>Object.assign(bar(label,...[l,r].map(a=>FOUR.flatMap(i=>a.map(x=>i+x)))),{fine:true}),
  slowOf=f=>Object.assign(bar('느린 '+f.label,...f.map(h=>h.filter(x=>x<2).map(x=>x*2))),{slow:f}),T=1/3,
  pearA=bar('배',[0],[2]),appleA=bar('사과',PEAR,[1,3]),dung=bar('덩',[0],[0]);
-/* say 첫머리의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps 차례로 두 마디씩 칠 것 */
+/* name은 부모와 우리끼리의 이름이다. 화면과 소리에는 내보내지 않고 기호 그림(star.js의 pat)과 소리(soundOf)로 부른다. say 첫머리의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps 차례로 두 마디씩 칠 것 */
 const slowFast=(id,name,say,air,l,r)=>{const f=each(name,l,r);return{id,name,say,air,steps:[slowOf(f),f]}};
 export const RHYTHMS=[
- {id:'p1',name:'배',say:'배는 천천히! 쿵, 덕.',air:1,steps:[pearA]},
- {id:'p2',name:'사과',say:'쿵 덕 쿵 덕! 사과.',air:2,steps:[appleA]},
- {id:'p3',name:'앵두',say:'쿵덕 쿵덕! 앵두.',air:5,steps:[each('앵두',[0],[.5])]},
- slowFast('p4','딸기','쿵은 길게, 덕은 짧게! 딸-기.',3,[0],[2*T]),
- slowFast('p5','바나나','쿵덕덕! 바나나.',1,[0],[T,2*T]),
- slowFast('p6','파인애플','쿵덕쿵덕! 파인애플.',4,[0,.5],[.25,.75]),
- slowFast('p7','토마토','쉬고 덕쿵덕! 토마토.',5,[.5],[.25,.75])];
+ {id:'p1',name:'배',say:'쿵, 덕.',air:1,steps:[pearA]},
+ {id:'p2',name:'사과',say:'쿵 덕 쿵 덕!',air:2,steps:[appleA]},
+ {id:'p3',name:'앵두',say:'쿵덕 쿵덕!',air:5,steps:[each('앵두',[0],[.5])]},
+ slowFast('p4','딸기','쿵은 길게, 덕은 짧게!',3,[0],[2*T]),
+ slowFast('p5','바나나','쿵덕덕!',1,[0],[T,2*T]),
+ slowFast('p6','파인애플','쿵덕쿵덕!',4,[0,.5],[.25,.75]),
+ slowFast('p7','토마토','쉬고 덕쿵덕!',5,[.5],[.25,.75])];
 /* 셋으로 나누는 마디인가(딸기, 바나나). 그 마디에서는 가락과 반주의 반 박도 2/3 자리에서 울린다 */
 export const swings=p=>(p.slow||p).flat().some(x=>Math.abs(x%1-2*T)<1e-6);
+/* 리듬을 소리로: '쿵덕 쿵덕 쿵덕 쿵덕'. 박마다 띄고, 박의 첫머리가 비면 '읏' */
+export const soundOf=p=>FOUR.map(i=>{const on=[...new Set(p.flat())].filter(x=>Math.floor(x)===i).sort((a,b)=>a-b);return on.length?(on[0]>i?'읏':'')+on.map(x=>p[0].includes(x)?p[1].includes(x)?'덩':'쿵':'덕').join(''):''}).filter(Boolean).join(' ');
+/* 첫 연습에서 한 번: 말 한 마디, 하나 쳐 보기 한 마디. 음은 넷째 박에 있어 글(till 박까지)이 사라진 뒤에 들어온다 */
+export const TRY=[{say:'동그라미는 쿵!',pat:[[3],[]]},{say:'파란 줄은 덕!',pat:[[],[3]]},{say:'겹쳐 있으면 덩!',pat:[[3],[3]]}],TILL=2.4;
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
-export const TIPS={hand:{say:'동그라미는 쿵, 막대는 덕!',old:['1-1','1-4']},rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'둘이 같이 선에 오면 덩!',old:['3-1']}};
+export const TIPS={rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
 export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
 /* ── 연주하기: 노래 셋, 노래마다 도 개 걸 윷 모 ──
    단계는 네 마디짜리 도막 넷을 갖고, 노래(TRACKS)가 그것을 늘어놓는다. 마지막 도막은 섞다가 덩으로 끝난다. 한 손 잇달아 치기, 두 손 함께도 단계마다 나온다.
@@ -123,7 +127,7 @@ export const HALF=.5,TRIES=2,half=g=>g.hit>=g.tot*HALF,
  /* 연주의 별 둘: 반 넘게 맞히고, 헛친 것이 맞힌 것의 절반을 넘지 않는다 */
  played=g=>half(g)&&g.over<=g.hit/2;
 /* 악보를 음표로 골랐을 때 달라지는 말. 모양을 부르는 말은 모두 여기에 짝이 있어야 한다 */
-export const NOTE={'동그라미는 쿵, 막대는 덕!':'빨강은 쿵, 파랑은 덕!','파란 막대가 선에 오면 덕!':'파란 음표가 선에 오면 덕!','동그라미는 왼손, 쿵!':'빨간 건 왼손, 쿵!','빈칸은 쉬는 거야.':'쉼표는 쉬는 거야.','빈칸은 틈!':'쉼표는 틈!'};
+export const NOTE={'동그라미는 쿵!':'빨강은 쿵!','파란 줄은 덕!':'파랑은 덕!','겹쳐 있으면 덩!':'같이 있으면 덩!','파란 막대가 선에 오면 덕!':'파란 음표가 선에 오면 덕!','동그라미는 왼손, 쿵!':'빨간 건 왼손, 쿵!','빈칸은 쉬는 거야.':'쉼표는 쉬는 거야.','빈칸은 틈!':'쉼표는 틈!'};
 /* 통과한 이어 치기 계단을 다시 할 때: 같은 네 마디의 차례만 바꾼다. 딸기의 "기" 바로 뒤에 오른손이 또 나오면(16분 하나) 칠 수 없어 뺀다 */
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);

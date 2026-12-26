@@ -23,7 +23,7 @@ const G=window.game,T=G.snd.test,DT=1/60,bad=[],out=[],ok=(c,m)=>{if(!c)bad.push
   await go('5-8');ok(G.mode==='result'&&p.star['5-8']===3,'처음부터 5-8 '+[G.mode,p.star['5-8']]);
   const me=KEEP.filter(x=>x[0]==='teumtak-5').at(-1);ok(me&&!('calib'in JSON.parse(me[1]))&&JSON.parse(me[1]).star['5-8']===3&&KEEP.every(k=>['teumtak-5','drum-calib'].includes(k[0]))&&KEEP.findLast(x=>x[0]==='drum-calib')[1]===JSON.stringify(p.calib),'담는 칸 '+KEEP.map(x=>x[0]));
   assert.deepEqual(bad,[]);console.log('진도 모두 통과',CASE);process.exit()}}
-const SPB=60/BPM,DRUM=['쿵','덕','덩'],CHILD=['sign','prac','game','song'];
+const SPB=60/BPM,DRUM=['쿵','덕','덩'],CHILD=['sign','try','prac','game','song'];
 /* 한 판. how(음) → 칠 때의 어긋남(초) 또는 null(안 침). 끝까지 돌리며 언제나 지켜야 할 것을 함께 본다 */
 async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=false}={}){
  if(G.mode!=='home')G.goHome();const P=G.fresh();if(!sign)P.sign=Object.fromEntries(STAGES.map(s=>[s.id,true]));Object.assign(P,p);G.P=P;const t0=T.t+=50;T.log.length=0;let heard=0;V.arm=0;V.struck.length=0;V.moods.length=0;G.sel=id;await G.start(id,force);
@@ -36,13 +36,15 @@ async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=f
   if(r.hold){const n=V.sc.notes.find(n=>Math.abs(n.bar*4+n.beat-V.sc.beat)<1e-6);if(n?.b.role!=='sign')E('기다리는 음이 선에 있지 않음');held++;if(T.t-(h0??=T.t)>8){stuck=true;break}}else h0=null;
   /* 가락과 받침은 노래의 반 박 위에서만, 지나간 때가 아니라 앞으로의 때로 예약된다 */
   for(;heard<T.log.length;heard++){const[n,at]=T.log[heard];if(n!=='가락'&&n!=='베이스'||at<T.t-.3)continue;tuned++;const h=(at-r.t0)/r.spb*2;if(Math.abs(h-Math.round(h))>1e-6&&!r.hold)E('가락이 박에서 벗어남 '+h)}
-  if(b&&last!==b){last=b;bars.push(b.role);
+  if(b&&last!==b){last=b;if(b.role!=='in')bars.push(b.role); /* 글과 음 사이의 빈 마디는 차례에서 뺀다. 자리는 아래의 '함께 있지 않는다'가 본다 */
    if(['lead','listen'].includes(b.role)&&!G.btns.every(x=>x!==1))E('자동인데 버튼이 살아 있음');
    if(['ready','count','prac','rest','game'].includes(b.role)&&!G.btns.includes(1))E(b.role+'인데 버튼이 없음');
    if(b.role==='game'&&say)E('게임인데 말풍선')}
   if(say&&num)E('말풍선과 숫자가 함께')
   /* 가운데 글은 아이가 칠 음의 폭 안에서는 늘 사라져 있다. 기호의 말은 기호보다 먼저 */
   if((say||num)&&r.notes.some(n=>!n.st&&G.childs(n)&&n.bar>=(r.resume??0)&&Math.abs(n.s-s)<=(n.win??r.win)))E('칠 때 글이 가림 '+(say||num));
+  /* 글과 기호는 한 화면에 함께 있지 않는다 */
+  if(G.mode==='play'){if(!!V.sc.clear!==!!(say||num))E('글이 있는데 기호를 그림');if(say||num)for(const n of V.sc.notes)if(n.s>=s&&(n.s-s)/r.spb<=4.5)E(`글과 기호가 함께 ${say}${num} ${n.b.role} ${((n.s-s)/r.spb).toFixed(1)}`)}
   if(b&&['lead','listen'].includes(b.role)){const n=T.log.length,m=V.struck.length;if(early++%40===0){G.tap(0,T.t);G.tap(1,T.t);if(T.log.length!==n||V.struck.length!==m)E('자동인데 버튼이 들림')}}
   /* 악보: 한 줄로 이어지고, 지금 박이 노래의 박이다. 칠 음과 시범의 음은 화면에 들어올 때(다음 네 박 반)부터 늘 있고, 음이 선에 오는 때가 판정의 때다 */
   const sc=V.sc,x=s/r.spb;if(G.mode==='play'){if(Math.abs(sc.beat-x)>1e-9)E('악보의 박');
@@ -71,7 +73,7 @@ for(const id of ALL){
  const l=await play(id,()=>.1);ok(l.pass&&Math.abs(l.log.m-.1)<.02,id+' 0.1초 늦음 '+J(l));
  const w=await play(id,n=>n.b.role==='game'?(id[0]==='1'?.32:.21):0);ok(!w.pass&&w.struck.includes('late')&&!V.moods.includes('late'),id+' 0.21초 늦음');
  const e=await play(id,n=>n.b.role==='game'?(id[0]==='1'?-.32:-.21):0);ok(!e.pass&&e.struck.includes('early')&&!V.moods.includes('early'),id+' 0.21초 빠름');
- ok(!byId(id).pat.every(p=>p===byId(id).pat[0])||a.sec<=47*92/BPM+1,id+' 익히기의 길이 '+a.sec);out.push([id,a.sec+'초',a.bars.length+'마디',a.roles])}
+ ok(!byId(id).pat.every(p=>p===byId(id).pat[0])||a.sec<=50*92/BPM+1,id+' 익히기의 길이 '+a.sec);out.push([id,a.sec+'초',a.bars.length+'마디',a.roles])}
 /* 첫머리의 말은 누르지 않으면 넘어가지 않는다 */
 {const a=await play('1-1',()=>0,{talk:false});ok(a.halts===1&&!a.bars.length&&els.say.classList.contains('wait')&&G.btns[1]===0,'말 기다리기 '+J(a))}
 /* ── 기호 만나기 ── */
@@ -79,7 +81,7 @@ const SQ=n=>Array(n).fill(['tell','sign']).flat();
 /* 기호 만나기 동안의 초. 첫 말풍선을 누른 때부터 자동이나 준비가 시작될 때까지 */
 const signSec=async(id,how,o={})=>{let a0=null,a1=null;const a=await play(id,how,{sign:true,...o,each:async(t,G)=>{const r=G.run,c=r?.cur;if(r&&!r.halt&&r.sg&&a0==null)a0=t;if(a0!=null&&a1==null&&c&&!['tell','sign'].includes(c.role))a1=t;return o.each?.(t,G)}});return{...a,sg:a1-a0}};
 const only=(x,d)=>n=>n.b.role==='sign'?d:x;
-for(const[id,g]of Object.entries(SIGNS)){const st=STAGES.find(s=>s.id===id),max=(id==='1-1'?25:15)*92/BPM;
+for(const[id,g]of Object.entries(SIGNS)){const st=STAGES.find(s=>s.id===id),max=(id==='1-1'?35:23)*92/BPM;
  /* 잘하면 기호마다 한 번. 그다음은 늘 하던 대로 */
  const a=await signSec(id,()=>0);ok(a.res?.all&&J(a.bars)===J([...SQ(g.length),...wantOf(st)])&&a.sg<max&&G.P.sign[id]&&g.every(x=>a.says.includes(x.say)),`기호 ${id} `+J([a.bars,a.sg]));
  out.push(['기호 '+id,a.sg.toFixed(1)+'초']);
@@ -105,16 +107,16 @@ for(const[id,g]of Object.entries(SIGNS)){const st=STAGES.find(s=>s.id===id),max=
 /* 5-5: 박에 맞춰 덕을 치면 한 번 더. 박을 지나고 쳐야 넘어간다 */
 {let k=0;const st=STAGES.find(s=>s.id==='5-5'),e=await signSec('5-5',()=>0,{each:(t,G)=>{const r=G.run,b=r&&Object.values(r.bars).find(b=>b.role==='sign');if(b&&!k&&t-r.t0>=b.i*4*r.spb){k=1;G.tap(1,t)}}});ok(k&&J(e.bars)===J([...SQ(2),...wantOf(st)]),'박에 맞춰 침 '+e.bars)}
 /* 말에는 이제 없는 것이 나오지 않는다 */
-{const OLD=/고리|점에|점이|줄|눈송이|구슬|내려|버튼|작은 원|흰 점|가운데|빈 칸/;const{readFileSync}=await import('node:fs'),says=[...['core.js','game.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8').replace(/\/\*[^]*?\*\//g,'')).join('').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)].map(x=>x[1]);ok(says.length>60&&!says.some(x=>OLD.test(x)),'옛 말 '+says.filter(x=>OLD.test(x)))}
-/* 기호 마디의 악보는 말이 나올 때부터 그 마디가 끝날 때까지 보인다 */
-for(const id of Object.keys(SIGNS)){let n=0,no=0;await play(id,()=>0,{sign:true,max:40,each:(t,G)=>{const r=G.run,b=r?.cur;if(!r||r.halt||!b)return;if(b.role==='tell'){n++;if(!V.sc.bars.includes(r.bars[b.i+1]))no++}if(b.role==='sign'){n++;if(!V.sc.bars.includes(b))no++}}});ok(n>100&&!no,id+' 기호의 악보 '+[n,no])}
+{const OLD=/고리|점에|점이|눈송이|구슬|내려|버튼|작은 원|흰 점|가운데|빈 칸/;const{readFileSync}=await import('node:fs'),says=[...['core.js','game.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8').replace(/\/\*[^]*?\*\//g,'')).join('').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)].map(x=>x[1]);ok(says.length>60&&!says.some(x=>OLD.test(x)),'옛 말 '+says.filter(x=>OLD.test(x)))}
+/* 기호 마디의 악보는 그 마디가 끝날 때까지 보인다 */
+for(const id of Object.keys(SIGNS)){let n=0,no=0;await play(id,()=>0,{sign:true,max:40,each:(t,G)=>{const r=G.run,b=r?.cur;if(!r||r.halt||!b)return;if(b.role==='sign'){n++;if(!V.sc.bars.includes(b))no++}}});ok(n>100&&!no,id+' 기호의 악보 '+[n,no])}
 /* 막혀서 자동을 다시 볼 때는 나오지 않는다 */
 {const a=await play('2-1',n=>n.b.role==='prac'?.22:0,{sign:true,max:200});ok(a.says.includes('내가 다시 해 볼게.')&&a.bars.filter(x=>x==='sign').length===1,'막힘에는 기호 없음 '+a.bars)}
 /* 옛 진도: 묶음 3까지 마친 기기는 그대로 4-1이 열리고, 눈길에는 계단 서른넷과 노래 다섯이 차례대로 있다 */
 {const pass=Object.fromEntries([...ALL.filter(x=>x<'4'),'song1','song2','song3'].map(x=>[x,true]));G.P=Object.assign(G.fresh(),{pass,star:{'1-1':3}});G.goHome();const b=[...els.map.innerHTML.matchAll(/class="bead ([^"]*)" data-id="([^"]*)"[^>]*?aria-label="([^"]*)">(.*?)<\/button>/g)];
  ok(G.sel==='4-1'&&b.map(x=>x[2]).join()===[1,2,3,4,5].flatMap(g=>[...ALL.filter(x=>x[0]==g),'song'+g]).join(),'눈길의 차례');ok(b.length===39&&b.every((x,i)=>x[1].includes('done')===i<21&&x[1].includes('zero')===(i>0)&&x[3].endsWith(i?'별 없음':'별 셋')&&x[4].split('class="gold"').length===(i?1:4)&&x[1].includes('next')===(i===21)),'눈길의 모습 '+b.map(x=>x[1]))}
 /* 묶음을 마치면 연주가 열리고, 치지 않아도 끝까지 간다 */
-for(const[g,how,next]of[['1',()=>0,'2-1'],['2',()=>0,'3-1'],['3',()=>null,'4-1'],['4',()=>0,'5-1'],['5',()=>0,'song5']]){const pass=Object.fromEntries([...ALL,'song1','song2','song3','song4'].filter(x=>x[0]<=g||x[4]<g).map(x=>[x,true]));const a=await play('song'+g,how,{p:{pass}});const m=a.mode;G.goHome();ok(m==='result'&&a.star===(g==='3'?1:3)&&els.stars.attr['aria-label']===(g==='3'?'별 셋 중 하나':'별 셋 중 셋')&&a.pass&&G.sel===next&&a.says.includes('내가 치면 따라 쳐 봐.')&&(g==='3'||a.struck.every(x=>x==='hit')),'연주 '+J([a,G.sel]));out.push(['연주'+g,a.sec+'초'])}
+for(const[g,how,next]of[['1',()=>0,'2-1'],['2',()=>0,'3-1'],['3',()=>null,'4-1'],['4',()=>0,'5-1'],['5',()=>0,'song5']]){const pass=Object.fromEntries([...ALL,'song1','song2','song3','song4'].filter(x=>x[0]<=g||x[4]<g).map(x=>[x,true]));const a=await play('song'+g,how,{p:{pass}});const m=a.mode;G.goHome();ok(m==='result'&&a.star===(g==='3'?1:3)&&els.stars.attr['aria-label']===(g==='3'?'별 셋 중 하나':'별 셋 중 셋')&&a.pass&&G.sel===next&&a.says.includes('노래야! 내가 치면 따라 쳐 봐.')&&(g==='3'||a.struck.every(x=>x==='hit')),'연주 '+J([a,G.sel]));out.push(['연주'+g,a.sec+'초'])}
 /* 주고받기: 앱 차례는 호랑이가 장구로 친다. 버튼은 흑백, 눈송이는 없고, 이어지는 아이 차례와 같은 리듬이다. 통과한 판의 악기는 셋 */
 for(const id of['song1','song2','song3','song4','song5']){let gray=0,fall=0,bars={};await play(id,()=>null,{each:(t,G)=>{const r=G.run,b=r?.cur;if(!r)return;for(const x of Object.values(r.bars))if(x.jam)bars[x.i]=x;if(b?.jam==='app'){if(G.btns.some(x=>x!==0))gray++;if(!V.sc.bars.includes(b)||!V.sc.bars.includes(r.bars[b.i+1])||!b.auto.every(Boolean)||r.bars[b.i+1].auto.some(Boolean))fall++;
   if(!b.t0){b.t0=r.t0;b.arm0=V.arm}b.arm1=V.arm}}});const js=Object.values(bars),app=js.filter(b=>b.jam==='app');

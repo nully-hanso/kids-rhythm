@@ -212,14 +212,22 @@ const frameOf=(d,f)=>{const y=d.clone().normalize(),x=f.clone().addScaledVector(
 /* ══ 카메라 ══ */
 const TAN=2*Math.tan(cam.fov*PI/360);
 let L=null;
+/* 카메라: D 거리, oy 화면을 민 만큼. 놀이의 자리에서 결과의 자리로 이어 갈 수 있게 한 곳에 둔다 */
+const endView=()=>{const W=innerWidth,H=innerHeight;return{D:max(5.75,7*H/W)/TAN,oy:H>W?-.12*H:H<=480?14:22}};
+function aim({D,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,0,oy,W,H);cam.updateMatrixWorld(true)}
+/* 연습의 끝: k 0→1 동안 악보는 위로, 북은 옅게, 설산과 큰 호랑이로 이어진다. 결과 화면(layout(null))과 같은 자리에서 끝난다 */
+let gone=0,playView=null;
+export function away(k){if(!L||calm.matches)return;const a=playView,b=endView();
+ if(!gone&&k>0){aim(b);backdrop(toY(0,.6),innerHeight/(b.D*TAN));bg.style.background='#cfdfec';bg.firstElementChild?.animate([{opacity:0},{opacity:1}],1800)}
+ gone=k;aim({D:a.D*(b.D/a.D)**k,oy:a.oy+(b.oy-a.oy)*k})}
 /* 결과: 북면 없이 호랑이와 악기만 */
-const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;const need=max(5.75,7/cam.aspect),D=need/TAN;tiger.rotation.y=0;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,0,H>W?-.12*H:H<=480?14:22,W,H);cam.updateMatrixWorld(true);backdrop(toY(0,.6),H/(D*TAN))};
+const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
 /* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면의 자리(home), null이면 결과 */
-export function layout(l){L=l?.pads?l:null;const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
+export function layout(l){L=l?.pads?l:null;gone=0;const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
  if(!l)return frameAll();
  R.setSize(W,H,false);cam.aspect=W/H;const D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
- const f=V(0,0,.6).project(cam),oy=(1-f.y)/2*H-l.foot;cam.setViewOffset(W,H,W/2-l.tx,oy,W,H);tiger.rotation.y=0;
+ const f=V(0,0,.6).project(cam),oy=(1-f.y)/2*H-l.foot;cam.setViewOffset(W,H,W/2-l.tx,oy,W,H);tiger.rotation.y=0;playView={D,oy};
  backdrop(l.hz,l.su)}
 /* 결과 화면의 말풍선은 모자 위 */
 const toY=(y,z)=>(1-V(0,y,z).project(cam).y)/2*innerHeight;
@@ -243,8 +251,8 @@ export const press=(k,t)=>{hits[k]=t;good[k]=false};
 export const struck=(k,t,kind)=>{hits[k]=t;good[k]=kind==='hit'};
 /* 북 둘과 흐르는 악보 */
 function drawPads(t,sc){const g=g2;g.clearRect(0,0,innerWidth,innerHeight);
- L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},a=p.r*1.2*m.size,y=p.y+m.dy*p.r;g.globalAlpha=live[k]?1:.3;g.drawImage(I[k],p.x-a,y-a,a*2,a*2)});g.globalAlpha=1;
- if(sc)drawScore(g,innerWidth,L.score,sc)}
+ L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},a=p.r*1.2*m.size,y=p.y+m.dy*p.r;g.globalAlpha=(live[k]?1:.3)*(1-gone);g.drawImage(I[k],p.x-a,y-a,a*2,a*2)});g.globalAlpha=1;
+ if(sc){g.save();g.translate(0,-gone*(L.score.top+L.score.h+20));drawScore(g,innerWidth,L.score,sc);g.restore()}}
 /* ══ 그림 끝 ══ */
 
 /* ── 표정: 얼굴 앞에서 비춘 그림 한 장을 모델의 살에 입힌다. 고개를 따라 움직인다 ── */
