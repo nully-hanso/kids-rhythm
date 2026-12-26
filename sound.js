@@ -64,9 +64,10 @@ export function music(src,x,from,rate=1,g=.6,len){
  if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate,len]])}return}
  const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;from+=b.head;
  const zero=x-off-dev.lat-from/rate; /* 파일의 0초가 나오는 소리 장치의 때 */
- if(track0&&track0.src===src&&track0.rate===rate&&Math.abs(track0.zero-zero)<.03)return;
- const part=len!=null,t=Math.max(ac.currentTime+.005,zero,zero+from/rate-(part?.01:0)),end=part?zero+(from+len)/rate-.015:Infinity;if(!(track0?.end<=t))drop();
- const n=ac.createBufferSource(),a=ac.createGain(),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a,end};if(pos>=b.duration||t>=end)return;
+ const part=len!=null,till=part?from+len:null; /* 자리가 이어져도 끝이 다르면 다음 것이다 */
+ if(track0&&track0.src===src&&track0.rate===rate&&track0.till===till&&Math.abs(track0.zero-zero)<.03)return;
+ const t=Math.max(ac.currentTime+.005,zero,zero+from/rate-(part?.01:0)),end=part?zero+(from+len)/rate-.015:Infinity;if(!(track0?.end<=t))drop();
+ const n=ac.createBufferSource(),a=ac.createGain(),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a,end,till};if(pos>=b.duration||t>=end)return;
  n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+RISE);if(part){a.gain.setValueAtTime(g,Math.max(t+RISE,end-.06));a.gain.linearRampToValueAtTime(0,end)}
  n.connect(a).connect(bus);n.start(t,pos);if(part)n.stop(end+.01)}
 /* 노래가 끝나면 스르르 */
@@ -95,5 +96,8 @@ export const INST=[
  (x,g=1)=>go('징',x,t=>{for(const[f,a,d]of[[196,.2,2.4],[247,.09,1.7],[392,.07,1.4],[531,.04,.9]])tone(t,'sine',f*1.015,f,d,a*g,.25)}),
  (x,g=1)=>go('꽹과리',x,t=>{for(const f of[890,1180,1730])tone(t,'triangle',f,f*.985,.15,.035*g);hiss(t,'bandpass',1800,.8,.05,.05*g)})];
 const hz=m=>440*2**((m-69)/12);
-export const pluck=(x,m,g=1)=>go('가락',x,t=>{tone(t,'triangle',hz(m),hz(m),.95,.3*g);tone(t,'sine',hz(m+12),hz(m+12),.5,.1*g)});
-export const bass=(x,m,g=1)=>go('베이스',x,t=>{tone(t,'triangle',hz(m),hz(m),1.1,.36*g);tone(t,'sine',hz(m+12),hz(m+12),.6,.14*g)});
+/* len 울리는 초 */
+export const pluck=(x,m,g=1,len=.95)=>go('가락',x,t=>{tone(t,'triangle',hz(m),hz(m),len,.3*g);tone(t,'sine',hz(m+12),hz(m+12),len*.53,.1*g)});
+export const bass=(x,m,g=1,len=1.1)=>go('베이스',x,t=>{tone(t,'triangle',hz(m),hz(m),len,.36*g);tone(t,'sine',hz(m+12),hz(m+12),len*.55,.14*g)});
+/* 판의 마침표: 호랑이의 덩과, 노래의 끝 화음(도 미 솔)을 len초 */
+export const finale=(x,len)=>{drum(0,x,.85);drum(1,x,.85);bass(x,48,.8,len);for(const m of[60,64,67,72])pluck(x,m,.55,len)};

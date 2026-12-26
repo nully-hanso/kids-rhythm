@@ -187,14 +187,19 @@ export const SHOWN=minis.flatMap((m,g)=>[...m.map(x=>x[0]),...LONG.filter(id=>PL
 export const LV={id:'lv1',play:'s1-1',name:'작은 별',say:'작은 별! 덕은 오른손, 쿵은 왼손이야.',done:'작은 별을 끝까지 쳤어!',
  part:{a:[0,['1-1','1-2']],b:[2,['1-3','1-3b']],c:[4,['1-5','2-2']]},
  rows:[{learn:'a'},{learn:'b'},{join:'ab',times:2,cue:'이어서!'},{learn:'c'},{join:'abccab',times:1,cue:'처음부터 끝까지!',fin:DUNG}]};
-/* 차례 하나의 마디들. n 마친 연습의 수(시범 다음의 신호가 짧아진다). clip은 그 마디부터 트는 노래의 자리 [노래의 몇째 마디, 몇 마디]. 노래의 앞에는 여는 마디(-1)가 있다.
-   ask 여기까지 치면 다음 차례를 정한다: 아이가 친 마디의 수 */
+/* 차례 하나의 마디들. 음이 들어오는 빈 마디(in)에는 노래의 여는 마디(-1)가 나와 노래가 멈추지 않는다.
+   n 마친 연습의 수. 구간 하나를 연습 하나로 세어, 시범 다음의 신호가 이 판 안에서도 짧아진다: 말 넷을 차례로, 그다음부터는 숫자만.
+   clip은 그 마디부터 트는 노래의 자리 [노래의 몇째 마디, 몇 마디, 크기의 배수]. ask 여기까지 치면 다음 차례를 정한다: 아이가 친 마디의 수.
+   끝 마디(end)는 노래의 마지막 울림이 앞 마디보다 9데시벨 작아 END배로 키우고, 앱의 악기가 같은 화음을 길게 울린다 */
+export const END=2.8;
 export function levelQ(row,n){const pats=k=>LV.part[k][1].map(no=>PAT[no]);
- if(row.learn){const k=row.learn,p=pats(k),at=LV.part[k][0],x={off:[0,1].map(h=>!p.some(q=>q[h].length))},two=o=>p.map((pat,i)=>({pat,voice:true,...x,...o,...!i&&{clip:[at,2]}})),mine=[...two({role:'prac'}),...two({role:'prac'})];mine[3].ask=4;
-  return[{role:'in',of:'listen',intro:true,...x},...two({role:'listen',auto:[true,true]}),...n<1?[{role:'count',cue:TURN,long:true,...x},{role:'count',...x}]:[{role:'count',cue:CUES[n-1],...x}],{role:'in',of:'prac',intro:true,...x},...mine]}
+ /* 여는 마디에서 구간의 처음까지 이어지면 한 번에, 아니면 여는 마디 하나를 튼 뒤 구간을 튼다. times번 되풀이 */
+ const part=(at,ps,o,times=1)=>{const N=ps.length,flow=at===0;return[{role:'in',of:o.role,intro:true,...o.off&&{off:o.off},clip:flow?[-1,N+1]:[-1,1]},...Array.from({length:N*times},(_,i)=>({...o,pat:ps[i%N],...i%N===0&&(i||!flow)&&{clip:[at,N]}}))]};
+ if(row.learn){const k=row.learn,p=pats(k),at=LV.part[k][0],off=[0,1].map(h=>!p.some(q=>q[h].length)),cue=[TURN,...CUES][n+LV.rows.filter(r=>r.learn).indexOf(row)],mine=part(at,p,{role:'prac',voice:true,off},2);mine.at(-1).ask=4;
+  return[...part(at,p,{role:'listen',voice:true,auto:[true,true],off}),{role:'count',cue,off},...mine]}
  const one=[...row.join].flatMap(pats),q=[{role:'count',cue:row.cue}];
- if(row.fin)return[...q,{role:'in',of:'song',intro:true,clip:[-1,one.length+2]},...one.map((pat,i)=>({role:'song',pat,peak:i>=one.length*.75})),{role:'song',pat:beats(row.fin),bow:true,ask:one.length+1}];
- q.push({role:'in',of:'prac',intro:true});for(let j=0;j<row.times;j++)q.push(...one.map((pat,i)=>({role:'prac',pat,...!i&&{clip:[LV.part[row.join[0]][0],one.length]}})));q.at(-1).ask=one.length*row.times;return q}
+ if(row.fin)return[...q,...part(0,one,{role:'song'}),{role:'song',pat:beats(row.fin),end:true,clip:[one.length,1,END],ask:one.length+1}];
+ q.push(...part(0,one,{role:'prac'},row.times));q.at(-1).ask=one.length*row.times;return q}
 /* 노래의 단계가 쓰는 연습. 덩덩덩덩과 네 박짜리 ·덕쿵덕은 꼭 같은 연습이 없어 가장 가까운 것 */
 const NEAR=new Map([[appleB,'n2-6'],[toma,'n4-7']]),same=(a,b)=>[0,1].every(k=>a[k].length===b[k].length&&a[k].every((x,i)=>Math.abs(x-b[k][i])<1e-6));
 const learn=pat=>NEAR.get(pat)||PRACTICE.find(p=>p.parts?.some(x=>same(x.pat,pat)))?.id;

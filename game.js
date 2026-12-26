@@ -98,19 +98,19 @@ function choose(){talk(C.ASK,null,true)}
 function choice(c){const h=run?.halt;if(!h||h.q||paused||snd.now()-h.t<.4)return;say('');run.resume=run.last+1;go(c==='more'?[{role:'count',...run.plan[run.step].x},...mineQ()]:nextStep(),snd.now()+LEAD-.12)}
 function openBox(){run.res={inst:0,pass:true,box:run.id,...gift(run.id,run.was)};enter('result');run=null}
 /* ── 레벨 한 판: core.js의 LV.rows를 차례로. 배우는 구간에서 반을 못 맞히면 그 구간을 한 번만 더 보여 주고 다시 친다. 이어 치기와 끝까지 치기는 틀려도 간다 ── */
-function beginLevel(){const n=WAYS.prac.filter(did).length+!!P.box[LV.id],q=i=>C.levelQ(LV.rows[i],n);
+function beginLevel(){const n=WAYS.prac.filter(did).length+!!P.box[LV.id],q=i=>C.levelQ(LV.rows[i],n); /* n은 시작할 때의 것 */
  newRun({kind:'level',bpm:C.BPM,x:{id:LV.id,air:PLAYS[LV.play].air,mu:PLAYS[LV.play].music,lv:q,row:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:levelDone});enter('play');go([{role:'ready',intro:true,say:LV.say},...q(0)])}
 function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mine(b),b.i);if(!b.ask)return;
  const now={hit:0,tot:0,over:0,d:[]};for(let i=b.i-b.ask+1;i<=b.i;i++){const x=r.bars[i];for(const g of[now,r.g])count(g,mine(x),x.tally)}
  if(LV.rows[r.row].learn&&!r.again&&!half(now)){r.again=true;r.q=r.lv(r.row);return}
  r.again=false;
- /* 마지막 울림이 다 사라진 다음 마디에야 말이 나온다. 그동안 호랑이는 제자리로 비켜난다 */
- r.q=LV.rows[++r.row]?r.lv(r.row):[{role:'bye',hello:true,leave:true,quiet:true,say:LV.done}]}
+ /* 마지막 화음이 두 마디 울린다. 둘째 마디에 호랑이가 웃으며 인사하고, 다 사라진 다음 마디에야 말이 나온다 */
+ r.q=LV.rows[++r.row]?r.lv(r.row):[{role:'bye',bow:true,quiet:true},{role:'bye',hello:true,leave:true,quiet:true,say:LV.done}]}
 function levelDone(){const g=run.g,[m,sd]=spread(g.d);P.box[LV.id]=true;note({id:LV.id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});joyAt=snd.now();run.res={inst:0,pass:true,box:LV.id,lv:true};enter('result');run=null}
 /* 구간의 노래. 구간이 시작될 때 아직 안 풀렸으면 그 구간은 앱의 가락으로 놀고, 다음 구간에서 다시 본다. 소리가 늦는 기기에서도 첫 음이 잘리지 않게 0.3초 앞서 건다. 이어 하기면 그 마디의 자리부터 */
-function clips(r,s){const w=barLen(),b=Object.values(r.bars).findLast(b=>b.clip&&s>=Math.max(b.i,r.resume??0)*w-.3);if(!b||r.talk)return;const i=Math.max(b.i,r.resume??0),[at,n]=b.clip,to=b.i+n;if(s>=to*w)return;
+function clips(r,s){const w=barLen(),b=Object.values(r.bars).findLast(b=>b.clip&&s>=Math.max(b.i,r.resume??0)*w-.3);if(!b||r.talk)return;const i=Math.max(b.i,r.resume??0),[at,n,up=1]=b.clip,to=b.i+n;if(s>=to*w)return;
  if(b.from!==i){b.from=i;if(!r.music&&snd.ready(r.mu.src))r.music=r.mu}
- if(r.music)snd.music(r.music.src,r.t0+i*w,r.music.at+(at+i-b.i)*w*rateOf(r),rateOf(r),r.music.g,(to-i)*w*rateOf(r))}
+ if(r.music)snd.music(r.music.src,r.t0+i*w,r.music.at+(at+i-b.i)*w*rateOf(r),rateOf(r),r.music.g*up,(to-i)*w*rateOf(r))}
 /* ── 기호 만나기: 말 1마디 + 기호 1마디. 안 되면 같은 것을 한 번 더. 시간을 지키려고 다시 보여 주기는 한 계단에 한 번 ── */
 const signQ=()=>{const g=C.SIGNS[run.id][run.sg.i];return[{role:'tell',say:g.say},{role:'sign',...g,voice:true}]};
 /* 마지막으로 치는 것(없으면 쉬는 것)이 지나자마자 정한다. 그래야 다음 것이 화면 밖에서 들어온다 */
@@ -208,9 +208,10 @@ const counts=(i,c)=>c!=null&&i<c?i===c-2&&CHILD.includes(run.bars[c]?.role):run.
 function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.cnt,last=b===3;
  if(c!=null&&i<c)return counts(i,c)?snd.count(x,last):snd.tick(x,!b);
  const B=run.bars[i];if(!B||B.quiet)return;
- if(B.role==='count')return B.cue&&(B.long||b<2)?snd.tick(x,!b):snd.count(x,last);
+ if(B.role==='count')return B.cue&&b<2?snd.tick(x,!b):snd.count(x,last);
  if(B.role==='song'){
   if(B.out===1){if(b)return;snd.drum(0,x);snd.drum(1,x);snd.INST[1](x);snd.bass(x,48)}
+  if(B.end&&!b)snd.finale(x,2*barLen());
   if(B.lead)snd.count(x,last);else if(B.intro&&run.mu)snd.tick(x,!b); /* 노래가 나오기 전의 마디에도 박은 이어진다 */
   if(B.out==null)layers(i,b,Math.max(levelOf(run.chain),B.peak?2:0),.6);else if(B.out===0)layers(i,b,3,.8)}
  else if(B.role==='ens'){if(B.fin&&b)return;if(B.fin){snd.drum(0,x);snd.drum(1,x);snd.INST.forEach((f,k)=>{f(x);vis.push([k,x])});snd.pluck(x,72)}else{snd.tick(x,!b,.7);layers(i,b,B.inst)}}
@@ -264,7 +265,7 @@ function tap(k,t){
  if(btns[k]!==1&&!soon)return;lastTap[k]=t;view.press(k,t);
  const r=run;if(!r)return;if(r.p)r.p.taps++;
  const s=t-r.t0,j=judge(r.notes.filter(n=>childs(n)&&n.bar>=(r.resume??0)),k,s,r.win,r.near,r.spb);
- if(!j.note){if((r.plan||r.lv)&&['ready','count'].includes(r.cur?.role))return snd.drum(k,null,.6); /* 말이나 숫자를 듣다가 쳐 보면 북소리가 난다 */
+ if(!j.note){if((r.plan||r.lv)&&['ready','count','bye'].includes(r.cur?.role))return snd.drum(k,null,.6); /* 말이나 숫자를 듣다가 쳐 보면 북소리가 난다 */
   snd.wood(null,.6);const b=r.bars[j.bar];if(b&&CHILD.includes(b.role)&&s>=0){b.tally[j.kind][k]++}return}
  const n=j.note,kind=j.kind;n.t=t;n.feel=feel(n.d);r.early=j.d<-.05?r.early+1:0;
  const ok=kind==='hit';r.chain=chain(r.chain,ok);n.level=levelOf(r.chain);view.struck(k,t,kind);
@@ -468,9 +469,9 @@ function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT))
  if(on&&!paused&&mode==='play'&&sayNow&&cb?.role!=='bye'&&nb&&nb.say!==sayNow&&beat4>=(wordy(nb)?3.75:3))say('');
  if(on&&!paused){const x=cb?.role==='in'?nb:cb;view.grow([0,1].map(k=>!!(r.plan||r.lv)&&x?.role==='listen'&&x.pat[k].length>0))} /* 보여 주기 앞의 빈 마디부터 커진다 */
  if(on&&!paused&&cb?.leave){const k=Math.min(1,beat4/3);view.away(k*k*(3-2*k),N.fin.tiger)}
- /* 끝까지 친 뒤 울림이 사라지면 호랑이가 먼저 웃으며 인사한다 */
- const bow=on&&!paused&&cb?.bow&&beat4>=2;if(bow)view.mood('hit',t);
- num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[cb.cue,cb.cue,...cb.long?[cb.cue,cb.cue]:['1','시작']]:['3','2','1','시작'])[((n%4)+4)%4]:'');
+ /* 끝까지 친 뒤 말보다 먼저 호랑이가 웃으며 인사한다 */
+ const bow=on&&!paused&&cb?.bow;if(bow)view.mood('hit',t);
+ num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[cb.cue,cb.cue,'1','시작']:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
  view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null||r.cur?.hello||bow?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,clear:!!(sayNow||numNow),t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res}
 let resWas=null;
