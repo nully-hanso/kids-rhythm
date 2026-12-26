@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>틈탁틈탁</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- defer 없이, 진도를 읽기 전에: 사람마다 칸을 바꿔 끼운다. 허브가 없는 곳에서는 없어도 된다 -->
+<script src="/kids-hub/shared/tt.js"></script>
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="star.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="bg" aria-hidden="true"></div>
+<div id="wait">호랑이가 나오는 중…</div>
+<div id="map" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="num" aria-hidden="true"></div>
+<div id="stars" role="img" hidden></div>
+<div id="say" class="no" role="status"></div>
+<div id="safe" aria-hidden="true"></div>
+<button id="door" data-tt-door class="round" hidden aria-label="틈틈의 세계로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 20.5V9.5a5.5 5.5 0 0 1 11 0v11"/><path d="M4 20.5h16"/><circle cx="14.6" cy="14.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>
+<button id="stop" class="round" hidden aria-label="멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13"/></svg></button>
+<button id="skip" class="small" hidden aria-label="넘어가기">넘어<br>가기</button>
+<button class="tap off" id="b0" aria-label="왼손 쿵"></button>
+<button class="tap off" id="b1" aria-label="오른손 덕"></button>
+<nav id="main" hidden><button id="prac" class="small">연습</button><button id="go" class="big">시작</button></nav>
+<button id="adultBtn" class="small" hidden>어른</button>
+<div id="over" role="dialog" aria-modal="true" aria-label="멈춤" hidden><div><button id="resume" class="big">이어 하기</button><button id="quit" class="small">그만하기</button>
+<span id="looks" role="group" aria-label="악보">악보<button data-look="정간보">정간보</button><button data-look="음표">음표</button></span></div></div>
+<div id="toast" role="status" hidden>틈틈의 세계에 이으면 여기로 나가요</div>
+<section id="adult" hidden></section>
+<script>setTimeout(()=>{const w=document.getElementById('wait');if(w)w.textContent='호랑이를 부르지 못했어요. 인터넷 연결을 보고 다시 열어 주세요.'},20000)</script>
+<script type="module" src="game.js"></script>
+</body></html>

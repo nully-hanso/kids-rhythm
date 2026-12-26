@@ -1,0 +1,24 @@
+/* 별점. star.js의 그림에 입힌다 */
+.stars{display:block;overflow:visible;pointer-events:none}
+.stars path{stroke-linejoin:round;stroke-linecap:round}
+.star{transform-origin:50px 52px}
+.hole{fill:#d5e2f0;stroke:#d5e2f0;stroke-width:22}
+.edge{fill:#c97a08;stroke:#c97a08;stroke-width:32}
+.gold{fill:#ffc933;stroke:#ffc933;stroke-width:22}
+.shine{fill:none;stroke:#fff3c4;stroke-width:8}
+/* 끝난 화면: 호랑이 모자 위, 말풍선이 있던 자리. --spb는 한 박의 초 */
+#stars{position:fixed;left:50%;z-index:1;transform:translate(-50%,-100%);pointer-events:none}
+#stars .hole{fill:#e6eff8;stroke:#e6eff8;opacity:.75}
+#stars .lit{transform-origin:50px 52px;animation:light .42s both;animation-delay:calc((var(--i) + 1)*var(--spb)*1s)}
+@keyframes light{0%{transform:scale(0)}45%{transform:scale(1.22);animation-timing-function:ease-in-out}75%{transform:scale(.96)}100%{transform:none}}
+/* 첫 화면: 동그라미 바로 아래. 한 번도 끝내지 않은 곳은 고른 동그라미에만 빈 별이 보인다 */
+#map .stars{position:absolute;left:50%;top:50%;width:calc(var(--b)*1.2);transform:translate(-50%,calc(var(--b)*.56));transition:transform .2s}
+#map .song .stars{transform:translate(-50%,calc(var(--b)*.68))}
+#map .now .stars{transform:translate(-50%,calc(var(--b)*.76)) scale(1.4)}
+#map .zero:not(.now) .stars{display:none}
+.bead .hole{fill:#e4edf6;stroke:#e4edf6}.bead .shine{display:none}
+/* 아래로 내려온 동그라미를 골라도 별이 잘리지 않게 눈길의 아래를 조금 넓힌다 */
+#map{box-sizing:content-box;padding-bottom:12px}
+@media (prefers-reduced-motion:reduce){#stars .lit{animation:show .2s both;animation-delay:calc((var(--i) + 1)*var(--spb)*1s)}#map .stars{transition:none}@keyframes show{from{opacity:0}}}
+/* 폰 가로는 모자 위가 좁아 오른쪽 하늘에 놓는다 */
+@media (max-height:480px) and (orientation:landscape){#stars{left:83%;top:32%!important;width:min(20vw,170px)!important;transform:translate(-50%,-50%)}}

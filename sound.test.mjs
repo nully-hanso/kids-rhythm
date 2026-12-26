@@ -1,0 +1,22 @@
+/* 소리 켜기 검사: node sound.test.mjs [iphone]. 가짜 AudioContext와 가짜 <audio>로 아이폰의 길을 본다 */
+import assert from'node:assert/strict';
+const log=[],on={},ctx=[],P=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+const node=()=>new Proxy({gain:P(),frequency:P(),Q:P(),threshold:P(),ratio:P(),attack:P(),connect:x=>x,disconnect(){},start(){log.push('소리')},stop(){}},{set:(o,k,v)=>(o[k]=v,true)});
+let clock=0,frozen=false,outLat=0;globalThis.performance={now:()=>clock*1000};
+class AC{constructor(){this.sampleRate=48000;this.state='suspended';this.t=0;this.at=clock;ctx.push(this)}get currentTime(){return frozen||this.state!=='running'?this.t:clock-this.at}get outputLatency(){return outLat}resume(){log.push('resume');this.state='running';return Promise.resolve()}close(){this.state='closed';return Promise.resolve()}createBuffer(){return{getChannelData:()=>new Float32Array(8)}}}
+for(const k of['Gain','DynamicsCompressor','WaveShaper','Oscillator','BufferSource','BiquadFilter'])AC.prototype['create'+k]=node;
+const iphone=process.argv[2]!=='mac';
+globalThis.window=globalThis;globalThis.AudioContext=AC;globalThis.Audio=class{constructor(u){this.u=u;globalThis.el=this}play(){log.push('무음 틀기');return iphone&&process.argv[2]==='refuse'?Promise.reject(new Error()):Promise.resolve()}pause(){log.push('무음 멈춤')}};
+globalThis.document={hidden:false,addEventListener:(k,f)=>on[k]=f};globalThis.addEventListener=(k,f)=>on[k]=f;
+Object.defineProperty(globalThis,'navigator',{value:{userAgent:iphone?'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)':'Mozilla/5.0 (Macintosh)',maxTouchPoints:iphone?5:0}});
+const S=await import('./sound.js');let stops=0;S.whenStopped(()=>stops++);
+/* 손가락이 닿은 그 자리에서(기다리지 않고) 튼다 */
+const p=S.unlock();assert.equal(log.includes('무음 틀기'),iphone);assert(await p&&S.running());
+if(iphone){const b=Buffer.from(el.u.split(',')[1],'base64');assert(el.loop&&b.toString('latin1',0,4)==='RIFF'&&b.readUInt32LE(24)===48000&&b.length===44+48000&&b.readUInt32LE(40)===b.length-44&&b.subarray(44).every(x=>!x),'소리 없는 파일')}
+/* 멈추거나 가려지면 멈추고, 다시 켜면 다시 튼다 */
+const n=x=>log.filter(y=>y===x).length;S.silence();assert.equal(n('무음 멈춤'),+iphone);await S.unlock();assert.equal(n('무음 틀기'),2*iphone);document.hidden=true;on.visibilitychange();assert.equal(n('무음 멈춤'),2*iphone);
+/* 때와 지연: 지연은 다시 켤 때 새로 읽고, 맞춰 둔 값은 지킨다 */
+clock+=.1;outLat=.03;S.track();assert.equal(S.dev.lat,.03);outLat=.08;S.track();assert.equal(S.dev.lat,.03);await S.unlock();S.track();assert.equal(S.dev.lat,.08);S.setCalib(.12);await S.unlock();S.track();assert.equal(S.dev.lat,.12);
+/* running인데 시계가 서 있으면 버리고 알린다. 다음에 누르면 새로 만들어 소리가 난다 */
+const c=ctx[0];c.t=c.currentTime;frozen=true;for(let i=0;i<30;i++){clock+=.05;S.track()}assert(!S.running()&&stops===1&&c.state==='closed','멈춘 시계');S.silence();frozen=false;assert(await S.unlock()&&ctx.length===2);log.length=0;S.drum(0);assert(log.includes('소리'));for(let i=0;i<60;i++){clock+=.05;S.track()}assert(S.running()&&stops===1,'잘 가는 시계는 그대로');
+console.log('소리 모두 통과',iphone?'아이폰':'맥');
