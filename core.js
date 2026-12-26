@@ -77,7 +77,7 @@ export const SIGNS={
    l, r 한 박 안의 자리(왼손 쿵, 오른손 덕). fine: 촘촘한 음의 폭을 좁힌다(notesOf). slow: 박이 절반 빠르기인 마디. 제 빠르기의 앞 두 박이 한 마디에 펴진다 */
 const each=(label,l,r)=>Object.assign(bar(label,...[l,r].map(a=>FOUR.flatMap(i=>a.map(x=>i+x)))),{fine:true}),
  slowOf=f=>Object.assign(bar('느린 '+f.label,...f.map(h=>h.filter(x=>x<2).map(x=>x*2))),{slow:f}),T=1/3,
- pearA=bar('배',[0],[2]),appleA=bar('사과',PEAR,[1,3]),dung=bar('덩',[0],[0]);
+ pearA=bar('배',[0],[2]),appleA=bar('사과',PEAR,[1,3]);
 /* name은 부모와 우리끼리의 이름이다. 화면과 소리에는 내보내지 않고 기호 그림(star.js의 pat)과 소리(soundOf)로 부른다. say 첫머리의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps 차례로 두 마디씩 칠 것 */
 const slowFast=(id,name,say,air,l,r)=>{const f=each(name,l,r);return{id,name,say,air,steps:[slowOf(f),f]}};
 export const RHYTHMS=[
@@ -97,30 +97,30 @@ export const TRY=[{say:'동그라미는 쿵!',pat:[[3],[]]},{say:'파란 줄은 
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
 export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
-/* ── 연주하기: 노래 셋, 노래마다 도 개 걸 윷 모 ──
-   단계는 네 마디짜리 도막 넷을 갖고, 노래(TRACKS)가 그것을 늘어놓는다. 마지막 도막은 섞다가 덩으로 끝난다. 한 손 잇달아 치기, 두 손 함께도 단계마다 나온다.
-   딸기, 바나나, 파인애플, 토마토 바로 뒤에는 첫 박이 오른손인 마디를 두지 않는다(오른손이 너무 잇달아 온다). 끝의 덩 앞에는 kung */
-const[pear,apple,cher,straw,bana,pine,toma]=RHYTHMS.map(r=>r.steps.at(-1)),pearB=bar('덩배',PEAR,PEAR),
- /* 리듬 쿵 리듬 쿵 */
- kung=p=>{const h=k=>p[k].filter(x=>Math.floor(x)%2===0);return Object.assign(bar(nameOf(p)+' 쿵',[...h(0),1,3].sort((x,y)=>x-y),h(1)),{fine:true})},
- HANDS4=[appleR,appleL,appleB];
+/* ── 연주하기: 노래 둘, 노래마다 도 개 걸 윷 모 ──
+   단계는 도막 넷과 끝을 갖고, 노래(TRACKS)가 곡의 흐름에 맞춰 늘어놓는다. 도막은 네 마디이고 [잔잔하게, 자라며, 후렴, 가장 신나게]의 차례로 음이 많아진다. 끝은 한 마디: 쿵, 그리고 곡의 마지막 한 방에 덩.
+   딸기, 바나나, 파인애플, 토마토 바로 뒤에는 첫 박이 오른손인 마디를 두지 않는다(오른손이 너무 잇달아 온다) */
+const[pear,apple,cher,straw,bana,pine,toma]=RHYTHMS.map(r=>r.steps.at(-1)),pearB=bar('덩배',PEAR,PEAR),end=[bar('끝',PEAR,[2])];
 /* add 이 단계에서 들어오는 연습(상자), sec 도막 넷, bpm 없으면 BPM */
 export const STEPS=[
- {name:'도',add:['p1','p2'],free:true,sec:[[pear,pear,apple,apple],[pearR,pearL,appleR,appleL],[pearB,pearB,appleB,appleB],[apple,pear,apple,dung]]},
- {name:'개',add:['p3'],sec:[[apple,apple,cher,cher],[cher,pear,cher,apple],[...HANDS4,cher],[cher,apple,kung(cher),dung]]},
- {name:'걸',add:['p4','p5'],sec:[[straw,straw,apple,apple],[bana,bana,cher,apple],[...HANDS4,cher],[straw,bana,kung(straw),dung]]},
- {name:'윷',add:['p6','p7'],sec:[[pine,pine,apple,apple],[toma,toma,cher,cher],[...HANDS4,straw],[bana,toma,kung(pine),dung]]},
- {name:'모',add:[],bpm:75,sec:[[pear,apple,cher,straw],[bana,pine,toma,cher],[...HANDS4,toma],[straw,pine,kung(bana),dung]]}];
-/* 노래. name은 임시, air는 tunes.js의 가락.
-   parts 노래의 부분들을 차례로. form은 그 부분이 쓰는 도막(STEPS의 sec 가운데 몇째)의 차례이고 도막 하나가 네 마디다. 노래의 길이는 여기서 정해진다. 마지막 도막은 덩으로 끝나는 3으로
-   music(없으면 가락으로 논다) 반주 파일: {src, at 파일의 첫 소리에서 첫 노래 마디까지의 초, bpm 앱의 박으로 센 빠르기(한 박에 음악 두 박이 들어가는 140이면 70), key 으뜸음이 도(C)에서 몇 반음 위인가} */
-export const TRACKS=[{name:'아장아장',air:1,parts:[{form:[0,1,2,3]}]},{name:'통통통',air:2,parts:[{form:[1,2,0,3]}]},{name:'덩실덩실',air:3,parts:[{form:[2,0,1,3]}]}];
+ {name:'도',add:['p1','p2'],free:true,sec:[[pear,apple,pear,pear],[pear,apple,pearB,apple],[apple,appleR,apple,appleL],[appleR,appleL,pearB,appleB],end]},
+ {name:'개',add:['p3'],sec:[[apple,cher,apple,pear],[appleR,appleL,cher,cher],[cher,apple,cher,cher],[cher,appleB,cher,cher],end]},
+ {name:'걸',add:['p4','p5'],sec:[[apple,apple,straw,apple],[appleR,appleL,straw,cher],[bana,bana,cher,appleB],[bana,straw,bana,bana],end]},
+ {name:'윷',add:['p6','p7'],sec:[[apple,pear,toma,apple],[appleR,appleL,toma,cher],[pine,pine,cher,appleB],[pine,toma,cher,pine],end]},
+ {name:'모',add:[],bpm:75,sec:[[apple,pear,straw,apple],[appleR,appleL,toma,cher],[bana,pine,cher,appleB],[pine,toma,bana,pine],end]}];
+/* 노래. air는 반주 파일이 없을 때의 가락(tunes.js).
+   parts 노래의 부분들을 차례로. form은 그 부분이 쓰는 도막(STEPS의 sec 가운데 몇째, 4는 끝)의 차례. 노래의 길이는 여기서 정해진다. 두 곡 모두 네 마디마다 부분이 바뀐다:
+   꼬마 호랑이는 뒤의 여덟 마디가 후렴, 눈산은 앞 네 마디가 잔잔하고 다섯째 마디부터 북이 들어왔다가 아홉째에서 한 번 가라앉고 끝에서 가장 크다.
+   music 반주 파일: {src, at 파일의 첫 소리에서 첫 노래 마디까지의 초, bpm 앱의 박으로 센 빠르기(한 박에 음악 두 박이 들어가는 140이면 70)}. 두 곡은 첫 소리가 바로 마디의 첫 박이다 */
+export const TRACKS=[
+ {name:'출동! 꼬마 호랑이',air:1,music:{src:'tiger-go.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[1]},{form:[2]},{form:[3,4]}]},
+ {name:'눈산 대모험',air:3,music:{src:'snow-adventure.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[2]},{form:[1]},{form:[3,4]}]}];
 /* 노래 하나의 한 단계: 칠 마디와, 부분마다 [첫 마디, 끝 다음 마디] */
 export const playOf=(t,p)=>{const bars=[],parts=t.parts.map(({form})=>{const a=bars.length;for(const j of form)bars.push(...p.sec[j]);return[a,bars.length]});return{...t,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars,parts}};
-/* n1-1(첫 노래의 도) ~ n3-5(셋째 노래의 모) */
-export const PLAYS=Object.fromEntries(TRACKS.flatMap((t,n)=>STEPS.map((p,i)=>[`n${n+1}-${i+1}`,{song:n,step:i,...playOf(t,p)}])));
+/* g1-1(첫 노래의 도) ~ g2-5(둘째 노래의 모) */
+export const PLAYS=Object.fromEntries(TRACKS.flatMap((t,n)=>STEPS.map((p,i)=>[`g${n+1}-${i+1}`,{song:n,step:i,...playOf(t,p)}])));
 /* 도는 처음부터, 개 걸 윷은 상자로, 모는 어느 노래든 윷을 끝내면 */
-export const stepOpen=(i,{box,pass})=>i<4?!!STEPS[i].free||STEPS[i].add.every(p=>box[p]):TRACKS.some((_,n)=>pass[`n${n+1}-4`]);
+export const stepOpen=(i,{box,pass})=>i<4?!!STEPS[i].free||STEPS[i].add.every(p=>box[p]):TRACKS.some((_,n)=>pass[`g${n+1}-4`]);
 export const opened=(id,P)=>!PLAYS[id]||stepOpen(PLAYS[id].step,P);
 /* 두 마디를 치면 다음으로 가는 비율, 못 넘겨도 다음으로 가는 묶음 수. 별 둘도 같은 비율 */
 export const HALF=.5,TRIES=2,half=g=>g.hit>=g.tot*HALF,

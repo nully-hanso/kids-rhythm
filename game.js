@@ -61,10 +61,10 @@ async function start(id,force){
  if(mode!=='home'||!opened(id,P))return;mode='busy';
  if(!await snd.unlock()){mode='home';return}
  if(WAY.includes(id))last=id;again=false;
- /* 반주 파일은 풀어 둔 다음 시작한다. 4초 안에 안 되면 앞의 가락으로 논다 */
- const mu=PLAYS[id]?.music,ready=mu&&await snd.load(mu.src);if(mode!=='busy')return;
+ /* 반주 파일을 기다리지 않는다. 노래의 머리(말, 숫자)가 지나는 동안 풀리면 틀고, 아니면 이 판은 앱의 가락으로 논다(tick) */
+ if(PLAYS[id]?.music)snd.load(PLAYS[id].music.src);
  if(lastEnd&&P.log.length){P.log.at(-1).retry=+(snd.now()-lastEnd).toFixed(1);lastEnd=null}
- rhythm(id)?beginRhythm(id):SONGS[id]||PLAYS[id]?beginSong(id,ready&&mu):beginStage(id,force)}
+ rhythm(id)?beginRhythm(id):SONGS[id]||PLAYS[id]?beginSong(id):beginStage(id,force)}
 function beginStage(id,force){
  const st=stage(id),f=P.fails[id]||0,ease=f>=2,o=st.mix&&P.pass[id]&&!force?orders(st.pat):[],x={ease,pat:o.length?o[Math.floor(Math.random()*o.length)]:st.pat,loud:ease&&st.voice,id,t1:snd.now()};
  const tut=!P.seen[id]&&!P.pass[id]&&force!=='prac',prac=st.prac>0&&(tut||!P.pass[id])||force==='prac';
@@ -160,13 +160,13 @@ function note(o){const r=run.rec;P.log.push({at:new Date().toISOString().slice(0
 
 /* ── 보상 연주 ── */
 function evalSong(b){const g=run.g,ns=mine(b);if(!ns.length)return;const t=closeBar(b.tally,ns,b.i);count(g,ns,t);g.run.add(t);g.pass=g.run.pass}
-function beginSong(id,music){const X=SONGS[id]||PLAYS[id],head=[...X.bars?tip('dung',{role:'song'}):[],{role:'song',intro:true,say:X.bars?'이제 노래야!':'노래야! 내가 치면 따라 쳐 봐.'},{role:'song',intro:true,lead:true},{role:'song',intro:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>=X.bars.length*.75}))];let prev;
+function beginSong(id){const X=SONGS[id]||PLAYS[id],head=[...X.bars?tip('dung',{role:'song'}):[],{role:'song',intro:true,say:X.bars?'이제 노래야!':'노래야! 내가 치면 따라 쳐 봐.'},{role:'song',intro:true,lead:true},{role:'song',intro:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>=X.bars.length*.75}))];let prev;
  X.sec?.forEach((s,n)=>{for(let i=0;i<4;i++){const sp={role:'song',peak:n>X.sec.indexOf('jam')};
    if(s==='jam')q.push(i%2?{...sp,pat:prev[(i>>1)%prev.length],jam:'me'}:{...sp,pat:prev[(i>>1)%prev.length],jam:'app',auto:[true,true]});
    else q.push({...sp,pat:s[i%s.length]})}if(s!=='jam')prev=[...new Set(s)]});
  if(!X.bars)q.push({role:'song',out:0},{role:'song',out:1,pat:[[0],[0]],auto:[true,true],hide:true});
  const mo=stepOpen(4,P);
- newRun({kind:'song',bpm:X.bpm||C.BPM,x:{id,len:q.length,m0:head.length,...X.air&&{air:X.air},...music&&{music,air:1}},end:()=>{snd.fade();const g=run.g,star=award(id,X.air?{...g,pass:played(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star,mo:!mo&&stepOpen(4,P)&&id.slice(0,3)+5};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
+ newRun({kind:'song',bpm:X.bpm||C.BPM,x:{id,len:q.length,m0:head.length,...X.air&&{air:X.air},mu:X.music},end:()=>{snd.fade();const g=run.g,star=award(id,X.air?{...g,pass:played(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star,mo:!mo&&stepOpen(4,P)&&id.slice(0,3)+5};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
 
 /* ── 소리 예약: 박 하나 ── */
 /* 느린 마디 둘이 반주와 가락의 한 마디다 */
@@ -182,7 +182,7 @@ const alone=b=>['count','lead','tell'].includes(b?.role)||!!b?.intro;
 const phase=i=>{let j=i;while(j>=0&&!alone(run.bars[j]))j--;return i-j-1};
 const LOUD={game:1,prac:1,song:1,ens:1,listen:.7};
 /* 반 박 하나. 박 소리와 따로 예약한다: 기호에서 기다릴 때 반 박 뒤의 음이 먼저 울리지 않게 */
-function tune(n){if(run.music)return;const r=run,i=Math.floor(n/8),h=n%8,b=r.bars[i],x=r.t0+n/2*r.spb;if(!b||b.fin||b.out===1&&b.role==='song'||b.role==='ens'&&!b.win)return;if(b.slow&&h%2)return;const g=LOUD[b.role]??.45,only=alone(b),w=b.slow?2:1,[p,q]=only?[0,h/2/w]:inTune(i,h/2),k=q*2;
+function tune(n){const r=run,i=Math.floor(n/8),h=n%8,b=r.bars[i];if(r.music||r.mu&&b?.intro)return;const x=r.t0+n/2*r.spb;if(!b||b.fin||b.out===1&&b.role==='song'||b.role==='ens'&&!b.win)return;if(b.slow&&h%2)return;const g=LOUD[b.role]??.45,only=alone(b),w=b.slow?2:1,[p,q]=only?[0,h/2/w]:inTune(i,h/2),k=q*2;
  if(k%4===0)snd.bass(x,bassOf(r.air,p),k?g*.55:g);
  const m=only?null:noteOn(r.air,p,k);if(m!=null)snd.pluck(x+(k%2?(offOf(b)-.5)*w*r.spb:0),m,k?g*.8:g)}
 /* 숫자를 세는 마디인가 */
@@ -193,7 +193,7 @@ function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.c
  if(B.role==='count')return off?0:snd.count(x,last);
  if(B.role==='song'){
   if(B.out===1){if(b)return;snd.drum(0,x);snd.drum(1,x);snd.INST[1](x);snd.bass(x,48)}
-  if(B.lead&&!off)snd.count(x,last);
+  if(B.lead&&!off)snd.count(x,last);else if(B.intro&&run.mu)snd.tick(x,!b); /* 노래가 나오기 전의 마디에도 박은 이어진다 */
   if(B.out==null)layers(i,b,Math.max(levelOf(run.chain),B.peak?2:0),.6);else if(B.out===0)layers(i,b,3,.8)}
  else if(B.role==='ens'){if(B.fin&&b)return;if(B.fin){snd.drum(0,x);snd.drum(1,x);snd.INST.forEach((f,k)=>{f(x);vis.push([k,x])});snd.pluck(x,72)}else{snd.tick(x,!b,.7);layers(i,b,B.inst)}}
  else{if(!off)snd.tick(x,!b,run.early>=4?1.7:1);if(['prac','game','bye'].includes(B.role))layers(i,b,levelOf(run.chain),.55)}
@@ -203,12 +203,12 @@ function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.c
 /* 반주 파일: 첫 노래 마디(m0)의 첫 박에 파일의 at이 오게 튼다. 이어 할 때는 그 마디의 자리부터. 어긋나면 snd.music이 스스로 다시 맞춘다 */
 const rateOf=r=>r.bpm/r.music.bpm;
 function follow(r){const p=r.resume??0,rate=rateOf(r);snd.music(r.music.src,r.t0+p*barLen(),r.music.at+(p-r.m0)*barLen()*rate,rate)}
-/* 맞힌 음을 반주의 조에 맞춘다. 빠르게 틀면 음도 그만큼 높아진다 */
-const shift=r=>r.music?(r.music.key||0)+12*Math.log2(rateOf(r)):0;
 /* ── 매 순간 ── */
 function tick(t){
  snd.track();if(paused)return;const r=run;if(!r)return;
  if(r.halt){$('say').classList.toggle('wait',t-r.halt.t>5);return}
+ /* 노래의 첫 박을 아직 예약하지 않았을 때 풀려 있으면 튼다. 노래 가운데서 끼어들지는 않는다 */
+ if(r.mu&&!r.music&&r.beat<=r.m0*4&&snd.ready(r.mu.src))r.music=r.mu;
  if(r.music)follow(r);
  /* 새 기호: 음이 치는 선에 오면 칠 때까지 노래가 거기서 기다린다 */
  const wait=r.notes.find(n=>n.b.role==='sign'&&!n.st&&childs(n)&&n.bar>=(r.resume??0)&&t-r.t0>=n.s);r.hold=!!wait;if(wait)r.t0=t-wait.s;
@@ -248,7 +248,8 @@ function tap(k,t){
  /* 거의 맞은 것은 조용한 북뿐. 혼내는 소리는 없다 */
  if(!ok)return snd.drum(k,null,.35);
  /* 맞으면 빠르든 늦든 시원하게: 북, 가락의 그때 음. 호랑이는 치는 것과 상관없이 정박에 친다. 딱이면 종을 덤으로 */
- snd.drum(k);const m=noteAt(r.air,...inTune(n.bar,n.beat))+shift(r);snd.shine(m);if(!n.feel)snd.bell(m)}
+ snd.drum(k);if(r.music)return; /* 노래에는 가락이 있다. 북만 울린다 */
+ const m=noteAt(r.air,...inTune(n.bar,n.beat));snd.shine(m);if(!n.feel)snd.bell(m)}
 /* 말풍선을 눌러 넘긴다 */
 function talkOn(t){const h=run?.halt;if(!h||paused||t-h.t<.4)return;say('');go(h.q(),t)}
 
@@ -338,7 +339,7 @@ const fullOf=id=>rhythm(id).steps.at(-1),picOf=id=>pat(fullOf(id),soundOf(fullOf
 /* 고른 구슬만 바꾼다. 다시 그리면 미는 것이 끊긴다 */
 function mark(id){sel=id;for(const b of $('map').querySelectorAll('.bead')){const on=b.dataset.id===id;b.classList.toggle('now',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
  show('prac',tab==='more'&&Object.keys(P.seen).length>0&&!SONGS[id]);
- const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=!open?lockOf(Y):Y?Y.name+' 시작':'시작';if(need)$('go').insertAdjacentHTML?.('afterbegin',picOf(need));$('go').disabled=!open}
+ const Y=PLAYS[id],open=opened(id,P),need=!open&&needOf(Y);$('go').textContent=!open?lockOf(Y):Y?Y.name+' 시작':'시작';if(need)$('go').insertAdjacentHTML?.('afterbegin',picOf(need));$('go').disabled=!open;$('go').classList.toggle('long',!!Y&&open)}
 $('tabs').onclick=e=>{const t=e.target.dataset?.tab;if(!t||mode!=='home')return;setTab(t);again=false;sel=pick();paintMap()};
 $('map').onclick=e=>{const id=e.target.dataset?.id;if(id)$('map').scrollTo({left:wayX[WAY.indexOf(id)]-innerWidth/2,behavior:calm?'auto':'smooth'})};
 $('map').onpointerdown=()=>{glide=null};
@@ -420,7 +421,9 @@ const step=t=>{if(cal)calTick(t);tick(t);render(t)};
 
 /* 자체 검사용: 시계를 손으로 돌린다 (?test). 허브의 tt.js처럼 이 컴퓨터에서만 */
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('test'))window.game={snd,step,tick,tap,pause,resume,start,goHome,enter,get P(){return P},set P(v){P=v},fresh,get run(){return run},get mode(){return mode},get sel(){return sel},set sel(v){sel=v},setTab,get L(){return L},btns,childs,view,place};
-if(snd.test.t==null)for(const f of[...snd.DRUMS,...TRACKS.flatMap(x=>x.music?.src||[])])snd.ahead(f);
+if(snd.test.t==null)for(const f of snd.DRUMS)snd.ahead(f);
 await view.loadTiger();$('wait').remove();enter('home');
+/* 노래 파일(2MB)은 첫 화면이 뜬 다음에 받는다 */
+if(snd.test.t==null)for(const x of TRACKS)if(x.music)snd.ahead(x.music.src);
 setInterval(()=>{if(snd.test.t==null&&mode!=='load'){const t=snd.now();if(cal)calTick(t);tick(t)}},25);
 const loop=()=>{if(snd.test.t==null)step(snd.now());requestAnimationFrame(loop)};loop();

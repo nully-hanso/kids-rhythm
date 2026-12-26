@@ -22,7 +22,9 @@ clock+=.1;outLat=.03;S.track();assert.equal(S.dev.lat,.03);outLat=.08;S.track();
 const c=ctx[0];c.t=c.currentTime;frozen=true;for(let i=0;i<30;i++){clock+=.05;S.track()}assert(!S.running()&&stops===1&&c.state==='closed','멈춘 시계');S.silence();frozen=false;assert(await S.unlock()&&ctx.length===2);log.length=0;S.drum(0);assert(log.includes('소리'));for(let i=0;i<60;i++){clock+=.05;S.track()}assert(S.running()&&stops===1,'잘 가는 시계는 그대로');
 /* 반주 파일: 앱의 때에 맞춰 한 번만 튼다. 지연이 바뀌거나 멈춘 뒤에는 그 자리부터 다시 */
 {const st=[];AC.prototype.decodeAudioData=async()=>({duration:60,sampleRate:1000,getChannelData:()=>Float32Array.from({length:99},(_,i)=>i<50?0:.5)});AC.prototype.createBufferSource=()=>Object.assign({playbackRate:{value:1},connect:x=>x,start:(t,pos)=>st.push({t,pos}),stop:t=>st.at(-1).end=t});
- globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>new ArrayBuffer(1)});assert.equal(await S.load('none.mp3'),false);assert.equal(await S.load('a.mp3'),true);S.setCalib(.1);
+ globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>new ArrayBuffer(1)});assert.equal(await S.load('none.mp3'),false);assert(!S.ready('none.mp3')&&!S.ready('a.mp3'));assert.equal(await S.load('a.mp3'),true);assert(S.ready('a.mp3'));
+ {const d=AC.prototype.decodeAudioData;AC.prototype.decodeAudioData=async()=>{throw Error('못 풂')};assert.equal(await S.load('bad.mp3'),false);assert(!S.ready('bad.mp3'));AC.prototype.decodeAudioData=d}
+S.setCalib(.1);
  /* 고른 장구 소리: 두 파일을 풀어 두고, 치면 처음부터 바로 난다. 파일의 소리는 0.004초 안에 가장 커진다 */
  for(const f of S.DRUMS)assert(await S.load(f));for(const k of[0,1]){const c=ctx.at(-1).currentTime;S.drum(k);assert(st.length===1&&st[0].t===c&&!st[0].pos,'장구 '+JSON.stringify(st));st.length=0;
   const b=fs.readFileSync(new URL(S.DRUMS[k],import.meta.url)),i=b.indexOf('data')+8,v=Array.from({length:4410},(_,j)=>Math.abs(b.readInt16LE(i+j*2)));assert(v.indexOf(Math.max(...v))<.004*44100,S.DRUMS[k]+' 앞의 빈 소리')}

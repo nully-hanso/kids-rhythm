@@ -53,12 +53,14 @@ const bufs={},raw={};
 export const ahead=src=>raw[src]??=fetch(new URL(src,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>{delete raw[src];return null});
 /* mp3를 풀면 앞에 붙는 빈 소리의 길이가 브라우저마다 다르다. 첫 소리가 나는 때를 재어 거기서부터 센다 */
 const head=b=>{const d=b.getChannelData(0),i=d.findIndex(v=>Math.abs(v)>.01);return Math.max(0,i)/b.sampleRate};
-/* 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 다음에 다시 해 본다 */
-export const load=src=>test.t!=null?Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([ahead(src).then(b=>ac.decodeAudioData(b.slice(0))).then(b=>!!(bufs[src]=Object.assign(b,{head:head(b)}))),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
+/* 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 늦게라도 풀리면 다음부터 쓴다 */
+export const load=src=>test.t!=null?test.wait?new Promise(()=>{}):Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([ahead(src).then(b=>ac.decodeAudioData(b.slice(0))).then(b=>!!(bufs[src]=Object.assign(b,{head:head(b)}))),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
+/* 지금 바로 틀 수 있나. test.wait는 검사에서 아직 안 풀린 파일 */
+export const ready=src=>test.t!=null?!test.wait:!!bufs[src];
 let track0=null;
 const drop=(f=.02)=>{const p=track0;track0=null;if(!p?.n||!ac)return;const t=ac.currentTime;p.g.gain.cancelScheduledValues?.(t);p.g.gain.setTargetAtTime?.(0,t,f/3);try{p.n.stop(t+f*2)}catch{}};
-/* 때 x에 파일의(첫 소리에서부터) from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다 */
-export function music(src,x,from,rate=1,g=.8){
+/* 때 x에 파일의(첫 소리에서부터) from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다. g는 북이 먼저 들리게 정한 노래의 크기(치는 순간 북이 노래보다 8데시벨쯤 크다) */
+export function music(src,x,from,rate=1,g=.6){
  if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate]])}return}
  const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;from+=b.head;
  const zero=x-off-dev.lat-from/rate; /* 파일의 0초가 나오는 소리 장치의 때 */

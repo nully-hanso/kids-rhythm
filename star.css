@@ -32,4 +32,4 @@
 #say .pat{height:1.5em;margin-right:.5em;vertical-align:middle}#go .pat{height:1.3em;margin-right:.4em;vertical-align:middle;background:#fff;border-radius:.4em}
 #map .rh .pat{display:none}#map .rh.now .pat{display:block;left:50%;top:50%;width:calc(var(--dx)*1.25);transform:translate(-50%,-50%)}
 #map .rh.now::before{inset:auto;left:50%;top:50%;margin:calc(var(--b)*-.6) 0 0 calc(var(--dx)*-.725);width:calc(var(--dx)*1.45);height:calc(var(--b)*1.2);border-radius:99px;background:#fff;transform:none;transition:none}#map .rh.now{z-index:1}
-@media (max-width:599px){#go .pat{height:.75em}}
+@media (max-width:599px){#go .pat{height:.75em}.home #go.long{font-size:15px;padding:0 16px}}
