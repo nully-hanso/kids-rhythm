@@ -1,0 +1,38 @@
+/* 말칸의 단추가 북 자리에 덮이지 않는가, 말이 없으면 북이 눌리는가. 겹친 순서는 진짜 화면에서만 보여 크롬을 띄운다(내려받을 것 없음): node tap.test.mjs [크롬의 자리]
+   단추를 click()으로 부르지 않고 단추 가운데의 자리를 찾아 손가락으로 누른다. three.js를 받아야 해서 인터넷이 있어야 한다 */
+import assert from'node:assert/strict';import{spawn}from'node:child_process';import{createServer}from'node:http';import{readFile,mkdtemp,rm}from'node:fs/promises';import{tmpdir}from'node:os';
+const CHROME=process.argv[2]||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',TYPE={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'};
+const srv=createServer(async(q,r)=>{const p=new URL(q.url,'http://x').pathname;try{const b=await readFile(new URL('.'+(p==='/'?'/index.html':p),import.meta.url));r.writeHead(200,{'content-type':TYPE[p==='/'?'html':p.split('.').pop()]||'application/octet-stream'});r.end(b)}catch{r.writeHead(404);r.end()}});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+/* 화면마다 크롬을 따로 띄운다. 한 창의 뒤에 있는 탭은 멈춰 있다 */
+const kids=[],dirs=[];
+async function screen(name,width,height){
+ const dir=await mkdtemp(tmpdir()+'/tap-');dirs.push(dir);const ch=spawn(CHROME,['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required','--mute-audio','about:blank'],{stdio:['ignore','ignore','pipe']});kids.push(ch);
+ const base=await new Promise((r,j)=>{let s='';ch.on('error',j);ch.stderr.on('data',d=>{const m=(s+=d).match(/ws:\/\/([^/]+)/);if(m)r('http://'+m[1])});setTimeout(()=>j(Error('크롬이 안 뜸 '+s)),20000).unref()});
+ const t=await(await fetch(base+'/json/new?about:blank',{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl),wait={};let n=0;await new Promise(r=>ws.onopen=r);ws.onmessage=e=>{const m=JSON.parse(e.data);wait[m.id]?.(m)};
+ const send=(method,params={})=>new Promise(r=>{wait[++n]=r;ws.send(JSON.stringify({id:n,method,params}))}),js=async x=>{const{result:r}=await send('Runtime.evaluate',{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(name+' '+r.exceptionDetails.exception?.description);return r.result.value};
+ const touch=async([x,y])=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})};
+ await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true});await send('Page.navigate',{url:`http://localhost:${srv.address().port}/?test`});
+ await js(`for(let i=0;i<300&&globalThis.game?.mode!=='home';i++)await new Promise(r=>setTimeout(r,100));if(game.mode!=='home')throw Error('첫 화면이 안 뜸');const T=game.snd.test;T.t=1000;
+  /* 자리만 보므로 3D는 그리지 않는다. 소프트웨어로 그리면 몇 분이 걸린다 */
+  for(const k of['drawElements','drawArrays'])WebGL2RenderingContext.prototype[k]=()=>{};
+  /* 시계를 손으로 돌린다 */
+  window.go=f=>{for(let i=0;i<30*90;i++){T.t+=1/30;game.step(T.t);if(f())return;const k=game.run?.talk;if(k&&T.t-k.t>.5)game.tap(1,T.t)/* 기다리는 것이 아닌 말은 넘긴다 */}throw Error('기다리던 것이 안 옴')};
+  /* 단추 가운데의 자리와, 그 자리를 누르면 받는 것이 그 단추인가 */
+  window.at=q=>{const e=document.querySelector(q);for(const a of[...e.getAnimations(),...document.getElementById('say').getAnimations()])a.effect.getTiming().iterations===Infinity?a.cancel():a.finish();const b=e.getBoundingClientRect(),p=[b.x+b.width/2,b.y+b.height/2],h=document.elementFromPoint(...p);return{p,ok:h?.closest('button')===e,hit:h?.id||h?.tagName}};
+  await game.start('n1-1')`);
+ const press=async(q,what)=>{await js('game.snd.test.t+=.6;game.step(game.snd.test.t)');const a=await js(`return at('${q}')`);assert(a.ok,`${name} ${what}: 단추 자리를 ${a.hit}가 받음`);await touch(a.p)};
+ /* 말이 없을 때 화면의 어디를 눌러도 그쪽 북. 앞의 단추가 있던 자리도 */
+ const drums=async more=>{const bad=await js(`const W=innerWidth,H=innerHeight,o=[];for(const[x,y]of[...[.1,.25,.4,.6,.75,.9].flatMap(a=>[.35,.5,.65,.8,.95].map(b=>[W*a,H*b])),...${JSON.stringify(more)}]){const id=document.elementFromPoint(x,y)?.id;const k=x<W/2?0:1;if(game.btns[k]!=null&&id!=='b'+k)o.push([Math.round(x),Math.round(y),document.elementFromPoint(x,y)?.outerHTML.slice(0,60)])}return o`);assert(!bad.length,name+' 북 자리를 다른 것이 받음 '+JSON.stringify(bad))};
+ const play=`go(()=>game.run.cur?.role==='prac'&&!game.run.talk&&!game.btns.includes(0))`;
+ await js('go(()=>game.run.talk)');await press('#next.go','시작');assert(await js('return!game.run.talk'),name+' 시작이 안 눌림');
+ await js('go(()=>game.run.talk)');const n1=await js(`return at('#next').p`);await press('#next','▶');assert(await js('return!game.run.talk'),name+' ▶가 안 눌림');
+ await js('go(()=>game.run.talk)');await press('#next','▶');await js(play);await drums([n1]);
+ /* 북을 손가락으로: 덕을 배우는 연습이라 오른쪽 */
+ const drum=await js(`game.snd.test.log.length=0;return[innerWidth*.8,innerHeight*.8]`);await touch(drum);assert(await js(`return game.snd.test.log.some(x=>['덕','나무'].includes(x[0]))`),name+' 북이 안 눌림');
+ await js('go(()=>game.run.halt)');const two=[(await js(`return at('[data-c=more]').p`)),(await js(`return at('[data-c=next]').p`))];await press('[data-c=more]','더 치기');assert(await js('return!game.run.halt&&game.run.step===0'),name+' 더 치기가 안 눌림');
+ await js(play);await drums(two);
+ await js('go(()=>game.run.halt)');await press('[data-c=next]','다음');assert(await js('return!game.run.halt&&game.run.step===1'),name+' 다음이 안 눌림');
+ await js(`go(()=>game.mode==='result')`);await press('#next','끝의 ▶');await js(`go(()=>!document.getElementById('main').hidden)`);assert((await js(`return[at('#go').ok,at('#prac').ok]`)).every(Boolean),name+' 끝의 두 단추');
+ ws.close();console.log('단추와 북의 자리 통과',name)}
+let bad=0;setTimeout(()=>{kids.forEach(c=>c.kill());console.error('90초가 넘음');process.exit(1)},90000).unref();try{for(const r of await Promise.allSettled([['폰 세로',375,812],['폰 가로',812,375],['iPad 가로',1180,820],['iPad 세로',820,1180]].map(a=>screen(...a))))if(r.status==='rejected'){bad=1;console.error(r.reason.message)}}finally{kids.forEach(c=>c.kill());srv.close();srv.closeAllConnections();await new Promise(r=>setTimeout(r,300));for(const d of dirs)await rm(d,{recursive:true,force:true,maxRetries:5})}
+process.exit(bad);

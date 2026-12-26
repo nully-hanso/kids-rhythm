@@ -50,7 +50,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #b0{left:0}#b1{right:0}.tap.off{visibility:hidden;pointer-events:none}.tap:focus-visible{outline:4px solid #13284c;outline-offset:-8px}
 /* 숫자와 말. 놀이 중에는 악보 한가운데(layout.js의 talk) */
 #num{position:fixed;left:0;right:0;transform:translateY(-50%);text-align:center;font-weight:900;line-height:1;pointer-events:none;color:#fff;-webkit-text-stroke:.16em #13284c;paint-order:stroke fill}
-#say{position:fixed;left:50%;z-index:1;transform:translate(-50%,-100%);transform-origin:50% 100%;background:#fff;border-radius:30px;padding:16px 24px;font-weight:700;line-height:1.25;white-space:nowrap;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.6,1),opacity .15s}
+#say{position:fixed;left:50%;z-index:2;transform:translate(-50%,-100%);transform-origin:50% 100%;background:#fff;border-radius:30px;padding:16px 24px;font-weight:700;line-height:1.25;white-space:nowrap;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.6,1),opacity .15s}
 #say::after{content:"";position:absolute;left:50%;top:calc(100% - 2px);margin-left:-13px;border:13px solid transparent;border-top:17px solid #fff;border-bottom:0}
 #say.slim{box-sizing:border-box;width:max-content;transform:translate(-50%,-50%);padding:.4em .8em;border-radius:1em;box-shadow:0 0 0 3px #13284c;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center}
 #say.slim::after{display:none}
@@ -66,7 +66,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #say.ask{gap:5%;padding:0 5%}#say.ask button{pointer-events:auto;flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;min-height:0;height:min(92px,62%);padding:0 .3em;border-radius:99px;font-size:min(1em,30px);font-weight:800;white-space:nowrap;box-shadow:inset 0 0 0 3px #13284c}#say.ask [data-c=next]{background:#2f5fc4;color:#fff;box-shadow:0 4px 0 #1f438f}#say.ask svg{flex:none;width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #say.top #next{--n:52px;right:-30px;bottom:-26px}
 @media (max-height:480px){#say.top #next{right:-40px}}
-#say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+#say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}#say.no button{pointer-events:none} /* 안 보이는 단추가 북을 가로막지 않게 */
 @keyframes grow{50%{transform:scale(1.12)}}@keyframes grow1{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.bead::before{transition:none}#say{transition:opacity .2s}#next{animation:none}}
 #over{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#cfdfece8}
