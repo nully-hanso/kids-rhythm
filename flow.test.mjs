@@ -133,6 +133,11 @@ for(const role of['lead','listen','count','prac']){let st=0;const a=await play('
 const G1=Object.fromEntries(ALL.filter(x=>x[0]<'3').map(x=>[x,true]));G1.song1=G1.song2=true;
 /* 막힘: 한 번은 도움말, 두 번째는 자동 다시, 세 번째는 한 손만, 여섯 번째는 쉬운 계단. 그 계단을 하고 나면 다시 원래 계단 */
 {const a=await play('3-4',n=>n.k?.22:0,{p:{pass:{...G1,'3-1':true,'3-2':true,'3-3':true}}});ok(a.mode==='home'&&G.sel==='3-2'&&a.bars.filter(x=>x==='prac').length===12&&a.says.includes('내가 다시 해 볼게.')&&a.says.includes('오른손만 해 보자.')&&a.says.includes('이것부터 다시 해 볼까?'),'막힘 '+J([a.says,a.bars.length,G.sel]));const P=G.P,b=await play('3-2',()=>0,{p:P});G.goHome();ok(b.pass&&G.sel==='3-4','되돌아옴 '+G.sel)}
+/* 막혀서 끝나도 별 하나, 통과는 아니다. 처음 받는 별만 첫 화면에서 켜진다. 이미 셋이면 그대로 셋. 그만하기에는 별이 없다 */
+{const go=star=>play('3-4',n=>n.k?.22:0,{p:{star}}),lit=()=>els.map.innerHTML.match(/lit1" data-id="([^"]*)"/)?.[1];
+ let a=await go({});ok(a.mode==='home'&&a.star===1&&!a.pass&&lit()==='3-4'&&G.sel==='3-2','막혀도 별 하나 '+J([a.mode,a.star,a.pass,lit(),G.sel]));G.goHome();ok(!lit(),'한 번만 켜짐');
+ a=await go({'3-4':3});ok(a.mode==='home'&&a.star===3&&!a.pass&&!lit(),'셋은 그대로 '+J([a.star,a.pass,lit()]));
+ let k=0;a=await play('3-4',()=>null,{max:60,each:(t,G)=>{if(!k&&G.run?.cur?.role==='prac'){k=1;G.pause();G.goHome()}}});ok(k&&a.star===undefined&&!lit(),'그만하기 '+a.star)}
 /* 한 손 연습을 해내면 두 손으로, 다시 해내면 게임으로 */
 {let n3=0;const a=await play('3-4',n=>{if(n.b.role!=='prac')return 0;const p=G.run.p;if(p?.bad<3)return n.k?null:0;n3++;return 0});ok(n3&&a.res?.all&&a.says.includes('오른손만 해 보자.')&&a.says.includes('이제 두 손!'),'한 손만 '+J(a.says))}
 /* 도움말 */

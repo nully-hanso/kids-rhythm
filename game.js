@@ -108,8 +108,8 @@ function evalSet(b){
  /* 세 번째: 더 많이 놓친 손 하나만 */
  if(p.bad===3&&p.two&&handOf()===TWO){p.split=ONLY[p.miss[0]>=p.miss[1]?0:1];p.fresh=true}
  run.q=setQ('rest',hint(all,ts.reduce((a,t)=>a+t.rest[0]+t.rest[1],0)))}
-/* 여섯 묶음을 해도 안 되면 잘되는 계단으로 */
-function giveBreak(){const id=run.st.id,b=run.st.back;P.fails[id]=Math.max(3,P.fails[id]||0);save();note({id,prac:true});goHome();sel=b||id;if(!b)P.fails[id]=1;paintMap()}
+/* 여섯 묶음을 해도 안 되면 잘되는 계단으로. 끝까지 애썼으니 별 하나. 처음 받는 별이면 첫 화면에서 켜진다 */
+function giveBreak(){const id=run.st.id,b=run.st.back,first=!P.star[id];award(id,{pass:false});P.fails[id]=Math.max(3,P.fails[id]||0);save();note({id,prac:true});goHome();sel=b||id;if(!b)P.fails[id]=1;paintMap(first&&id)}
 
 /* ── 게임 ── */
 const count=(g,ns,t)=>{for(const n of ns){g.tot++;if(n.st==='hit')g.hit++;if(n.st!=='miss')g.d.push(n.d)}g.over+=t.extra[0]+t.extra[1]+t.rest[0]+t.rest[1]};
@@ -272,19 +272,23 @@ function paint(b){if(mode!=='play')return;const r=run,h=r?.halt;
  if(!h)say(b?.say||'')}
 /* 첫 화면의 눈길: 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */
 let wayX=[];
-function paintMap(){const e=$('map'),W=innerWidth,m=M,next=pick();let x=W/2;
+function paintMap(lit){const e=$('map'),W=innerWidth,m=M,next=pick();let x=W/2;
  for(const[k,v]of[['w',m.w],['b',m.b],['s',m.b*1.25]])e.style.setProperty('--'+k,v+'px');e.style.top=m.y-m.row/2+'px';e.style.height=m.row+'px';$('main').style.setProperty('--by',m.by+'px');
  const at=WAY.map((id,i)=>{if(i)x+=m.dx*(SONGS[WAY[i-1]]?1.5:1);return[x,m.row/2+Math.sin(i*1.05)*m.dy]}),end=x+W/2; /* 묶음 사이는 반만큼 더 띈다 */
  const path=at.map(([x,y],i)=>{if(!i)return`M${x} ${y}`;const[a,b]=at[i-1],c=(a+x)/2;return`C${c} ${b} ${c} ${y} ${x} ${y}`}).join('');wayX=at.map(p=>p[0]);
- e.innerHTML=`<div style="width:${end}px"><svg width="${end}" height="${m.row}" fill="none" stroke-linecap="round" aria-hidden="true"><path d="${path}" stroke="#7f9fc4" stroke-width="${m.b*.36}" transform="translate(0 2)"/><path d="${path}" stroke="#eef4fa" stroke-width="${m.b*.26}"/></svg>${WAY.map((id,i)=>bead(id,at[i],id===next)).join('')}</div>`;
- mark(sel);e.scrollLeft=wayX[WAY.indexOf(sel)]-W/2}
-function bead(id,[x,y],next){const s=stage(id),g=s?id[0]:id[4];
- return`<button class="bead ${s?usesHand(s,0)?usesHand(s,1)?'B':'L':'R':'song'}${P.pass[id]?' done':''}${next?' next':''}${P.star[id]?'':' zero'}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${GROUP[g]} ${s?id[2]:'연주'}, 별 ${COUNT[P.star[id]||0]}">${stars(P.star[id]||0)}</button>`}
+ e.innerHTML=`<div style="width:${end}px"><svg width="${end}" height="${m.row}" fill="none" stroke-linecap="round" aria-hidden="true"><path d="${path}" stroke="#7f9fc4" stroke-width="${m.b*.36}" transform="translate(0 2)"/><path d="${path}" stroke="#eef4fa" stroke-width="${m.b*.26}"/></svg>${WAY.map((id,i)=>bead(id,at[i],id===next,id===lit)).join('')}</div>`;
+ mark(sel);const to=id=>wayX[WAY.indexOf(id)]-W/2;e.scrollLeft=to(lit||sel);glide=null;
+ /* 별이 켜지는 것을 보여 준 뒤 고른 구슬로 미끄러진다. 그동안에도 고른 것은 sel이다 */
+ if(lit){const g=glide={x:to(sel)};setTimeout(()=>{if(glide===g)e.scrollTo({left:g.x,behavior:calm?'auto':'smooth'})},1500)}}
+let glide=null;
+function bead(id,[x,y],next,lit){const s=stage(id),g=s?id[0]:id[4];
+ return`<button class="bead ${s?usesHand(s,0)?usesHand(s,1)?'B':'L':'R':'song'}${P.pass[id]?' done':''}${next?' next':''}${P.star[id]?'':' zero'}${lit?' lit1':''}" data-id="${id}" style="left:${x}px;top:${y}px" aria-label="${GROUP[g]} ${s?id[2]:'연주'}, 별 ${COUNT[P.star[id]||0]}">${stars(P.star[id]||0)}</button>`}
 /* 고른 구슬만 바꾼다. 다시 그리면 미는 것이 끊긴다 */
 function mark(id){sel=id;for(const b of $('map').querySelectorAll('.bead')){const on=b.dataset.id===id;b.classList.toggle('now',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
  show('prac',Object.keys(P.seen).length>0&&!SONGS[id])}
 $('map').onclick=e=>{const id=e.target.dataset?.id;if(id)$('map').scrollTo({left:wayX[WAY.indexOf(id)]-innerWidth/2,behavior:calm?'auto':'smooth'})};
-$('map').onscroll=()=>{if(mode!=='home')return;const c=$('map').scrollLeft+innerWidth/2;let n=0;wayX.forEach((x,i)=>{if(Math.abs(x-c)<Math.abs(wayX[n]-c))n=i});if(WAY[n]!==sel)mark(WAY[n])};
+$('map').onpointerdown=()=>{glide=null};
+$('map').onscroll=()=>{if(mode!=='home')return;if(glide){if(Math.abs($('map').scrollLeft-glide.x)<2)glide=null;return}const c=$('map').scrollLeft+innerWidth/2;let n=0;wayX.forEach((x,i)=>{if(Math.abs(x-c)<Math.abs(wayX[n]-c))n=i});if(WAY[n]!==sel)mark(WAY[n])};
 $('go').onclick=()=>{if(mode==='home')start(sel);else if(mode==='result'&&snd.now()-resultAt>.4)goHome()};
 $('prac').onclick=()=>start(sel,'prac');
 /* 틈틈의 세계로 나가는 문. 옆에 허브가 정말 있을 때만 나가고(빈 주소에도 첫 화면을 주는 서버가 있어 종류까지 본다), 없으면 말만 한다 */
