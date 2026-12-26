@@ -110,10 +110,12 @@ G.P=Object.assign(fresh(),{box:{...BOX}});const songs={};for(const id of ALL.fil
 for(const[id,how,star]of[['n1-5',()=>null,1],['n2-5',n=>n.bar%3?0:null,2],['n3-5',()=>0,3]]){const a=await play(id,how);assert(G.P.star[id]===star&&a.mode==='result',id+' 별 '+G.P.star[id]);songs[PLAYS[id].name]=a.sec}
 assert(Object.values(songs).every(x=>x>45&&x<70));
 /* 반주 파일: 첫 노래 마디에 at이 오고, 빠르기를 맞추고, 멈춘 마디의 자리부터 다시 튼다. 앱의 가락과 악기는 빠지고 장구와 숫자는 그대로 */
-{const X=PLAYS['n1-5'],mu={src:'x.mp3',at:7,bpm:100,key:2};X.music=mu;let k=0,R,b0;const got=[],plays=()=>T.log.filter(x=>x[0]==='반주');
+{const X=PLAYS['n1-5'],was=X.music,mu={src:'x.mp3',at:7,bpm:100,key:2};X.music=mu;let k=0,R,b0;const got=[],plays=()=>T.log.filter(x=>x[0]==='반주');
  const a=await play('n1-5',()=>0,async(t,G)=>{R=G.run??R;const r=G.run;if(!k&&r&&(t-r.t0)/(4*r.spb)>=5.5){k=1;got.push(...plays().map(x=>[(x[1]-r.t0)/r.spb,...x[2]]));G.pause();T.t+=9;await G.resume();return true}});const p=plays();got.push([(p.at(-1)[1]-R.t0)/R.spb,...p.at(-1)[2]]);
  assert.equal(p.length,2);const rate=.75,bar=240/100; /* 파일의 한 마디 */
  for(const[beat,from,rt]of got){assert(near(rt,rate)&&Math.abs(from-(7+(beat/4-1)*bar))<1e-6,JSON.stringify(got))}assert(Math.abs(got[0][0])<1e-6&&Math.abs(got[1][0]-20)<1e-6,JSON.stringify(got));
- assert(a.log.hit===a.log.tot&&!T.log.some(x=>['가락','베이스','북','징','꽹과리'].includes(x[0]))&&T.log.some(x=>x[0]==='센다')&&T.log.some(x=>x[0]==='쿵'));delete X.music}
+ assert(a.log.hit===a.log.tot&&!T.log.some(x=>['가락','베이스','북','징','꽹과리'].includes(x[0]))&&T.log.some(x=>x[0]==='센다')&&T.log.some(x=>x[0]==='쿵'));X.music=was;
+ /* 지금 곡: 노래의 마지막 마디가 파일의 스무째 마디다 */
+ for(const x of Object.values(PLAYS)){const m=x.music;assert(near(m.at+16*240/m.bpm,20*240/70)&&readFileSync(new URL(m.src,import.meta.url)).length>1e5)}}
 {const T1={};for(const[k,o]of Object.entries(fit)){T1[k]={...o,박:[...o.박].sort().join(' ')};assert(o['가장 어긋남(초)']<1e-3,k+' 반주가 어긋남');if(k.endsWith('느리게'))assert.equal(T1[k].박,'0 2',k)}console.log('반주, 가락, 박 소리의 자리');console.table(T1);assert(fit['바나나 느리게']&&fit['딸기'])}
 console.log('길이(초)');console.table(len);console.log(songs);console.log('일곱 리듬 모두 통과');

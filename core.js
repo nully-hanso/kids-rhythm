@@ -107,9 +107,10 @@ export const STEPS=[
  {name:'걸',add:['p4','p5'],sec:[[straw,straw,apple,apple],[bana,bana,cher,apple],[...HANDS4,cher],[straw,bana,kung(straw),dung]]},
  {name:'윷',add:['p6','p7'],sec:[[pine,pine,apple,apple],[toma,toma,cher,cher],[...HANDS4,straw],[bana,toma,kung(pine),dung]]},
  {name:'모',add:[],bpm:75,sec:[[pear,apple,cher,straw],[bana,pine,toma,cher],[...HANDS4,toma],[straw,pine,kung(bana),dung]]}];
-/* 노래. name과 air(tunes.js의 가락)는 임시. 반주 파일이 오면 music을 넣는다: {src 파일, at 파일에서 첫 마디 첫 박의 초, bpm 파일의 빠르기, key 으뜸음이 도(C)에서 몇 반음 위인가}.
-   at은 브라우저가 푼 소리에서 잰다(mp3는 앞에 빈 소리가 조금 붙는다) */
-export const TRACKS=[{name:'아장아장',air:1},{name:'통통통',air:2},{name:'덩실덩실',air:3}];
+/* 노래. name은 임시, air(tunes.js의 가락)는 반주 파일을 못 받았을 때. music 반주: {src 파일, at 파일의 첫 소리에서 첫 노래 마디까지의 초, bpm 파일의 빠르기, key 으뜸음이 도(C)에서 몇 반음 위인가}.
+   song1: 스무 마디. 다섯째 마디부터 쓰면 화음 네 마디(C C Am Am)가 도막과 맞고 노래와 함께 끝난다. 넷째 마디에서 숫자를 센다. 나머지 두 곡이 나올 때까지 셋이 같이 쓴다 */
+const SONG1={src:'song1.mp3',at:16*60/70,bpm:70,key:0};
+export const TRACKS=[{name:'아장아장',air:1,music:SONG1},{name:'통통통',air:2,music:SONG1},{name:'덩실덩실',air:3,music:SONG1}];
 /* n1-1(첫 노래의 도) ~ n3-5(셋째 노래의 모) */
 export const PLAYS=Object.fromEntries(TRACKS.flatMap((t,n)=>STEPS.map((p,i)=>[`n${n+1}-${i+1}`,{...t,song:n,step:i,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars:[...[0,1,2].map(j=>p.sec[(j+n)%3]),p.sec[3]].flat()}])));
 /* 도는 처음부터, 개 걸 윷은 상자로, 모는 어느 노래든 윷을 끝내면 */

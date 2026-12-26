@@ -47,19 +47,23 @@ export const silence=()=>{letGo();drop();if(!ac)return;bus.disconnect();newBus()
 const at=x=>x==null?ac.currentTime:Math.max(ac.currentTime,x-off-dev.lat);
 const go=(name,x,f)=>{if(test.t!=null){test.log.push([name,x??test.t,f]);return}if(ac&&ac.state==='running'&&off!=null)f(at(x))};
 /* ── 반주 파일 ── 풀어 둔 소리를 앱의 박에 맞춰 튼다 */
-const bufs={};
+const bufs={},raw={};
+/* 미리 받아 둔다. 푸는 것은 소리가 열린 뒤 */
+export const ahead=src=>raw[src]??=fetch(new URL(src,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>{delete raw[src];return null});
+/* mp3를 풀면 앞에 붙는 빈 소리의 길이가 브라우저마다 다르다. 첫 소리가 나는 때를 재어 거기서부터 센다 */
+const head=b=>{const d=b.getChannelData(0),i=d.findIndex(v=>Math.abs(v)>.01);return Math.max(0,i)/b.sampleRate};
 /* 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 다음에 다시 해 본다 */
-export const load=src=>test.t!=null?Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([fetch(new URL(src,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>!!(bufs[src]=b)),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
+export const load=src=>test.t!=null?Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([ahead(src).then(b=>ac.decodeAudioData(b.slice(0))).then(b=>!!(bufs[src]=Object.assign(b,{head:head(b)}))),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
 let track0=null;
 const drop=(f=.02)=>{const p=track0;track0=null;if(!p?.n||!ac)return;const t=ac.currentTime;p.g.gain.cancelScheduledValues?.(t);p.g.gain.setTargetAtTime?.(0,t,f/3);try{p.n.stop(t+f*2)}catch{}};
-/* 때 x에 파일의 from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다 */
+/* 때 x에 파일의(첫 소리에서부터) from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다 */
 export function music(src,x,from,rate=1,g=.8){
  if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate]])}return}
- const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;
+ const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;from+=b.head;
  const zero=x-off-dev.lat-from/rate; /* 파일의 0초가 나오는 소리 장치의 때 */
  if(track0&&track0.src===src&&track0.rate===rate&&Math.abs(track0.zero-zero)<.03)return;
  drop();const n=ac.createBufferSource(),a=ac.createGain(),t=Math.max(ac.currentTime+.005,zero,zero+from/rate),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a};if(pos>=b.duration)return;
- n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);n.connect(a).connect(bus);n.start(t,pos)}
+ n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+RISE);n.connect(a).connect(bus);n.start(t,pos)}
 /* 노래가 끝나면 스르르 */
 export const fade=()=>drop(.8);
 /* 0에서 바로 튀지 않게 RISE 동안 올린다. 귀에는 늦지 않고 딱딱거림만 없어진다 */

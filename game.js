@@ -405,6 +405,7 @@ const step=t=>{if(cal)calTick(t);tick(t);render(t)};
 
 /* 자체 검사용: 시계를 손으로 돌린다 (?test). 허브의 tt.js처럼 이 컴퓨터에서만 */
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('test'))window.game={snd,step,tick,tap,pause,resume,start,goHome,enter,get P(){return P},set P(v){P=v},fresh,get run(){return run},get mode(){return mode},get sel(){return sel},set sel(v){sel=v},setTab,get L(){return L},btns,childs,view,place};
+if(snd.test.t==null)for(const x of Object.values(PLAYS))if(x.music)snd.ahead(x.music.src);
 await view.loadTiger();$('wait').remove();enter('home');
 setInterval(()=>{if(snd.test.t==null&&mode!=='load'){const t=snd.now();if(cal)calTick(t);tick(t)}},25);
 const loop=()=>{if(snd.test.t==null)step(snd.now());requestAnimationFrame(loop)};loop();

@@ -20,9 +20,9 @@ clock+=.1;outLat=.03;S.track();assert.equal(S.dev.lat,.03);outLat=.08;S.track();
 /* running인데 시계가 서 있으면 버리고 알린다. 다음에 누르면 새로 만들어 소리가 난다 */
 const c=ctx[0];c.t=c.currentTime;frozen=true;for(let i=0;i<30;i++){clock+=.05;S.track()}assert(!S.running()&&stops===1&&c.state==='closed','멈춘 시계');S.silence();frozen=false;assert(await S.unlock()&&ctx.length===2);log.length=0;S.drum(0);assert(log.includes('소리'));for(let i=0;i<60;i++){clock+=.05;S.track()}assert(S.running()&&stops===1,'잘 가는 시계는 그대로');
 /* 반주 파일: 앱의 때에 맞춰 한 번만 튼다. 지연이 바뀌거나 멈춘 뒤에는 그 자리부터 다시 */
-{const st=[];AC.prototype.decodeAudioData=async()=>({duration:60});AC.prototype.createBufferSource=()=>Object.assign({playbackRate:{value:1},connect:x=>x,start:(t,pos)=>st.push({t,pos}),stop:t=>st.at(-1).end=t});
- globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>0});assert.equal(await S.load('none.mp3'),false);assert.equal(await S.load('a.mp3'),true);S.setCalib(.1);
- const near=(a,b)=>Math.abs(a-b)<2e-3,x=S.now()+3,file=(i,h)=>{const o=st[i],c=ctx.at(-1);return o.pos+(h-S.dev.lat-(clock-c.currentTime)-o.t)*1.5}; /* 귀에 h초에 들리는 파일의 자리 */
+{const st=[];AC.prototype.decodeAudioData=async()=>({duration:60,sampleRate:1000,getChannelData:()=>Float32Array.from({length:99},(_,i)=>i<50?0:.5)});AC.prototype.createBufferSource=()=>Object.assign({playbackRate:{value:1},connect:x=>x,start:(t,pos)=>st.push({t,pos}),stop:t=>st.at(-1).end=t});
+ globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>new ArrayBuffer(1)});assert.equal(await S.load('none.mp3'),false);assert.equal(await S.load('a.mp3'),true);S.setCalib(.1);
+ const near=(a,b)=>Math.abs(a-b)<2e-3,x=S.now()+3,file=(i,h)=>{const o=st[i],c=ctx.at(-1);return o.pos-.05+(h-S.dev.lat-(clock-c.currentTime)-o.t)*1.5}; /* 귀에 h초에 들리는 파일의 자리 */
  const run=n=>{for(let i=0;i<n;i++){clock+=.025;S.track();S.music('a.mp3',x,8,1.5)}};run(200);assert(st.length===1&&near(file(0,x),8)&&near(file(0,x+10),23),JSON.stringify(st));
  S.setCalib(.2);run(20);assert(st.length===2&&near(file(1,x+10),23)&&st[0].end>0,'지연이 바뀜 '+JSON.stringify(st));
  S.silence();clock+=5;const y=S.now()+1;for(let i=0;i<9;i++){clock+=.025;S.track();S.music('a.mp3',y,-.6,1.5)}assert(st.length===3&&near(file(2,y+2),2.4)&&near(st[2].pos,0),'머리가 빈 반주 '+JSON.stringify(st))}
