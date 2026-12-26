@@ -53,8 +53,8 @@ const bufs={},raw={};
 export const ahead=src=>raw[src]??=fetch(new URL(src,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>{delete raw[src];return null});
 /* mp3를 풀면 앞에 붙는 빈 소리의 길이가 브라우저마다 다르다. 첫 소리가 나는 때를 재어 거기서부터 센다 */
 const head=b=>{const d=b.getChannelData(0),i=d.findIndex(v=>Math.abs(v)>.01);return Math.max(0,i)/b.sampleRate};
-/* 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 늦게라도 풀리면 다음부터 쓴다 */
-export const load=src=>test.t!=null?test.wait?new Promise(()=>{}):Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([ahead(src).then(b=>ac.decodeAudioData(b.slice(0))).then(b=>!!(bufs[src]=Object.assign(b,{head:head(b)}))),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false);
+/* 풀어 둔 노래는 한 곡에 20MB쯤이라 지금 고른 곡만 남긴다(받은 파일은 남아 있다). 풀렸으면 true. 못 받거나 4초를 넘기면 false이고, 늦게라도 풀리면 다음부터 쓴다 */
+export const load=src=>{if(!DRUMS.includes(src))for(const k in bufs)if(k!==src&&!DRUMS.includes(k))delete bufs[k];return test.t!=null?test.wait?new Promise(()=>{}):Promise.resolve(true):bufs[src]?Promise.resolve(true):Promise.race([ahead(src).then(b=>ac.decodeAudioData(b.slice(0))).then(b=>!!(bufs[src]=Object.assign(b,{head:head(b)}))),new Promise(r=>setTimeout(()=>r(false),4000))]).catch(()=>false)};
 /* 지금 바로 틀 수 있나. test.wait는 검사에서 아직 안 풀린 파일 */
 export const ready=src=>test.t!=null?!test.wait:!!bufs[src];
 let track0=null;

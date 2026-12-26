@@ -24,6 +24,8 @@ const c=ctx[0];c.t=c.currentTime;frozen=true;for(let i=0;i<30;i++){clock+=.05;S.
 {const st=[];AC.prototype.decodeAudioData=async()=>({duration:60,sampleRate:1000,getChannelData:()=>Float32Array.from({length:99},(_,i)=>i<50?0:.5)});AC.prototype.createBufferSource=()=>Object.assign({playbackRate:{value:1},connect:x=>x,start:(t,pos)=>st.push({t,pos}),stop:t=>st.at(-1).end=t});
  globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>new ArrayBuffer(1)});assert.equal(await S.load('none.mp3'),false);assert(!S.ready('none.mp3')&&!S.ready('a.mp3'));assert.equal(await S.load('a.mp3'),true);assert(S.ready('a.mp3'));
  {const d=AC.prototype.decodeAudioData;AC.prototype.decodeAudioData=async()=>{throw Error('못 풂')};assert.equal(await S.load('bad.mp3'),false);assert(!S.ready('bad.mp3'));AC.prototype.decodeAudioData=d}
+ /* 풀어 둔 노래는 지금 고른 곡 하나만 */
+ await S.load('b.mp3');assert(S.ready('b.mp3')&&!S.ready('a.mp3'));await S.load('a.mp3');assert(S.ready('a.mp3')&&!S.ready('b.mp3'));
 S.setCalib(.1);
  /* 고른 장구 소리: 두 파일을 풀어 두고, 치면 처음부터 바로 난다. 파일의 소리는 0.004초 안에 가장 커진다 */
  for(const f of S.DRUMS)assert(await S.load(f));for(const k of[0,1]){const c=ctx.at(-1).currentTime;S.drum(k);assert(st.length===1&&st[0].t===c&&!st[0].pos,'장구 '+JSON.stringify(st));st.length=0;

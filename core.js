@@ -80,7 +80,7 @@ export const beats=s=>{const h=[[],[]];s.split(' / ').forEach((b,i)=>[...b].forE
 export const swings=p=>p.flat().some(x=>Math.abs(x%1-2/3)<1e-6);
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
-export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',ASK='더 치기 / 다음',TURN='이제 네 차례야!',CUE='네 차례!',CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
+export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',ASK='더 치기 / 다음',TURN='네 차례야, 준비해!',CUES=['준비됐지?','실력을 뽐내 봐!','준비!'],CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
 /* 반을 못 맞혔을 때의 말을 차례로. 셋째는 정말 딱 맞은 음이 있었을 때만. [말, 다음 차례] */
 export const cheer=(i,just)=>{if(i===2&&!just)i=0;return[CHEER[i],(i+1)%3]};
 /* one 새 리듬: [소개 한 줄, 치는 것, 붙는 것(pic 그림 0 쿵 1 덕 2 덩)]. 둘이면 이어서 하나 더(묶음에서는 번호 뒤에 b).
@@ -160,6 +160,28 @@ export const TRACKS=[
 export const playOf=(t,p)=>{const bars=[],parts=t.parts.map(({form})=>{const a=bars.length;for(const j of form)bars.push(...p.sec[j]);return[a,bars.length]});return{...t,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars,parts}};
 /* g1-1(첫 노래의 도) ~ g2-5(둘째 노래의 모) */
 export const PLAYS=Object.fromEntries(TRACKS.flatMap((t,n)=>STEPS.map((p,i)=>[`g${n+1}-${i+1}`,{song:n,step:i,...playOf(t,p)}])));
+/* ── 짧은 연주 열 곡 ── 도형마다 둘. 가운데 묶음 연습을 마치면 첫 곡, 끝 묶음을 마치면 둘째 곡이 열린다(need).
+   form은 노래의 도막 차례이고 도막마다 치는 리듬을 연습 번호로 적는다: 같은 가락에는 같은 리듬. 앞에 없는 번호면 여기서 바로 멈춘다. 끝 마디는 노래의 마지막 울림과 함께 친다(뒤의 여섯 곡은 "짠짠 짠").
+   파일은 여는 마디 하나, 노래, 끝 마디 하나. at은 파일의 첫 소리에서 첫 노래 마디까지의 초: 3.4286 - 첫 소리의 때(곡마다 잰 값, sound.js의 head와 같은 방법).
+   노래들은 반 박이 고르게 나뉘어 있어 셋으로 나누는 리듬(5-1~5-6)은 가락과 부딪힌다. 그래서 하트의 두 곡도 육각형까지의 리듬만 쓴다 */
+const ONCE='쿵 / · / · / ·',DUNG='덩 / · / · / ·',TA='쿵덕 / 덩 / · / ·',minis=[[],[],[],[],[]],
+ mini=(g,name,src,head,form,sec,fin)=>{const n=minis[g].length,mix=GROUPS[g].filter(id=>practice(id).sets),need=mix[n?mix.length-1:0],known=PRACTICE.slice(0,PRACTICE.findIndex(p=>p.id===need)).flatMap(p=>(p.parts||[]).map(x=>x.pat)),bars=[],parts=[];
+  for(const c of form){const a=bars.length;for(const no of sec[c].split(' ')){if(!known.includes(PAT[no]))throw Error(name+': 아직 안 배운 '+no);bars.push(PAT[no])}parts.push([a,bars.length])}bars.push(beats(fin));
+  minis[g].push([`s${g+1}-${n+1}`,{mini:true,need,step:g,name,bpm:BPM,air:airOf(need),music:{src:`songs/${src}.mp3`,at:4*60/BPM-head,bpm:BPM,g:.83},bars,parts}])}; /* g 두 긴 노래보다 3데시벨쯤 작게 녹음되어 그만큼 키운다 */
+mini(0,'작은 별','twinkle',.0106,'aba',{a:'1-3 1-2 1-3 1-2',b:'1-2 1-3b 1-2 1-3b'},ONCE);
+mini(0,'환희의 송가','joy',.4374,'abmb',{a:'1-5 1-7',b:'1-5 1-3b',m:'1-6 1-2'},ONCE);
+mini(1,'메리의 어린 양','mary',.0123,'abab',{a:'2-1 2-3',b:'1-5 2-2'},ONCE);
+mini(1,'나비야','butterfly',.0141,'abmb',{a:'2-7 1-7',b:'2-7 2-3',m:'2-8 2-1'},DUNG);
+mini(2,'놀람 교향곡','surprise',.0123,'aaaa',{a:'1-5 3-2 1-5 2-2'},TA);
+mini(2,'캉캉','cancan',.0284,'abaa',{a:'3-7 3-3 3-7 2-3',b:'3-6 2-1 3-6 3-5'},TA);
+mini(3,'라데츠키 행진곡','radetzky',.0566,'rxryrxry',{r:'3-3 4-2',x:'3-6 4-1',y:'3-7 2-3'},TA);
+mini(3,'윌리엄 텔','tell',.0125,'aamdccaa',{a:'3-3 4-4',m:'4-2 3-2',d:'3-7 2-1',c:'4-7 3-6'},TA);
+mini(4,'호두까기 인형 행진곡','nutcracker',.0125,'abaa',{a:'3-2 3-2 3-3 4-1',b:'3-2 3-2 3-7 4-4'},TA);
+mini(4,'성자의 행진','saints',.0141,'abcdabcd',{a:'3-3 4-4',b:'3-7 2-3',c:'3-6 3-2',d:'3-5 4-5'},TA);
+Object.assign(PLAYS,Object.fromEntries(minis.flat()));
+/* 연주하기에 보이는 것의 차례: 도형의 두 곡, 육각형 뒤에 눈산 대모험, 하트 뒤에 꼬마 호랑이. 긴 노래의 다른 단계는 자료로만 남아 있다 */
+export const LONG=['g1-5','g2-4'];PLAYS['g2-4'].need=GROUPS[3].at(-1);PLAYS['g1-5'].need=GROUPS[4].at(-1);
+export const SHOWN=minis.flatMap((m,g)=>[...m.map(x=>x[0]),...LONG.filter(id=>PLAYS[id].step===g)]);
 /* 노래의 단계가 쓰는 연습. 덩덩덩덩과 네 박짜리 ·덕쿵덕은 꼭 같은 연습이 없어 가장 가까운 것 */
 const NEAR=new Map([[appleB,'n2-6'],[toma,'n4-7']]),same=(a,b)=>[0,1].every(k=>a[k].length===b[k].length&&a[k].every((x,i)=>Math.abs(x-b[k][i])<1e-6));
 const learn=pat=>NEAR.get(pat)||PRACTICE.find(p=>p.parts?.some(x=>same(x.pat,pat)))?.id;
@@ -169,7 +191,8 @@ export const missing=(i,{box})=>NEED[i].filter(id=>!box[id]),
  stepOpen=(i,P)=>!!P.had?.[i]||!missing(i,P).length&&(i<4||TRACKS.some((_,n)=>P.pass[`g${n+1}-4`]));
 /* 앞의 판(일곱 리듬)의 저장 자료에서 열려 있던 단계. 도는 처음부터 열려 있었다 */
 export const hadOf=({box,pass={}})=>box?Object.fromEntries([[],['p3'],['p4','p5'],['p6','p7']].map((a,i)=>[i,a.every(p=>box[p])]).concat([[4,!!(pass['g1-4']||pass['g2-4'])]]).filter(x=>x[1])):{};
-export const opened=(id,P)=>!PLAYS[id]||stepOpen(PLAYS[id].step,P);
+/* 긴 노래는 앞의 판에서 이미 열렸거나 어느 단계든 끝낸 적이 있으면 닫지 않는다 */
+export const opened=(id,P)=>{const x=PLAYS[id];return!x||(x.need?!!P.box[x.need]||!x.mini&&(!!P.had?.[x.step]||STEPS.some((_,i)=>P.pass[id.slice(0,3)+(i+1)])):stepOpen(x.step,P))};
 /* 넘으면 격려 없이 두 단추로 가는 비율. 별 둘도 같은 비율 */
 export const HALF=.5,half=g=>g.hit>=g.tot*HALF,
  /* 연주의 별 둘: 반 넘게 맞히고, 헛친 것이 맞힌 것의 절반을 넘지 않는다 */
@@ -180,7 +203,7 @@ export const NOTE={'겹쳐 있으면 덩!':'같이 있으면 덩!','파란 막�
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);
 /* 맞음 폭(초). 정박만 나오는 묶음 1과 연습의 세모, 네모는 넓다. 딸기의 "기"만 좁다: 스윙(2:1)은 맞고 앵두처럼 고르게 치면 안 맞게. 거의 폭은 nearOf */
-export const winOf=id=>id[0]==='1'||id==='song1'||/^n[12]/.test(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
+export const winOf=id=>id[0]==='1'||id==='song1'||/^[ns][12]/.test(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
 /* 이어 맞히기: 4, 8, 16번에서 한 단계씩 신난다. 놓치면 한 단계만 내려간다 */
 export const LEVELS=[4,8,16],levelOf=n=>LEVELS.filter(x=>n>=x).length,chain=(n,ok)=>ok?n+1:LEVELS[levelOf(n)-2]??0;
 export const nearOf=(win,spb)=>Math.min(win*1.5,spb/2);

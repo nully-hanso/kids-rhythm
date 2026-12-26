@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{PRACTICE,practice,groupOf,GROUPS,missing,hadOf,PLAYS,STEPS,TRACKS,stepOpen,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,STEPS,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,menu as menuSpec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf}from'./tunes.js';
@@ -30,7 +30,7 @@ if(P.calib!=null)snd.setCalib(P.calib);
 let mode='load',run=null,paused=null,sel=null,cal=null,resultAt=0,lastEnd=null;
 const GROUP={1:'한 손',2:'번갈아',3:'두 손',4:'다른 두 손',5:'엇박'};
 /* 첫 화면(top)에서 가는 세 곳: 연습(마흔 단계), 연주하기, 더 신나게(앞의 서른네 단계와 다섯 곡). 연습은 상자(P.box)가, 나머지는 통과가 끝낸 표시 */
-const WAYS={prac:PRACTICE.map(p=>p.id),play:Object.keys(PLAYS),more:Object.keys(GROUP).flatMap(g=>[...STAGES.filter(s=>s.id[0]===g).map(s=>s.id),'song'+g])};
+const WAYS={prac:PRACTICE.map(p=>p.id),play:SHOWN,more:Object.keys(GROUP).flatMap(g=>[...STAGES.filter(s=>s.id[0]===g).map(s=>s.id),'song'+g])};
 let tab='top',WAY=WAYS.prac,shape=null; /* 연습에서 고른 도형 0~4. 없으면 도형 다섯이 보인다 */
 const setTab=t=>{tab=t;shape=null;WAY=WAYS[t]||WAYS.prac},did=id=>practice(id)?P.box[id]:P.pass[id];
 /* 다음에 할 것. 모두 열려 있으니 방금 한 것(last)부터 앞으로 찾는다. 세 번 막힌 계단이면 잘되는 계단을 한 판 먼저 */
@@ -83,8 +83,8 @@ const tip=(k,x)=>P.sign[k]||TIPS[k].old.every(o=>P.sign[o])?[]:[{...x,intro:true
 function beginLesson(id){newRun({kind:'learn',bpm:C.BPM,x:{id,air:C.airOf(id),plan:C.lesson(practice(id)),step:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:choose});enter('play');go(stepQ())}
 let turn=0; /* 격려하는 말의 차례 */
 const mineQ=()=>{const{pats,x}=run.plan[run.step];return pats.map((pat,i)=>({role:'prac',no:i,ask:i===pats.length-1&&pats.length,pat,voice:true,...x}))},
- /* 시범 다음의 신호. 연습을 셋 마칠 때까지는 말을 눌러 넘기고 숫자 한 마디, 그 뒤에는 한 마디 안에 "네 차례!"와 숫자 */
- turnQ=()=>{const{x}=run.plan[run.step];return[...WAYS.prac.filter(did).length<3?[{role:'ready',intro:true,say:C.TURN,turn:true,...x},{role:'count',...x}]:[{role:'count',cue:true,...x}],...mineQ()]},
+ /* 시범 다음의 신호. 마친 연습이 늘수록 짧아진다: 0 말을 눌러 넘기고 숫자, 1~3 한 마디 안에 짧은 말(CUES)과 숫자, 4부터 숫자만. 한 연습 안에서는 같다 */
+ turnQ=()=>{const{x}=run.plan[run.step],n=WAYS.prac.filter(did).length;return[...!n?[{role:'ready',intro:true,say:C.TURN,turn:true,...x},{role:'count',...x}]:[{role:'count',cue:C.CUES[n-1],...x}],...mineQ()]},
  stepQ=()=>{const{head,x}=run.plan[run.step];return[...head[0].say?[]:[{role:'in',of:'listen',intro:true,...x}],...head,...turnQ()]};
 function nextStep(){run.again=false;if(run.plan[++run.step])return stepQ();
  const g=run.g,[m,sd]=spread(g.d);run.was=!!P.box[run.id];P.box[run.id]=true;note({id:run.id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});run.end=openBox;
@@ -166,13 +166,12 @@ function note(o){const r=run.rec;P.log.push({at:new Date().toISOString().slice(0
 
 /* ── 보상 연주 ── */
 function evalSong(b){const g=run.g,ns=mine(b);if(!ns.length)return;const t=closeBar(b.tally,ns,b.i);count(g,ns,t);g.run.add(t);g.pass=g.run.pass}
-function beginSong(id){const X=SONGS[id]||PLAYS[id],head=[...X.bars?tip('dung',{role:'song'}):[],{role:'song',intro:true,say:X.bars?'이제 노래야!':'노래야! 내가 치면 따라 쳐 봐.'},{role:'song',intro:true,lead:true},{role:'song',intro:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>=X.bars.length*.75}))];let prev;
+function beginSong(id){const X=SONGS[id]||PLAYS[id],head=[...X.bars?.some(p=>p[0].some(x=>p[1].includes(x)))?tip('dung',{role:'song'}):[],{role:'song',intro:true,say:X.bars?(X.mini?X.name+'! ':'')+'이제 노래야!':'노래야! 내가 치면 따라 쳐 봐.'},{role:'song',intro:true,lead:true},{role:'song',intro:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>=X.bars.length*.75}))];let prev;
  X.sec?.forEach((s,n)=>{for(let i=0;i<4;i++){const sp={role:'song',peak:n>X.sec.indexOf('jam')};
    if(s==='jam')q.push(i%2?{...sp,pat:prev[(i>>1)%prev.length],jam:'me'}:{...sp,pat:prev[(i>>1)%prev.length],jam:'app',auto:[true,true]});
    else q.push({...sp,pat:s[i%s.length]})}if(s!=='jam')prev=[...new Set(s)]});
  if(!X.bars)q.push({role:'song',out:0},{role:'song',out:1,pat:[[0],[0]],auto:[true,true],hide:true});
- const mo=stepOpen(4,P);
- newRun({kind:'song',bpm:X.bpm||C.BPM,x:{id,len:q.length,m0:head.length,...X.air&&{air:X.air},mu:X.music},end:()=>{snd.fade();const g=run.g,star=award(id,X.air?{...g,pass:played(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star,mo:!mo&&stepOpen(4,P)&&id.slice(0,3)+5};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
+ newRun({kind:'song',bpm:X.bpm||C.BPM,x:{id,len:q.length,m0:head.length,...X.air&&{air:X.air},mu:X.music},end:()=>{snd.fade();const g=run.g,star=award(id,X.air?{...g,pass:played(g)}:g);if(X.air){const[m,sd]=spread(g.d);note({id,star,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm})}P.pass[id]=true;save();run.res={inst:3,pass:true,star};enter('result');run=null}});run.g={d:[],hit:0,tot:0,over:0,run:new Run(run.off),pass:false};enter('play');go(q)}
 
 /* ── 소리 예약: 박 하나 ── */
 const offOf=B=>B&&swings(B.pat)?2/3:.5;
@@ -207,7 +206,7 @@ function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.c
 
 /* 반주 파일: 첫 노래 마디(m0)의 첫 박에 파일의 at이 오게 튼다. 이어 할 때는 그 마디의 자리부터. 어긋나면 snd.music이 스스로 다시 맞춘다 */
 const rateOf=r=>r.bpm/r.music.bpm;
-function follow(r){const p=r.resume??0,rate=rateOf(r);snd.music(r.music.src,r.t0+p*barLen(),r.music.at+(p-r.m0)*barLen()*rate,rate)}
+function follow(r){const p=r.resume??0,rate=rateOf(r);snd.music(r.music.src,r.t0+p*barLen(),r.music.at+(p-r.m0)*barLen()*rate,rate,r.music.g)}
 /* ── 매 순간 ── */
 function tick(t){
  snd.track();if(paused)return;const r=run;if(!r||r.halt)return;
@@ -290,16 +289,16 @@ const tail=r=>r.bars[r.ev].role==='sign'?barLen()-signEnd(r.bars[r.ev])*r.spb-r.
 let sayNow='',sayPic,joyUp=0,joyAt=null; /* 즐겁다는 말이 뜬 때, 그 말을 눌러 넘긴 때 */
 const NEXT='<button id="next" aria-label="다음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z"/></svg></button>',FIRST='<button id="next" class="go">시작</button>',
  AGAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5"/></svg>',ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>';
-/* 놀이 중의 말은 악보 위의 말칸에: 크기와 자리가 늘 같고 오른쪽 아래에 다음 단추, 맨 첫 말에만 시작 단추. 연습 끝의 말은 화면 위에, 연주 끝의 말은 별을 가리지 않게 단추 바로 위에(낮은 화면은 위에) 도형과 함께 */
+/* 놀이 중의 말은 악보 위의 말칸에: 크기와 자리가 늘 같고 오른쪽 아래에 다음 단추, 맨 첫 말에만 시작 단추. 연습 끝의 말은 화면 위에 */
 function say(x,pic){if(x===C.JOY){if(joyAt!=null)x='';else if(sayNow!==x)joyUp=snd.now()}sayPic=pic;const r=run,e=$('say'),c=e.classList,slim=mode==='play'&&x!==C.JOY;c.toggle('no',!x);sayNow=x;if(!x)return;
- const text=P.look==='음표'&&C.NOTE[x]||x,mo=!slim&&resWas?.mo&&mode==='result',low=mo&&innerHeight>480;e.textContent=text;c.toggle('slim',slim);c.toggle('top',!slim&&!low);e.style.fontSize=(slim?L.talk.say:L.say)+'px';
- if(!slim){e.style.top=(low?innerHeight-114:N.fin.say)+'px';if(mo||x===C.JOY)e.insertAdjacentHTML('beforeend',mo?badge(4):NEXT);return}
+ const text=P.look==='음표'&&C.NOTE[x]||x;e.textContent=text;c.toggle('slim',slim);c.toggle('top',!slim);e.style.fontSize=(slim?L.talk.say:L.say)+'px';
+ if(!slim){e.style.top=N.fin.say+'px';if(x===C.JOY)e.insertAdjacentHTML('beforeend',NEXT);return}
  c.toggle('ask',x===C.ASK);const k=L.box,first=r.halt?r.last<0:(r.talk?.b??r.cur??r.bars[0])===r.bars[0];c.toggle('first',first);e.style.top=k.y+'px';for(const a of['w','h','n'])e.style.setProperty('--'+a,k[a]+'px');
  if(x===C.ASK){e.innerHTML=`<button data-c="more">${AGAIN}더 치기</button><button data-c="next">다음${ON}</button>`;return}
  e.innerHTML=`${pic!=null?signPic(pic,P.look):''}<span>${pic!=null?text.replace(/([.!]) /,'$1<br>'):text}</span>${first?FIRST:NEXT}`}
 let numNow='',numMove;
 function num(x){if(x===numNow)return;numNow=x;const e=$('num');numMove?.cancel();numMove=null;e.textContent=x; /* 앞 숫자의 움직임은 투명한 채로 끝난다. 지우지 않으면 다음 글이 안 보인다 */
- e.style.fontSize=(x===C.CUE?Math.min(L.talk.num*.6,L.talk.w/4.5):L.talk.num*(x==='시작'?.6:1))+'px';
+ e.style.fontSize=(C.CUES.includes(x)?Math.min(L.talk.num*.6,L.talk.w/(x.length*.9)):L.talk.num*(x==='시작'?.6:1))+'px';
  if(/\d/.test(x)&&!calm)numMove=e.animate?.([{transform:'translateY(-50%) scale(1.7)',opacity:0},{transform:'translateY(-50%) scale(.92)',opacity:1,offset:.28},{transform:'translateY(-50%)',offset:.42},{transform:'translateY(-50%)',opacity:1,offset:.8},{transform:'translateY(-50%) scale(.9)',opacity:0}],{duration:run.spb*1000,fill:'both',easing:'ease-out'})}
 function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',t=snd.now();
  const box=res&&run.res.box,more=home&&tab==='more';boxN=0;show('box',false);show('map',more);show('menu',home&&!more);show('title',home&&tab!=='top');$('title').textContent=TITLE[tab]||'';show('stars',res&&!box);show('main',more||res&&!box);$('prac').innerHTML=res?AGAIN+'성장하기':'연습';show('home',res||home&&tab!=='top');$('main').classList.toggle('two',res);$('main').classList.toggle('home',home);show('prac',more||res);show('adultBtn',home&&tab==='top');show('stop',play);show('door',m!=='adult');show('skip',false);num('');say('');place();
@@ -308,16 +307,15 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
  if(play){paint(run?.bars[0])}
  if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];$('go').innerHTML='도전하기'+ON;lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
   if(box){say(C.JOY);return}
-  if(x.mo)say(NEW);
   const e=$('stars'),t0=run.kind==='stage'?run.t0+run.cur.i*barLen():t;
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
   lightAt(x.star,run.spb).forEach((d,i)=>{snd.shine([72,76,79][i],t0+d);snd.bell([72,76,79][i],t0+d)})}}
 /* 상자를 연 뒤: 그 연습의 번호(no), 새로 열린 단계(step), 도전하기로 갈 곳(go).
    도전하기는 아직 안 한 다음 연습, 마흔을 다 했으면 안 한 노래 */
-const NEW='새 연주가 열렸어!',nameOf=Y=>TRACKS[Y.song].name,TITLE={prac:'연습',play:'연주하기',more:'더 신나게'};
+const NEW='새 연주가 열렸어!',TITLE={prac:'연습',play:'연주하기',more:'더 신나게'};
 function gift(id,was){const k=WAYS.prac.indexOf(id),next=[...WAYS.prac.slice(k),...WAYS.prac.slice(0,k)].find(p=>!P.box[p]),songs=WAYS.play.filter(x=>opened(x,P)),
-  up=was?-1:STEPS.findIndex((_,i)=>stepOpen(i,P)&&!stepOpen(i,{...P,box:{...P.box,[id]:false}}));
- return{no:noOf(id),...up>=0&&{step:up},go:next||songs.find(x=>!P.pass[x])||songs[0]}}
+  up=was?null:songs.find(x=>!opened(x,{...P,box:{...P.box,[id]:false}}));
+ return{no:noOf(id),...up&&{step:PLAYS[up].step},go:next||songs.find(x=>!P.pass[x])||songs[0]}}
 /* 별은 모자 위. 화면을 돌리면 자리만 다시 셈한다. 그림을 다시 넣으면 별이 또 켜진다 */
 const COUNT=['없음','하나','둘','셋'];
 function placeStars(){const e=$('stars'),y=view.hatY()-6,h=Math.min(y-L.sys-8,innerWidth*.2,124);e.style.width=h*284/114+'px';e.style.top=y+'px'}
@@ -330,7 +328,7 @@ function paint(b){if(mode!=='play')return;const r=run,h=r?.halt;
  setBtns(off.map(o=>o?null:gray?0:1));view.setPads(off.map(o=>!o));
  show('skip',!!r.talk&&!h&&!!b&&(['tell','sign','lead','listen'].includes(roleOf(b))||!!r.p&&['prac','rest','count'].includes(roleOf(b))||!!r.plan&&!b.turn&&['ready','listen'].includes(roleOf(b))));
  if(!h)say(b?.role==='sign'?'':b?.say||'',b?.pic)}
-/* ── 첫 화면, 연습, 연주하기 ── 자리는 layout.js의 menu. 연습의 수와 번호, 단계와 노래는 모두 core.js의 STEPS와 TRACKS에서 온다. 그림이 오면 star.css의 .pic에 끼운다 */
+/* ── 첫 화면, 연습, 연주하기 ── 자리는 layout.js의 menu. 연습의 수와 번호, 노래는 모두 core.js에서 온다. 그림이 오면 star.css의 .pic에 끼운다 */
 const at=([x,y],w,h=w)=>`left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px`;
 /* 묶음 연습의 번호는 모양이 다르다 */
 const mixed=id=>practice(id).sets?' mix':'';
@@ -341,12 +339,12 @@ function paintMenu(){const m=N[tab],e=$('menu');
   e.innerHTML=`<svg aria-hidden="true"><path d="M${o.dots.map(p=>p.join(' ')).join('L')}" stroke-width="${o.size*.3}"/></svg>`+(all?GROUPS.map((g,i)=>`<button class="shape" data-shape="${i}" style="${at(o.dots[i],o.size*(next&&groupOf(next)===i?1.25:1))}" aria-label="${shapeOf(i)}, 연습 ${g.length} 가운데 ${g.filter(did).length} 끝냄">${badge(i)}</button>`):
    GROUPS[shape].map((id,i)=>{const s=o.size*(id===next?1.2:1);return`<button class="num${mixed(id)}${did(id)?' done':''}${id===next?' next':''}" data-id="${id}" style="${at(o.dots[i],s)};font-size:${s*.32}px" aria-label="${calledOf(id)}, ${did(id)?'상자 열림':'상자 닫힘'}">${noOf(id)}</button>`})).join('')}
  if(tab==='play'){const soon=soonest();
-  e.innerHTML=TRACKS.map((x,n)=>{const g=m.list[n],[,,w,h]=g.pic;return`<div class="pic song${n+1}" style="${at(g.pic,w,h)};font-size:${m.f}px"><b>${x.name.replace(' ','<br>')}</b></div>`+STEPS.map((_,i)=>step1(`g${n+1}-${i+1}`,i,g.steps[i],m,i===soon)).join('')}).join('')}}
-/* 바로 다음에 열릴 단계: 모자란 연습이 가장 앞에서 끝나는 것 */
-const soonest=()=>STEPS.map((_,i)=>[i,WAYS.prac.indexOf(missing(i,P).at(-1))]).filter(([i])=>!stepOpen(i,P)).sort((a,b)=>a[1]-b[1])[0]?.[0];
-/* 단계 하나: 도형, 열렸으면 별, 바로 다음에 열릴 것이면 다음에 할 연습의 번호(배울 것이 없으면 먼저 끝낼 앞 단계의 도형). 그 번호 자리를 누르면 그 연습이 있는 곳으로 간다 */
-function step1(id,i,p,m,soon){const open=stepOpen(i,P),n=P.star[id]||0,no=soon&&!open?missing(i,P)[0]:null,h=m.drop+m.need*.6;
- return`<button class="step${open?'':' shut'}" ${open?`data-id="${id}"`:no?`data-shape="${groupOf(no)}"`:'disabled'} style="left:${p[0]-m.cell/2}px;top:${p[1]-m.mark*.6}px;width:${m.cell}px;height:${m.mark*.6+h}px;--m:${m.mark}px;--d:${m.mark*.6+m.drop}px;--s:${m.star}px;--e:${m.need}px" aria-label="${nameOf(PLAYS[id])} ${shapeOf(i)}, ${open?'별 '+COUNT[n]:no?calledOf(no)+' 먼저':'아직 잠김'}">${badge(i)}${open?stars(n):soon?`<span class="need">${no?`<i class="num${mixed(no)}">${noOf(no)}</i>`:badge(i-1)}</span>`:''}</button>`}
+  e.innerHTML=TRACKS.map((x,n)=>{const g=m.list[n],[,,w,h]=g.pic;const id=LONG[n],open=opened(id,P),k=P.star[id]||0;return`<button class="pic song${n+1}${open?'':' shut'}" ${open?`data-id="${id}"`:'disabled'} style="${at(g.pic,w,h)};font-size:${m.f}px;--s:${m.star}px" aria-label="${x.name}, ${open?'별 '+COUNT[k]:'아직 잠김'}"><b>${x.name.replace(' ','<br>')}</b>${open?stars(k):''}</button>`+STEPS.map((_,i)=>step1(`s${i+1}-${n+1}`,g.steps[i],m,soon)).join('')}).join('')}}
+/* 바로 다음에 열릴 짧은 곡 */
+const soonest=()=>WAYS.play.find(id=>PLAYS[id].mini&&!opened(id,P));
+/* 짧은 곡 하나: 도형, 열렸으면 별, 바로 다음에 열릴 것이면 먼저 마칠 묶음 연습의 번호. 그 번호 자리를 누르면 그 연습이 있는 곳으로 간다 */
+function step1(id,p,m,soon){const x=PLAYS[id],i=x.step,open=opened(id,P),n=P.star[id]||0,no=id===soon?x.need:null,h=m.drop+m.need*.6;
+ return`<button class="step${open?'':' shut'}" ${open?`data-id="${id}"`:no?`data-shape="${groupOf(no)}"`:'disabled'} style="left:${p[0]-m.cell/2}px;top:${p[1]-m.mark*.6}px;width:${m.cell}px;height:${m.mark*.6+h}px;--m:${m.mark}px;--d:${m.mark*.6+m.drop}px;--s:${m.star}px;--e:${m.need}px" aria-label="${x.name}, ${shapeOf(i)}, ${open?'별 '+COUNT[n]:no?calledOf(no)+' 먼저':'아직 잠김'}">${badge(i)}${open?stars(n):no?`<span class="need"><i class="num${mixed(no)}">${noOf(no)}</i></span>`:''}</button>`}
 $('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(d.shape){setTab('prac');shape=+d.shape;again=false;enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
 /* ── 연습의 끝 ── 즐겁다는 말을 눌러 넘긴 뒤에 상자와 번호(1), 새 단계가 열렸으면 번호는 상자 앞으로 가고 도형과 그 말(2), 그다음 단추 둘(3). 마지막 화면에는 나온 것이 다 남아 있다. OPEN 넘긴 뒤의 초 */
 let boxN=0;const OPEN=[.4,2.2,1.4];
@@ -376,9 +374,9 @@ function mark(id){sel=id;for(const b of $('map').querySelectorAll('.bead')){cons
 $('map').onclick=e=>{const id=e.target.dataset?.id;if(id)$('map').scrollTo({left:wayX[WAY.indexOf(id)]-innerWidth/2,behavior:calm?'auto':'smooth'})};
 $('map').onpointerdown=()=>{glide=null};
 $('map').onscroll=()=>{if(mode!=='home')return;if(glide){if(Math.abs($('map').scrollLeft-glide.x)<2)glide=null;return}const c=$('map').scrollLeft+innerWidth/2;let n=0;wayX.forEach((x,i)=>{if(Math.abs(x-c)<Math.abs(wayX[n]-c))n=i});if(WAY[n]!==sel)mark(WAY[n])};
-/* 도전하기로 갈 곳. 연습은 gift가 정한 것. 노래는 같은 노래의 다음 단계, 없으면 안 한 연습, 안 한 노래의 차례로. 앞의 단계들은 다음 구슬 */
-function nextOf(id){const x=resWas,Y=PLAYS[id],i=WAY.indexOf(id);if(x?.box)return x.go;
- if(Y){const up=id.slice(0,3)+(Y.step+2),ok=k=>PLAYS[k]&&opened(k,P);return ok(up)?up:WAYS.prac.find(p=>!P.box[p])||WAYS.play.find(k=>ok(k)&&!P.pass[k])||(Y.song+1<TRACKS.length?`g${Y.song+2}-1`:'g1-1')}
+/* 도전하기로 갈 곳. 연습은 gift가 정한 것. 노래는 바로 다음 노래가 열려 있고 안 했으면 그것, 아니면 안 한 연습, 안 한 노래, 다음 노래의 차례로. 앞의 단계들은 다음 구슬 */
+function nextOf(id){const x=resWas,i=WAY.indexOf(id);if(x?.box)return x.go;
+ if(PLAYS[id]){const a=WAYS.play,j=a.indexOf(id),up=a[j+1],ok=k=>k&&opened(k,P);return ok(up)&&!P.pass[up]?up:WAYS.prac.find(p=>!P.box[p])||[...a.slice(j+1),...a].find(k=>ok(k)&&!P.pass[k])||(ok(up)?up:a.find(ok))}
  const p=pick();return p===id?WAY[i+1]||WAY[0]:p}
 const leap=id=>{setTab(Object.keys(WAYS).find(t=>WAYS[t].includes(id)));goHome();start(id)},ended=()=>mode==='result'&&!$('main').hidden&&snd.now()-resultAt>.4;
 $('go').onclick=()=>{if(mode==='home')start(sel);else if(ended())leap(nextOf(playing))};
@@ -455,7 +453,7 @@ function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT))
  if(on&&!paused&&mode==='play'&&sayNow&&cb?.role!=='bye'&&nb&&nb.say!==sayNow&&beat4>=(wordy(nb)?3.75:3))say('');
  if(on&&!paused){const x=cb?.role==='in'?nb:cb;view.grow([0,1].map(k=>!!r.plan&&x?.role==='listen'&&x.pat[k].length>0))} /* 보여 주기 앞의 빈 마디부터 커진다 */
  if(on&&!paused&&cb?.leave){const k=Math.min(1,beat4/3);view.away(k*k*(3-2*k),N.fin.tiger)}
- num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[C.CUE,C.CUE,'1','시작']:['3','2','1','시작'])[((n%4)+4)%4]:'');
+ num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[cb.cue,cb.cue,'1','시작']:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
  view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null||r.cur?.hello?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,clear:!!(sayNow||numNow),t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res}
 let resWas=null;
@@ -465,7 +463,6 @@ const step=t=>{if(cal)calTick(t);tick(t);openAt(t);render(t)};
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('test'))window.game={snd,step,tick,tap,pause,resume,start,goHome,enter,get P(){return P},set P(v){P=v},fresh,get run(){return run},get mode(){return mode},get res(){return resWas},get sel(){return sel},set sel(v){sel=v},setTab,get L(){return L},btns,childs,view,place};
 if(snd.test.t==null)for(const f of snd.DRUMS)snd.ahead(f);
 await view.loadTiger();$('wait').remove();enter('home');
-/* 노래 파일(2MB)은 첫 화면이 뜬 다음에 받는다 */
-if(snd.test.t==null)for(const x of TRACKS)if(x.music)snd.ahead(x.music.src);
+/* 노래 파일은 고른 곡만 그때 받는다(start의 snd.load) */
 setInterval(()=>{if(snd.test.t==null&&mode!=='load'){const t=snd.now();if(cal)calTick(t);tick(t)}},25);
 const loop=()=>{if(snd.test.t==null)step(snd.now());requestAnimationFrame(loop)};loop();
