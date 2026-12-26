@@ -34,4 +34,9 @@ S.setCalib(.1);
  const run=n=>{for(let i=0;i<n;i++){clock+=.025;S.track();S.music('a.mp3',x,8,1.5)}};run(200);assert(st.length===1&&near(file(0,x),8)&&near(file(0,x+10),23),JSON.stringify(st));
  S.setCalib(.2);run(20);assert(st.length===2&&near(file(1,x+10),23)&&st[0].end>0,'지연이 바뀜 '+JSON.stringify(st));
  S.silence();clock+=5;const y=S.now()+1;for(let i=0;i<9;i++){clock+=.025;S.track();S.music('a.mp3',y,-.6,1.5)}assert(st.length===3&&near(file(2,y+2),2.4)&&near(st[2].pos,0),'머리가 빈 반주 '+JSON.stringify(st))}
+/* 노래에서 구간만: 제때 시작해 끝에서 0까지 줄고 멎는다. 곧바로 이어지는 것은 앞의 것을 끊지 않고 겹치지도 않는다. 다음 구간의 소리는 새지 않는다 */
+{const st=[],G0=AC.prototype.createGain;AC.prototype.createBufferSource=()=>{const o={playbackRate:{value:1},connect:x=>x,start:(t,pos)=>Object.assign(o,{t,pos}),stop:t=>{o.ends=(o.ends||[]).concat(t)}};st.push(o);return o};
+ const was=AC.prototype.createGain;AC.prototype.createGain=function(){const g=was.call(this),ev=[];const p=g.gain;for(const k of['setValueAtTime','linearRampToValueAtTime','setTargetAtTime']){const f=p[k];p[k]=(...a)=>{ev.push([k[0],...a]);return f?.apply(p,a)}}g.ev=ev;last=g;return g};let last;const evs=[];
+ S.silence();S.setCalib(.1);await S.load('a.mp3');st.length=0;const x=S.now()+1,lat=()=>S.dev.lat+(clock-ctx.at(-1).currentTime);for(let i=0;i<400;i++){clock+=.025;S.track();const s=S.now()-x,k=s<1.7?0:s<3.7?1:null,n=st.length;if(k!=null&&s>-.3)S.music('a.mp3',x+k*2,8,1,.6,2);if(st.length>n)evs.push(last.ev)}
+ assert.equal(st.length,2,'구간 둘 '+st.length);st.forEach((o,k)=>{const h=o.t+lat()-x-k*2;assert(Math.abs(h+.01)<3e-3&&Math.abs(o.pos-.05-7.99)<3e-3,'시작 '+[h,o.pos]);assert(o.ends.length===1,'끊김 '+o.ends);const z=evs[k].at(-1);assert(z[0]==='l'&&z[1]===0&&Math.abs(z[2]-o.t-1.995)<3e-3&&o.ends[0]>z[2],'끝 '+JSON.stringify(z))});assert(evs[0].at(-1)[2]<st[1].t,'겹침');AC.prototype.createGain=G0}
 console.log('소리 모두 통과',iphone?'아이폰':'맥');

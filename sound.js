@@ -59,14 +59,16 @@ export const load=src=>{if(!DRUMS.includes(src))for(const k in bufs)if(k!==src&&
 export const ready=src=>test.t!=null?!test.wait:!!bufs[src];
 let track0=null;
 const drop=(f=.02)=>{const p=track0;track0=null;if(!p?.n||!ac)return;const t=ac.currentTime;p.g.gain.cancelScheduledValues?.(t);p.g.gain.setTargetAtTime?.(0,t,f/3);try{p.n.stop(t+f*2)}catch{}};
-/* 때 x에 파일의(첫 소리에서부터) from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다. g는 북이 먼저 들리게 정한 노래의 크기(치는 순간 북이 노래보다 8데시벨쯤 크다) */
-export function music(src,x,from,rate=1,g=.6){
- if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate]])}return}
+/* 때 x에 파일의(첫 소리에서부터) from초가 들리게, rate 빠르기로. 매 순간 불러도 된다: 이미 맞게 나오면 그대로 두고, 0.03초 넘게 어긋났을 때만(지연이 바뀜, 처음, 멈춘 뒤) 그 자리부터 다시 튼다. len이 있으면 노래에서 그만큼만: 다음 음이 새지 않게 끝에서 짧게 줄이고, 바로 이어지는 다음 것은 앞의 것을 끊지 않는다. g는 북이 먼저 들리게 정한 노래의 크기(치는 순간 북이 노래보다 8데시벨쯤 크다) */
+export function music(src,x,from,rate=1,g=.6,len){
+ if(test.t!=null){if(track0?.x!==x){track0={x};test.log.push(['반주',x,[from,rate,len]])}return}
  const b=bufs[src];if(!b||!ac||ac.state!=='running'||off==null)return;from+=b.head;
  const zero=x-off-dev.lat-from/rate; /* 파일의 0초가 나오는 소리 장치의 때 */
  if(track0&&track0.src===src&&track0.rate===rate&&Math.abs(track0.zero-zero)<.03)return;
- drop();const n=ac.createBufferSource(),a=ac.createGain(),t=Math.max(ac.currentTime+.005,zero,zero+from/rate),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a};if(pos>=b.duration)return;
- n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+RISE);n.connect(a).connect(bus);n.start(t,pos)}
+ const part=len!=null,t=Math.max(ac.currentTime+.005,zero,zero+from/rate-(part?.01:0)),end=part?zero+(from+len)/rate-.015:Infinity;if(!(track0?.end<=t))drop();
+ const n=ac.createBufferSource(),a=ac.createGain(),pos=(t-zero)*rate;track0={src,rate,zero,n,g:a,end};if(pos>=b.duration||t>=end)return;
+ n.buffer=b;n.playbackRate.value=rate;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+RISE);if(part){a.gain.setValueAtTime(g,Math.max(t+RISE,end-.06));a.gain.linearRampToValueAtTime(0,end)}
+ n.connect(a).connect(bus);n.start(t,pos);if(part)n.stop(end+.01)}
 /* 노래가 끝나면 스르르 */
 export const fade=()=>drop(.8);
 /* 0에서 바로 튀지 않게 RISE 동안 올린다. 귀에는 늦지 않고 딱딱거림만 없어진다 */
