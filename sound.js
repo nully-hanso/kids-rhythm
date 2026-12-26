@@ -24,6 +24,7 @@ export async function unlock(){
   /* 북과 가락이 겹쳐도 찢어지지 않게 끝에서 부드럽게 눌러 1을 넘지 않게 한다 */
   const pre=ac.createGain(),soft=ac.createWaveShaper();pre.gain.value=1/3;soft.curve=Float32Array.from({length:1025},(_,i)=>.95*Math.tanh((i/512-1)*3));out.connect(pre).connect(soft).connect(ac.destination);newBus();
   noise=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  for(const d of DRUMS)load(d);
   ac.onstatechange=()=>{off=null;if(ac.state!=='running')onStop()}}
  hold();
  /* 소리 길이 바뀌면(이어폰, 무음 스위치) 지연도 다시 읽는다 */
@@ -71,11 +72,11 @@ const RISE=.004;
 const tone=(t,type,f0,f1,dur,g,slide=.07)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+slide);
  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+RISE);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a).connect(bus);o.start(t);o.stop(t+dur+.02)};
 const hiss=(t,type,f,q,dur,g)=>{const n=ac.createBufferSource(),h=ac.createBiquadFilter(),b=ac.createGain();n.buffer=noise;h.type=type;h.frequency.value=f;h.Q.value=q;b.gain.setValueAtTime(0,t);b.gain.linearRampToValueAtTime(g,t+RISE);b.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(h).connect(b).connect(bus);n.start(t,0,dur+.02)};
-/* 장구: 0 쿵, 1 덕. 호랑이 시안의 소리 그대로, iPad 스피커에서 들리게 쿵에 높은 울림을 조금 더함 */
-export const drum=(k,x,g=1)=>go(k?'덕':'쿵',x,t=>{k?(tone(t,'triangle',430,300,.18,.42*g),tone(t,'sine',290,200,.2,.3*g)):(tone(t,'sine',150,78,.42,.95*g),tone(t,'triangle',300,156,.16,.2*g));hiss(t,'lowpass',k?1100:480,.5,.06,g*(k?.3:.35))});
-export const deong=(x,g=1)=>go('덩',x,t=>{tone(t,'sine',118,66,.7,.7*g);tone(t,'triangle',236,132,.3,.25*g)});
-/* 맞혔을 때 북에 얹는 묵직한 몸통과 채가 붙는 소리. 빠르든 늦든 같다 */
-export const boom=k=>go('쾅',null,t=>{if(k){tone(t,'sine',200,125,.28,.7,.06);tone(t,'sine',560,330,.09,.16,.05)}else{tone(t,'sine',120,52,.5,.62,.09);tone(t,'sine',360,170,.12,.2,.06)}hiss(t,'lowpass',800,.5,.07,.28)});
+/* 장구: 0 쿵, 1 덕. 부모가 고른 소리(kung.wav, deok.wav). 앞의 빈 소리를 잘라 두어 누르는 즉시 난다. LOUDNESS로 둘의 크기를 맞춘다.
+   덩은 두 소리가 함께. 아직 못 풀었으면 코드로 만든 소리가 대신 난다 */
+export const DRUMS=['kung.wav','deok.wav'];const LOUDNESS=[1.35,2.1];
+const hit=(t,b,g)=>{const n=ac.createBufferSource(),a=ac.createGain();n.buffer=b;a.gain.value=g;n.connect(a).connect(bus);n.start(t)};
+export const drum=(k,x,g=1)=>go(k?'덕':'쿵',x,t=>{const b=bufs[DRUMS[k]];if(b)return hit(t,b,g*LOUDNESS[k]);k?(tone(t,'triangle',430,300,.18,.42*g),tone(t,'sine',290,200,.2,.3*g)):(tone(t,'sine',150,78,.42,.95*g),tone(t,'triangle',300,156,.16,.2*g));hiss(t,'lowpass',k?1100:480,.5,.06,g*(k?.3:.35))});
 /* 맞힐 때마다 가락의 그때 음이 한 옥타브 위에서 맑게, 뒤에 작은 반짝임 셋. 반짝임(high)은 1760Hz를 넘지 않는다 */
 const high=m=>m+24>93?m+12:m+24;
 export const shine=(m,x=null,g=1)=>go('빛',x,t=>{tone(t,'sine',hz(m+12),hz(m+12),.7,.16*g);tone(t,'triangle',hz(m),hz(m),.4,.08*g);[.07,.15,.24].forEach((d,i)=>tone(t+d,'sine',hz(high(m)),hz(high(m)),.22,(.035-.01*i)*g))});

@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{RHYTHMS,rhythm,PLAYS,STEPS,stepOpen,opened,half,played,swings,TIPS,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{RHYTHMS,rhythm,PLAYS,STEPS,TRACKS,stepOpen,opened,half,played,swings,TIPS,TRIES,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf}from'./tunes.js';
@@ -151,7 +151,7 @@ function note(o){const r=run.rec;P.log.push({at:new Date().toISOString().slice(0
 
 /* ── 보상 연주 ── */
 function evalSong(b){const g=run.g,ns=mine(b);if(!ns.length)return;const t=closeBar(b.tally,ns,b.i);count(g,ns,t);g.run.add(t);g.pass=g.run.pass}
-function beginSong(id,music){const X=SONGS[id]||PLAYS[id],head=[...X.bars?tip('dung',{role:'song'}):[{role:'song',intro:true}],{role:'song',intro:true,lead:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>11}))];let prev;
+function beginSong(id,music){const X=SONGS[id]||PLAYS[id],head=[...X.bars?tip('dung',{role:'song'}):[{role:'song',intro:true}],{role:'song',intro:true,lead:true}],q=[...head,...(X.bars||[]).map((pat,i)=>({role:'song',pat,peak:i>=X.bars.length*.75}))];let prev;
  X.sec?.forEach((s,n)=>{for(let i=0;i<4;i++){const sp={role:'song',peak:n>X.sec.indexOf('jam')};
    if(s==='jam')q.push(i%2?{...sp,pat:prev[(i>>1)%prev.length],jam:'me'}:{...sp,pat:prev[(i>>1)%prev.length],jam:'app',auto:[true,true],say:i?'':'내가 치면 따라 쳐 봐.'});
    else q.push({...sp,pat:s[i%s.length]})}if(s!=='jam')prev=[...new Set(s)]});
@@ -183,10 +183,10 @@ function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.c
  const B=run.bars[i];if(!B)return;
  if(B.role==='count')return off?0:snd.count(x,last);
  if(B.role==='song'){
-  if(B.out===1){if(b)return;snd.deong(x);snd.INST[1](x);snd.bass(x,48)}
+  if(B.out===1){if(b)return;snd.drum(0,x);snd.drum(1,x);snd.INST[1](x);snd.bass(x,48)}
   if(B.lead&&!off)snd.count(x,last);
   if(B.out==null)layers(i,b,Math.max(levelOf(run.chain),B.peak?2:0),.6);else if(B.out===0)layers(i,b,3,.8)}
- else if(B.role==='ens'){if(B.fin&&b)return;if(B.fin){snd.deong(x);snd.INST.forEach((f,k)=>{f(x);vis.push([k,x])});snd.pluck(x,72)}else{snd.tick(x,!b,.7);layers(i,b,B.inst)}}
+ else if(B.role==='ens'){if(B.fin&&b)return;if(B.fin){snd.drum(0,x);snd.drum(1,x);snd.INST.forEach((f,k)=>{f(x);vis.push([k,x])});snd.pluck(x,72)}else{snd.tick(x,!b,.7);layers(i,b,B.inst)}}
  else{if(!off)snd.tick(x,!b,run.early>=4?1.7:1);if(['prac','game'].includes(B.role))layers(i,b,levelOf(run.chain),.55)}
  /* 자동은 호랑이의 장구, 내 구슬은 작은 나무 소리(도움). 장구가 아니어서 놓치면 북이 빈 것이 들린다 */
  for(const k of[0,1])for(const q of B.pat[k])if(Math.floor(q)===b){const y=x+(q-b)*run.spb;if(['listen','ens','song'].includes(B.role)&&B.auto[k])snd.drum(k,y,.85);else if(B.voice&&!B.auto[k]&&B.role!=='sign')snd.wood(y,B.loud||run.loud?.55:.3)}}
@@ -238,9 +238,8 @@ function tap(k,t){
  const ok=kind==='hit';r.chain=chain(r.chain,ok);n.level=levelOf(r.chain);view.struck(k,t,kind);
  /* 거의 맞은 것은 조용한 북뿐. 혼내는 소리는 없다 */
  if(!ok)return snd.drum(k,null,.35);
- /* 맞으면 빠르든 늦든 시원하게: 북, 몸통, 가락의 그때 음. 호랑이는 치는 것과 상관없이 정박에 친다. 딱이면 종을 덤으로 */
- snd.drum(k);snd.boom(k);const m=noteAt(r.air,...inTune(n.bar,n.beat))+shift(r);snd.shine(m);if(!n.feel)snd.bell(m);
- if(r.notes.some(m=>m.k!==k&&m.s===n.s&&m.st==='hit'&&childs(m)))snd.deong(null,.8)}
+ /* 맞으면 빠르든 늦든 시원하게: 북, 가락의 그때 음. 호랑이는 치는 것과 상관없이 정박에 친다. 딱이면 종을 덤으로 */
+ snd.drum(k);const m=noteAt(r.air,...inTune(n.bar,n.beat))+shift(r);snd.shine(m);if(!n.feel)snd.bell(m)}
 /* 말풍선을 눌러 넘긴다 */
 function talkOn(t){const h=run?.halt;if(!h||paused||t-h.t<.4)return;say('');go(h.q(),t)}
 
@@ -358,7 +357,7 @@ ${cal?`<button id="tapHere">소리에 맞춰 여기를 치세요</button><p id="
 <h2>기록</h2>
 ${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${(rhythm(id)||PLAYS[id])?.name||id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
 <div class="row"><button data-a="${ask?'wipe':'ask'}">${ask?'정말 지우기':'기록과 진도 지우기'}</button>${ask?'<button data-a="no">그대로 두기</button>':''}</div>
-<h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>장구와 악기 소리는 모두 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
+<h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
  const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}
 let calMsg='';
 function calTick(t){while(cal.i<20&&cal.t0+cal.i*.6<t+.12){snd.tick(cal.t0+cal.i*.6,cal.i%4===0,1.3);cal.i++}
@@ -405,7 +404,7 @@ const step=t=>{if(cal)calTick(t);tick(t);render(t)};
 
 /* 자체 검사용: 시계를 손으로 돌린다 (?test). 허브의 tt.js처럼 이 컴퓨터에서만 */
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('test'))window.game={snd,step,tick,tap,pause,resume,start,goHome,enter,get P(){return P},set P(v){P=v},fresh,get run(){return run},get mode(){return mode},get sel(){return sel},set sel(v){sel=v},setTab,get L(){return L},btns,childs,view,place};
-if(snd.test.t==null)for(const x of Object.values(PLAYS))if(x.music)snd.ahead(x.music.src);
+if(snd.test.t==null)for(const f of[...snd.DRUMS,...TRACKS.flatMap(x=>x.music?.src||[])])snd.ahead(f);
 await view.loadTiger();$('wait').remove();enter('home');
 setInterval(()=>{if(snd.test.t==null&&mode!=='load'){const t=snd.now();if(cal)calTick(t);tick(t)}},25);
 const loop=()=>{if(snd.test.t==null)step(snd.now());requestAnimationFrame(loop)};loop();

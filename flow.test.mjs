@@ -53,8 +53,8 @@ async function play(id,how,{max=500,sign=false,p={},force,each,talk=true,skips=f
   if(b){if(B0!=null&&V.B<=B0)E('춤이 멈춤 '+b.role);B0=V.B;if(CHILD.includes(b.role)&&b.jam!=='app'&&b.out==null){if(!!V.spin!==r.chain>=4)E('이어 맞힌 만큼만 상모가 돎 '+b.role);for(const k of[0,1]){const w=r.notes.filter(n=>n.k===k&&!n.arm&&sc.notes.includes(n)).map(n=>r.t0+n.s);if(w.length&&Math.abs(V.arms[k].next-Math.min(...w))>1e-9)E('호랑이가 다음 음을 겨누지 않음 '+b.role)}}}
   if(b?.role==='listen'&&r.notes.some(n=>n.bar===b.i&&(G.childs(n)||!n.b.auto[n.k])))E('자동인데 내 구슬');
   for(const n of r.notes){if(n.st||done.has(n)||!G.childs(n)||n.bar<(r.resume??0))continue;const d=how(n);if(d==null)continue;if(s>=n.s+d-1e-6&&s<n.s+d+.3){done.add(n);played++;G.tap(n.k,Math.max(r.t0+n.s+d,T.t-DT))}}}
- /* 맞힌 것은 하나하나 몸통, 가락의 음이 함께. 톡과 툭은 이제 없다 */
- const cnt=x=>T.log.filter(y=>y[0]===x&&!(G.mode==='result'&&y[1]>T.t)).length;if(cnt('쾅')!==cnt('빛')||cnt('톡')||cnt('툭'))E('맞힌 소리 '+[cnt('쾅'),cnt('빛')]);hitsAll+=cnt('쾅');
+ /* 맞힌 것은 하나하나 북과 가락의 음이 함께. 톡과 툭은 이제 없다 */
+ const cnt=x=>T.log.filter(y=>y[0]===x&&!(G.mode==='result'&&y[1]>T.t)).length;const good=V.struck.filter(x=>x[0]==='hit').length;if(cnt('빛')>good||cnt('톡')||cnt('툭'))E('맞힌 소리 '+[cnt('빛'),good]);hitsAll+=cnt('빛');
  const res=G.run?.res||null;return{id,mode:G.mode,star:G.P.star[id],bars,roles:bars.filter((x,i)=>x!==bars[i-1]).join('>'),pass:!!G.P.pass[id],res,sec:Math.round(T.t-t0),log:G.P.log.at(-1),fails:G.P.fails[id]||0,says,nums,halts,played,held,stuck,drums:T.log.filter(x=>DRUM.includes(x[0])&&!(G.mode==='result'&&x[1]>=T.t-.02)).length,wood:T.log.filter(x=>x[0]==='나무').length,arm:V.arm,struck:V.struck.map(x=>x[0])}}
 const R=(...a)=>a.flatMap(([r,n=1])=>Array(n).fill(r)),gameOf=s=>R(['count'],['game',s.game]),againOf=s=>[...R(['ready']),...gameOf(s)],ALL=STAGES.map(s=>s.id);
 const setsOf=s=>s.prac?R(['count'],['prac',s.prac],['rest']):[],byId=id=>STAGES.find(s=>s.id===id);
@@ -171,5 +171,7 @@ for(const[d,t]of[[-.33,'조금 기다렸다 쳐 봐.'],[.33,'조금만 먼저 �
 /* 마지막 음을 맞음 폭 끝에서 쳐도 그 마디에 센다 */
 {const a=await play('2-3',n=>n.beat===3.75?.118:0,{p:{seen:{'2-3':true}}});ok(a.res?.all,'마지막 기 '+J(a.res));const b=await play('2-1',n=>n.beat===3.5?.178:0,{p:{seen:{'2-1':true}}});ok(b.res?.all,'마지막 두 '+J(b.res))}
 ok(cells>5000,'칸을 견준 음 '+cells);ok(tuned>10000&&hitsAll>2000,'가락 '+[tuned,hitsAll]);
-/* 모든 계단과 곡의 치는 마디에는 첫 박과 셋째 박에 받침이, 첫 박에 가락이 있다. 늦게 맞혀도(폭 안) 쾅과 빛은 그대로고 종만 없다 */
-for(const id of[...ALL,...Object.keys(SONGS)]){const a=await play(id,()=>.12,{p:seenP(id)}),r=G.run,b=x=>T.log.filter(y=>y[0]===x&&y[1]<=T.t).length;if(!SONGS[id]){for(const y of Object.values(r.bars))if(y.role==='game')for(const q of[0,2])ok(T.log.some(l=>l[0]==='베이스'&&Math.abs(l[1]-(r.t0+(y.i*4+q)*r.spb))<1e-6)&&(q||T.log.some(l=>l[0]==='가락'&&Math.abs(l[1]-(r.t0+y.i*4*r.spb))<1e-6)),id+' 가락이 빔 '+y.i)}ok(b('쾅')>8&&b('쾅')===b('빛')&&!b('딱'),id+' 늦게 맞힘 '+[b('쾅'),b('빛'),b('딱')])}console.table(out);console.log([...new Set(bad)].slice(0,40).join('\n'));assert.equal(bad.length,0);console.log('흐름 모두 통과');
+/* 앱의 차례(주고받기, 시범)에 바로 이어지는 첫 박은 폭 안에서 빨리 쳐도 맞는다. 앱의 차례가 끝나기를 기다리다 버리지 않는다 */
+for(const id of Object.keys(SONGS))for(const d of[0,.06,.12,.17]){const got=new Map();await play(id,n=>n.beat===0?-d:0,{each:(t,G)=>{for(const n of G.run?.notes||[])if(n.b.jam==='me'&&n.beat===0)got.set(n,n.st)}});ok(got.size>1&&[...got.values()].every(x=>x==='hit'),`${id} 앱 차례 다음 첫 박 ${d}초 빨리 `+J([...got.values()]))}
+/* 모든 계단과 곡의 치는 마디에는 첫 박과 셋째 박에 받침이, 첫 박에 가락이 있다. 늦게 맞혀도(폭 안) 빛은 그대로고 종만 없다 */
+for(const id of[...ALL,...Object.keys(SONGS)]){const a=await play(id,()=>.12,{p:seenP(id)}),r=G.run,b=x=>T.log.filter(y=>y[0]===x&&y[1]<=T.t).length;if(!SONGS[id]){for(const y of Object.values(r.bars))if(y.role==='game')for(const q of[0,2])ok(T.log.some(l=>l[0]==='베이스'&&Math.abs(l[1]-(r.t0+(y.i*4+q)*r.spb))<1e-6)&&(q||T.log.some(l=>l[0]==='가락'&&Math.abs(l[1]-(r.t0+y.i*4*r.spb))<1e-6)),id+' 가락이 빔 '+y.i)}ok(b('빛')>8&&!b('딱'),id+' 늦게 맞힘 '+[b('빛'),b('딱')])}console.table(out);console.log([...new Set(bad)].slice(0,40).join('\n'));assert.equal(bad.length,0);console.log('흐름 모두 통과');

@@ -1,5 +1,6 @@
 /* 소리 켜기 검사: node sound.test.mjs [iphone]. 가짜 AudioContext와 가짜 <audio>로 아이폰의 길을 본다 */
 import assert from'node:assert/strict';
+import fs from'node:fs';
 const log=[],on={},ctx=[],P=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
 const node=()=>new Proxy({gain:P(),frequency:P(),Q:P(),threshold:P(),ratio:P(),attack:P(),connect:x=>x,disconnect(){},start(){log.push('소리')},stop(){}},{set:(o,k,v)=>(o[k]=v,true)});
 let clock=0,frozen=false,outLat=0;globalThis.performance={now:()=>clock*1000};
@@ -22,6 +23,9 @@ const c=ctx[0];c.t=c.currentTime;frozen=true;for(let i=0;i<30;i++){clock+=.05;S.
 /* 반주 파일: 앱의 때에 맞춰 한 번만 튼다. 지연이 바뀌거나 멈춘 뒤에는 그 자리부터 다시 */
 {const st=[];AC.prototype.decodeAudioData=async()=>({duration:60,sampleRate:1000,getChannelData:()=>Float32Array.from({length:99},(_,i)=>i<50?0:.5)});AC.prototype.createBufferSource=()=>Object.assign({playbackRate:{value:1},connect:x=>x,start:(t,pos)=>st.push({t,pos}),stop:t=>st.at(-1).end=t});
  globalThis.fetch=async u=>({ok:!String(u).includes('none'),arrayBuffer:async()=>new ArrayBuffer(1)});assert.equal(await S.load('none.mp3'),false);assert.equal(await S.load('a.mp3'),true);S.setCalib(.1);
+ /* 고른 장구 소리: 두 파일을 풀어 두고, 치면 처음부터 바로 난다. 파일의 소리는 0.004초 안에 가장 커진다 */
+ for(const f of S.DRUMS)assert(await S.load(f));for(const k of[0,1]){const c=ctx.at(-1).currentTime;S.drum(k);assert(st.length===1&&st[0].t===c&&!st[0].pos,'장구 '+JSON.stringify(st));st.length=0;
+  const b=fs.readFileSync(new URL(S.DRUMS[k],import.meta.url)),i=b.indexOf('data')+8,v=Array.from({length:4410},(_,j)=>Math.abs(b.readInt16LE(i+j*2)));assert(v.indexOf(Math.max(...v))<.004*44100,S.DRUMS[k]+' 앞의 빈 소리')}
  const near=(a,b)=>Math.abs(a-b)<2e-3,x=S.now()+3,file=(i,h)=>{const o=st[i],c=ctx.at(-1);return o.pos-.05+(h-S.dev.lat-(clock-c.currentTime)-o.t)*1.5}; /* 귀에 h초에 들리는 파일의 자리 */
  const run=n=>{for(let i=0;i<n;i++){clock+=.025;S.track();S.music('a.mp3',x,8,1.5)}};run(200);assert(st.length===1&&near(file(0,x),8)&&near(file(0,x+10),23),JSON.stringify(st));
  S.setCalib(.2);run(20);assert(st.length===2&&near(file(1,x+10),23)&&st[0].end>0,'지연이 바뀜 '+JSON.stringify(st));
