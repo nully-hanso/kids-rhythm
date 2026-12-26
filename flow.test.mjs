@@ -13,6 +13,7 @@ const STUB=`const s=globalThis.stub;export const arms=s.arms;export const strike
 registerHooks({resolve:(s,c,n)=>s==='./stage.js'?{url:'stub:stage',format:'module',shortCircuit:true}:n(s,c),load:(u,c,n)=>u==='stub:stage'?{format:'module',source:STUB,shortCircuit:true}:u.endsWith('.js')?n(u,{...c,format:'module'}):n(u,c)});
 await import('./game.js');
 const{STAGES,SIGNS,SONGS,nameOf,BPM}=await import('./core.js');
+window.game.setTab('more');window.game.enter('home');
 const G=window.game,T=G.snd.test,DT=1/60,bad=[],out=[],ok=(c,m)=>{if(!c)bad.push(m)};T.t=1000;
 {const n=o=>Object.keys(o).join(),p=G.P,want={3:[.12,'','','','',0,'정간보','1-1'],4:[.12,'1-1,1-2','','','1-1',1,'정간보','1-3'],new:[null,'','','','',0,'정간보','1-1'],again:[.2,'1-1,1-2','1-3','1-4','1-1',1,'음표','1-2']}[CASE];
  const got=[p.calib,n(p.pass),n(p.fails),n(p.sign),n(p.inst),p.log.length,p.look,G.sel];ok(JSON.stringify(got)===JSON.stringify(want)&&!('all'in p),'옛 진도 '+CASE+JSON.stringify(got));

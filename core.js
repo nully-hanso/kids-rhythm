@@ -73,13 +73,41 @@ export const SIGNS={
  '3-1':[{say:'둘이 같이 선에 오면 덩!',pat:[[0],[0]],gap:[[],[]]}],
  '3-2':[{say:'빈칸은 틈!',pat:[[],[]],gap:[[0],[0]]}],
  '5-5':[{say:'반 칸 쉬고 덕!',pat:[[],[.5]],gap:[[],[0]]}]};
+/* ── 일곱 리듬(연습)과 연주하기 ── 앞의 서른네 단계와 다섯 곡은 "더 신나게"로 그대로 있다.
+   l, r 한 박 안의 자리(왼손 쿵, 오른손 덕). step 2면 두 박에 걸쳐 느리게, 같은 손으로. fine: 촘촘한 음의 폭을 좁힌다(notesOf) */
+const each=(label,l,r,step=1)=>{const at=a=>(step===1?FOUR:PEAR).flatMap(i=>a.map(x=>i+x*step));return Object.assign(bar(label,at(l),at(r)),{fine:step===1})},T=1/3,
+ pearA=bar('배',[0],[2]),appleA=bar('사과',PEAR,[1,3]),dung=bar('덩',[0],[0]);
+/* say 첫머리의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps 차례로 두 마디씩 칠 것 */
+const slowFast=(id,name,say,air,l,r)=>({id,name,say,air,steps:[each('느린 '+name,l,r,2),each(name,l,r)]});
+export const RHYTHMS=[
+ {id:'p1',name:'배',say:'배는 천천히! 쿵, 덕.',air:1,steps:[pearA]},
+ {id:'p2',name:'사과',say:'쿵 덕 쿵 덕! 사과.',air:2,steps:[appleA]},
+ {id:'p3',name:'앵두',say:'쿵덕 쿵덕! 앵두.',air:5,steps:[each('앵두',[0],[.5])]},
+ slowFast('p4','딸기','쿵은 길게, 덕은 짧게! 딸-기.',3,[0],[2*T]),
+ slowFast('p5','바나나','쿵덕덕! 바나나.',1,[0],[T,2*T]),
+ slowFast('p6','파인애플','쿵덕쿵덕! 파인애플.',4,[0,.5],[.25,.75]),
+ slowFast('p7','토마토','쉬고 덕쿵덕! 토마토.',5,[.5],[.25,.75])];
+export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
+/* 연습곡 여덟 마디. 앞의 셋은 오른손, 왼손, 함께, 번갈아, 덩. 뒤의 넷은 느리게, 제 빠르기, 사과와 바꿔, 섞어서(리듬 쿵 리듬 쿵), 덩 */
+const songOf=({name,steps:[a,b]})=>{const all=a.flat().sort((x,y)=>x-y),hand=(l,r)=>bar(name,l,r);
+ if(!b)return[hand([],all),hand([],all),hand(all,[]),hand(all,[]),hand(all,all),hand(all,all),a,dung];
+ const half=k=>b[k].filter(x=>Math.floor(x)%2===0);return[a,a,b,b,appleA,b,Object.assign(bar(name+' 쿵',[...half(0),1,3].sort((x,y)=>x-y),half(1)),{fine:true}),dung]};
+const[pear,apple,cher,straw,bana,pine,toma]=RHYTHMS.map(r=>r.steps.at(-1));
+/* 연주하기의 곡. need: 상자를 열어야 하는 연습들. bars면 그대로, sec면 앞의 다섯 곡과 같은 틀(도막마다 네 마디, 주고받기). big1은 song2의 앞 네 도막 */
+export const PLAYS={...Object.fromEntries(RHYTHMS.map((r,i)=>['e'+(i+1),{name:r.name+' 노래',need:[r.id],air:r.air,bars:songOf(r)}])),
+ big1:{name:'큰 연주 하나',need:['p1','p2','p3'],air:2,sec:SONGS.song2.sec.slice(0,4)},
+ big2:{name:'큰 연주 둘',need:['p1','p2','p3','p4','p5'],air:3,sec:[[straw,straw,apple,apple],[bana,bana,apple,apple],'jam',[pear,cher,straw,bana]]},
+ big3:{name:'큰 연주 셋',need:RHYTHMS.map(r=>r.id),air:4,sec:[[pine,pine,apple,apple],[toma,toma,apple,apple],'jam',[straw,bana,pine,toma]]}};
+export const opened=(id,box)=>!PLAYS[id]||PLAYS[id].need.every(p=>box[p]);
+/* 두 마디를 치면 다음으로 가는 비율, 못 넘겨도 다음으로 가는 묶음 수. 별 둘도 같은 비율 */
+export const HALF=.5,TRIES=2,half=g=>g.hit>=g.tot*HALF;
 /* 악보를 음표로 골랐을 때 달라지는 말. 모양을 부르는 말은 모두 여기에 짝이 있어야 한다 */
 export const NOTE={'파란 막대가 선에 오면 덕!':'파란 음표가 선에 오면 덕!','동그라미는 왼손, 쿵!':'빨간 건 왼손, 쿵!','빈칸은 쉬는 거야.':'쉼표는 쉬는 거야.','빈칸은 틈!':'쉼표는 틈!'};
 /* 통과한 이어 치기 계단을 다시 할 때: 같은 네 마디의 차례만 바꾼다. 딸기의 "기" 바로 뒤에 오른손이 또 나오면(16분 하나) 칠 수 없어 뺀다 */
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);
 /* 맞음 폭(초). 배와 사과만 나오는 묶음 1은 넓다. 딸기의 "기"만 좁다: 스윙(2:1)은 맞고 앵두처럼 고르게 치면 안 맞게. 거의 폭은 nearOf */
-export const winOf=id=>id[0]==='1'||id==='song1'?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
+export const winOf=id=>id[0]==='1'||['song1','p1','p2','e1','e2'].includes(id)?.28:id[0]>='3'&&id[0]<='9'?.17:.18;
 /* 이어 맞히기: 4, 8, 16번에서 한 단계씩 신난다. 놓치면 한 단계만 내려간다 */
 export const LEVELS=[4,8,16],levelOf=n=>LEVELS.filter(x=>n>=x).length,chain=(n,ok)=>ok?n+1:LEVELS[levelOf(n)-2]??0;
 export const nearOf=(win,spb)=>Math.min(win*1.5,spb/2);
@@ -88,8 +116,11 @@ const GI=.12;
 export const JUST=.07,feel=d=>Math.abs(d)<=JUST+1e-9?0:Math.sign(d);
 export const usesHand=(st,k)=>st.pat.some(p=>p[k].length>0);
 
+/* 일곱 리듬에서 옆 음(어느 손이든)이 .35박(0.3초) 안에 있으면 이 폭. 바나나의 오른손 간격 .286초의 절반보다 좁아 옆 음을 잡지 않고, 딸기를 앵두처럼 고르게(.143초 어긋남) 치면 안 맞는다 */
+export const TIGHT=.13;
+const close=(pat,b)=>pat.flat().some(x=>{const d=Math.abs(x-b);return d>1e-6&&Math.min(d,4-d)<.35});
 /* 마디 하나의 음. win은 폭이 다른 음에만 */
-export const notesOf=(pat,bar,spb)=>[0,1].flatMap(k=>pat[k].map(b=>({k,bar,beat:b,s:(bar*4+b)*spb,st:null,d:0,...b%1===.75&&{win:GI}})));
+export const notesOf=(pat,bar,spb)=>[0,1].flatMap(k=>pat[k].map(b=>({k,bar,beat:b,s:(bar*4+b)*spb,st:null,d:0,...pat.fine?close(pat,b)&&{win:TIGHT}:b%1===.75&&{win:GI}})));
 
 /* 친 것 하나를 가장 가까운 음 하나에 붙인다.
    hit 맞음 / early·late 거의 / extra 음의 반 박 안에 더 침 / rest 그 밖에 침(쉬는 박). 뒤의 둘은 bar로 어느 마디인지 알린다. 3.5박에 헛친 것도 그 마디의 것이다 */

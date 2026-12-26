@@ -77,3 +77,6 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 @media (max-height:480px){.big{min-height:52px;font-size:20px;padding:0 34px;border-radius:26px}#over .big{min-height:64px}#say:not(.slim){padding:10px 16px;border-radius:22px}}
 /* 폰 가로의 첫 화면: 시작은 오른쪽, 연습은 왼쪽, 둘 다 길 바로 위. 어른은 오른쪽 위 */
 @media (max-height:480px) and (orientation:landscape){#main.home :is(#go,#prac){position:fixed;bottom:var(--by);min-height:52px}#main.home #go{right:max(24px,env(safe-area-inset-right))}#main.home #prac{left:max(24px,env(safe-area-inset-left))}#adultBtn{top:max(12px,env(safe-area-inset-top));bottom:auto;min-height:52px}}
+/* 임시: 연습, 연주하기, 더 신나게. 첫 화면 시안이 정해지면 바꾼다 */
+#tabs{position:fixed;z-index:2;top:calc(var(--sys) + 14px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}#tabs button{padding:0 14px}#tabs button[aria-pressed=true]{background:#13284c;color:#fff;box-shadow:none}#tabs button:last-child{font-size:13px;padding:0 10px}
+.bead.shut{opacity:.45}#go:disabled{background:#8ba0bd;box-shadow:none;font-size:18px}

@@ -6,11 +6,11 @@ const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
 export const LOOKS=['정간보','음표'],INK='#13284c';
 /* 마디 하나를 음표로: [{b 때, len 길이(박), rest 쉼표인가}]. gap 기호 만나기에서 보일 쉬는 자리(없으면 한 마디를 다 적는다). 한 손만 떼어 연습하는 것은 두 손이 같은 리듬뿐이라 손은 가리지 않는다.
    적을 줄 모르는 리듬이면 null. 지어내지 않는다 */
-const CUT={'0':[[0,1]],'0,0.5':[[0,.5],[.5,.5]],'0,0.75':[[0,.75],[.75,.25]],'0.5':[[0,.5,1],[.5,.5]],'':[[0,1,1]]};
+const T=1/3,Q=.25,CUT={'0,0.33,0.67':[[0,T],[T,T],[2*T,T]],'0,0.67':[[0,2*T],[2*T,T]],'0,0.25,0.5,0.75':[[0,Q],[Q,Q],[.5,Q],[.75,Q]],'0.25,0.5,0.75':[[0,Q,1],[Q,Q],[.5,Q],[.75,Q]],'0':[[0,1]],'0,0.5':[[0,.5],[.5,.5]],'0,0.75':[[0,.75],[.75,.25]],'0.5':[[0,.5,1],[.5,.5]],'':[[0,1,1]]};
 export function values(pat,gap){
  const all=[...new Set(pat.flat())].sort((x,y)=>x-y);if(all.join()==='0,2')return[{b:0,len:2},{b:2,len:2}];
  const out=[];for(let i=0;i<4;i++){const on=all.filter(x=>Math.floor(x)===i).map(x=>x-i);if(gap&&!on.length&&!gap.flat().includes(i))continue;
-  const c=CUT[on.join()];if(!c)return null;out.push(...c.map(([d,len,rest])=>({b:i+d,len,...rest&&{rest:true}})))}
+  const c=CUT[on.map(x=>+x.toFixed(2)).join()];if(!c)return null;out.push(...c.map(([d,len,rest])=>({b:i+d,len,...rest&&{rest:true}})))}
  return out}
 
 /* beat 한 박의 폭, h 악보의 높이에서 음의 크기를 정한다. 딸기의 "기"와 다음 "딸"(.25박)이 떨어지는 데까지만 넓다 */
@@ -25,6 +25,12 @@ export function sign(g,look,z,x,y,k,half){g.fillStyle=g.strokeStyle=HUE[k];
 const REST=globalThis.Path2D&&new Path2D('M-10-58L17-22C-3-2-1 8 23 36C-1 25-20 36 5 62C-34 46-32 9 5 21L-15-7C5-25 4-36-10-58Z');
 /* 음표에만: 한 박 안의 쉼표, 묶는 줄, 16분의 짧은 줄, 점8분의 점, 혼자인 8분의 꼬리. x 그 박의 선, vs 그 박의 values(때는 0~1) */
 export function ties(g,z,beat,x,y,vs){const{u,v}=z,s=Math.max(1.5,5*u)/2,t=y+TOP*v,stem=n=>x+n.b*beat+SX*u;g.fillStyle=INK;const[a,b]=vs;
+ /* 셋이나 넷으로 나눈 박: 첫 기둥에서 끝 기둥까지 묶고, 16분이면 두 줄, 셋잇단이면 위에 3 */
+ const trip=vs.length>1&&vs.at(-1).len===T,ns=vs.filter(n=>!n.rest);
+ if(trip){g.font=`700 ${Math.max(10,46*u)}px sans-serif`;g.textAlign='center';g.fillText('3',(stem(ns[0])+stem(ns.at(-1)))/2,t-8*v)}
+ if(ns.length>2){const l=stem(ns[0])-s,w=stem(ns.at(-1))+s-l;g.fillRect(l,t,w,18*v);if(!trip)g.fillRect(l,t+30*v,w,16*v);
+  if(a.rest){g.save();g.translate(x,y+LOW*v);const c=Math.min(1.6875*u,1.25*v);g.scale(c,c);g.strokeStyle=INK;g.lineWidth=6;g.lineCap='round';for(const[p,q]of[[0,0],[-7,24]]){g.beginPath();g.arc(p-13,q-22,9,0,7);g.fill();g.beginPath();g.moveTo(p-13,q-14);g.quadraticCurveTo(p+6,q-10,p+17,q-28);g.stroke()}g.beginPath();g.moveTo(20,-28);g.lineTo(-6,42);g.stroke();g.restore()}
+  return}
  if(a.rest){g.save();g.translate(x,y+LOW*v);const c=Math.min(1.6875*u,1.25*v);g.scale(c,c);
   if(!b)g.fill(REST);else{g.beginPath();g.arc(-13,-22,10,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(-13,-14);g.quadraticCurveTo(8,-10,20,-28);g.lineTo(0,36);g.stroke()}
   g.restore();if(!b)return;
