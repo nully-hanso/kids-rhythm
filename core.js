@@ -76,14 +76,14 @@ export const SIGNS={
 /* ── 일곱 리듬(연습)과 연주하기 ── 앞의 서른네 단계와 다섯 곡은 "더 신나게"로 그대로 있다.
    l, r 한 박 안의 자리(왼손 쿵, 오른손 덕). fine: 촘촘한 음의 폭을 좁힌다(notesOf). slow: 박이 절반 빠르기인 마디. 제 빠르기의 앞 두 박이 한 마디에 펴진다 */
 const each=(label,l,r)=>Object.assign(bar(label,...[l,r].map(a=>FOUR.flatMap(i=>a.map(x=>i+x)))),{fine:true}),
- slowOf=f=>Object.assign(bar('느린 '+f.label,...f.map(h=>h.filter(x=>x<2).map(x=>x*2))),{slow:f}),T=1/3,
+ slowOf=(f,from=0)=>Object.assign(bar('느린 '+f.label,...f.map(h=>h.filter(x=>x>=from&&x<from+2).map(x=>(x-from)*2))),{slow:f,from}),T=1/3,
  pearA=bar('배',[0],[2]),appleA=bar('사과',PEAR,[1,3]);
-/* name은 부모와 우리끼리의 이름이다. 화면과 소리에는 내보내지 않고 기호 그림(star.js의 pat)과 소리(soundOf)로 부른다. say 첫머리의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps 차례로 두 마디씩 칠 것 */
-const slowFast=(id,name,say,air,l,r)=>{const f=each(name,l,r);return{id,name,say,air,steps:[slowOf(f),f]}};
+/* name은 부모와 우리끼리의 이름이다. 화면과 소리에는 내보내지 않고 기호 그림(star.js의 pat)과 소리(soundOf)로 부른다. say 호랑이가 보여 주기 전의 말, air 깔리는 가락(tunes.js. 셋으로 나누는 리듬에는 반 박의 음이 없는 1과 3만), steps [천천히, 제 빠르기]. 배는 두 박에 하나라 천천히 치면 한 마디에 하나씩: 쿵 마디와 덕 마디(next) */
+const R=(id,name,say,air,f)=>({id,name,say,air,steps:[slowOf(f),f]}),slowFast=(id,name,say,air,l,r)=>R(id,name,say,air,each(name,l,r));
 export const RHYTHMS=[
- {id:'p1',name:'배',say:'쿵, 덕.',air:1,steps:[pearA]},
- {id:'p2',name:'사과',say:'쿵 덕 쿵 덕!',air:2,steps:[appleA]},
- {id:'p3',name:'앵두',say:'쿵덕 쿵덕!',air:5,steps:[each('앵두',[0],[.5])]},
+ {...R('p1','배','이번에는 쿵, 덕!',1,pearA),steps:[Object.assign(slowOf(pearA),{next:slowOf(pearA,2)}),pearA]},
+ R('p2','사과','쿵 덕 쿵 덕!',2,appleA),
+ R('p3','앵두','쿵덕 쿵덕!',5,each('앵두',[0],[.5])),
  slowFast('p4','딸기','쿵은 길게, 덕은 짧게!',3,[0],[2*T]),
  slowFast('p5','바나나','쿵덕덕!',1,[0],[T,2*T]),
  slowFast('p6','파인애플','쿵덕쿵덕!',4,[0,.5],[.25,.75]),
@@ -92,11 +92,26 @@ export const RHYTHMS=[
 export const swings=p=>(p.slow||p).flat().some(x=>Math.abs(x%1-2*T)<1e-6);
 /* 리듬을 소리로: '쿵덕 쿵덕 쿵덕 쿵덕'. 박마다 띄고, 박의 첫머리가 비면 '읏' */
 export const soundOf=p=>FOUR.map(i=>{const on=[...new Set(p.flat())].filter(x=>Math.floor(x)===i).sort((a,b)=>a-b);return on.length?(on[0]>i?'읏':'')+on.map(x=>p[0].includes(x)?p[1].includes(x)?'덩':'쿵':'덕').join(''):''}).filter(Boolean).join(' ');
-/* 첫 연습에서 한 번: 말 한 마디, 하나 쳐 보기 한 마디. 음은 넷째 박에 있어 글(till 박까지)이 사라진 뒤에 들어온다 */
-export const TRY=[{say:'동그라미는 쿵!',pat:[[3],[]]},{say:'파란 줄은 덕!',pat:[[],[3]]},{say:'겹쳐 있으면 덩!',pat:[[3],[3]]}],TILL=2.4;
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={rest:{say:'빈칸은 쉬는 거야.',old:['1-1']},dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
 export const rhythm=id=>RHYTHMS.find(r=>r.id===id);
+/* ── 연습의 차례 ── 처음 만나는 사람에게 소개하듯: 호랑이가 말하고(say), 크게 보여 주고(near 0 왼쪽, 1 오른쪽, 2 가운데), 같이 친다.
+   걸음 하나는 {head 먼저 나오는 마디, pats 아이가 칠 마디, x 칠 마디에 붙는 것(한 손만이면 off), all 같이 연주}. 반 넘게 맞히거나 두 번 치면 다음 걸음.
+   meet이면 쿵, 덕, 덩을 그림(pic)과 함께 소개한다. 첫 연습은 언제나, 다른 연습은 아직 기호를 모를 때 */
+export const HELLO='안녕! 같이 장구 치자.',MEET=['쿵이야. 쿵은 왼손으로 쳐.','덕이야. 덕은 오른손으로 쳐.','겹치면 덩! 두 손으로 같이 쳐.'],MORE='이어서 쳐 보자!',AGAIN='한 번 더 쳐 보자!',JOY='같이 치니까 정말 신난다!';
+/* 한 손만: 첫째와 셋째 박의 것만 남겨 다음 음을 볼 틈을 준다. 그 박에 없으면(사과의 덕) 있는 대로 */
+export const oneHand=(f,k)=>{const a=f[k].filter(x=>Math.floor(x)%2===0),h=a.length?a:f[k];return Object.assign(bar((k?'덕만 ':'쿵만 ')+f.label,k?[]:h,k?h:[]),{fine:f.fine})};
+export function lesson(p,meet,tips=[]){
+ const[slow,f]=p.steps,TWO=[bar('쿵만',PEAR,[]),bar('덕만',[],PEAR),bar('덩덩',PEAR,PEAR)],ONLY=[{off:[false,true]},{off:[true,false]},{}],pair=q=>[q,q.next||q],
+  tell=(say,o)=>({role:'ready',intro:true,say,...o}),show=(pat,near)=>({role:'listen',pat,auto:[true,true],voice:true,near,slow:!!pat.slow}),
+  intro=k=>({head:[tell(MEET[k],{pic:k,...ONLY[k]}),tell(MEET[k],{pic:k,...ONLY[k]}),{...show(TWO[k],k),...ONLY[k]},tell(MORE,ONLY[k])],pats:pair(TWO[k]),x:ONLY[k]}),
+  hand=k=>({head:[tell(k?'덕만 쳐 보자!':'쿵만 쳐 보자!',ONLY[k])],pats:pair(oneHand(f,k)),x:ONLY[k]}),
+  see=[...tips,tell(p.say),show(slow.next?f:slow,2)],both=[{head:[tell('천천히 쳐 보자!',{slow:true})],pats:pair(slow)},{head:[tell('이제 조금 빠르게!')],pats:pair(f)}],
+  first=p.id==='p1',[l,r]=first?TWO:[0,1].map(k=>oneHand(f,k)),end=bar('끝',PEAR,[2]),
+  /* 같이 연주: 여덟 마디. 다른 연습은 한 손의 마디를 사이에 넣어 숨을 돌린다 */
+  all={head:[tell('같이 연주하자!')],pats:first?[l,l,r,r,f,f,bar('섞어서',PEAR,[1,2]),end]:[l,r,f,f,l,r,f,end],all:true};
+ if(meet){both[0].head.unshift(...see);return[{...intro(0),head:[tell(HELLO,{hello:true}),...intro(0).head]},intro(1),...both,intro(2),all]}
+ return[{...hand(0),head:[...see,...hand(0).head]},hand(1),...both,all]}
 /* ── 연주하기: 노래 둘, 노래마다 도 개 걸 윷 모 ──
    단계는 도막 넷과 끝을 갖고, 노래(TRACKS)가 곡의 흐름에 맞춰 늘어놓는다. 도막은 네 마디이고 [잔잔하게, 자라며, 후렴, 가장 신나게]의 차례로 음이 많아진다. 끝은 한 마디: 쿵, 그리고 곡의 마지막 한 방에 덩.
    딸기, 바나나, 파인애플, 토마토 바로 뒤에는 첫 박이 오른손인 마디를 두지 않는다(오른손이 너무 잇달아 온다) */
@@ -127,7 +142,7 @@ export const HALF=.5,TRIES=2,half=g=>g.hit>=g.tot*HALF,
  /* 연주의 별 둘: 반 넘게 맞히고, 헛친 것이 맞힌 것의 절반을 넘지 않는다 */
  played=g=>half(g)&&g.over<=g.hit/2;
 /* 악보를 음표로 골랐을 때 달라지는 말. 모양을 부르는 말은 모두 여기에 짝이 있어야 한다 */
-export const NOTE={'동그라미는 쿵!':'빨강은 쿵!','파란 줄은 덕!':'파랑은 덕!','겹쳐 있으면 덩!':'같이 있으면 덩!','파란 막대가 선에 오면 덕!':'파란 음표가 선에 오면 덕!','동그라미는 왼손, 쿵!':'빨간 건 왼손, 쿵!','빈칸은 쉬는 거야.':'쉼표는 쉬는 거야.','빈칸은 틈!':'쉼표는 틈!'};
+export const NOTE={'겹쳐 있으면 덩!':'같이 있으면 덩!','파란 막대가 선에 오면 덕!':'파란 음표가 선에 오면 덕!','동그라미는 왼손, 쿵!':'빨간 건 왼손, 쿵!','빈칸은 쉬는 거야.':'쉼표는 쉬는 거야.','빈칸은 틈!':'쉼표는 틈!'};
 /* 통과한 이어 치기 계단을 다시 할 때: 같은 네 마디의 차례만 바꾼다. 딸기의 "기" 바로 뒤에 오른손이 또 나오면(16분 하나) 칠 수 없어 뺀다 */
 export function orders(pat){const out=[],seen=new Set([pat.map(nameOf).join()]),rec=(a,b)=>{if(!b.length){const k=a.map(nameOf).join();if(!seen.has(k)){seen.add(k);if(a.every((p,i)=>p!==berry||!a[(i+1)%a.length][1].includes(0)))out.push(a)}}b.forEach((x,i)=>rec([...a,x],b.filter((_,j)=>j!==i)))};rec([],pat);return out}
 export const stage=id=>STAGES.find(s=>s.id===id);

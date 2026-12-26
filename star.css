@@ -25,7 +25,7 @@
 /* 임시: 윷가락(연주하기의 단계, 새로 열린 단계) */
 .yut .flat{fill:#fbe9c6;stroke:#8a5a2b;stroke-width:2}.yut .back{fill:#a86a35;stroke:#6e421c;stroke-width:2}.yut path{fill:none;stroke:#fbe9c6;stroke-width:2;stroke-linecap:round}
 #map .yut{position:absolute;left:50%;top:50%;width:calc(var(--s)*.62);transform:translate(-50%,-50%);transition:transform .2s;pointer-events:none}#map .now .yut{transform:translate(-50%,-50%) scale(1.5)}
-#say .yut{height:1.5em;margin-left:.4em;vertical-align:middle}
+#say .yut,#go .yut{height:1.3em;width:1.7em;margin-left:.4em;vertical-align:middle}
 .bead.play::before{background:#fff8ea!important}
 @media (prefers-reduced-motion:reduce){#map .yut{transition:none}}
 /* 임시: 리듬의 한 마디 그림. 첫 화면에서는 고른 구슬만 넓어지며 보인다 */
