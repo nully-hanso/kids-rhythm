@@ -44,6 +44,10 @@ export function ties(g,z,beat,x,y,vs){const{u,v}=z,s=Math.max(1.5,5*u)/2,t=y+TOP
   const X=stem(b)-s;g.beginPath();g.moveTo(X,t);g.bezierCurveTo(X+4*u,t+34*v,X+46*u,t+44*v,X+30*u,t+92*v);g.bezierCurveTo(X+36*u,t+58*v,X+14*u,t+46*v,X,t+40*v);g.fill();return}
  if(!b)return;const l=stem(a)-s,r=stem(b)+s;g.fillRect(l,t,r-l,18*v);
  if(b.len===.25){g.fillRect(r-36*u,t+30*v,36*u,16*v);g.beginPath();g.arc(x+(SX+24)*u,y+HEAD[0]*v,Math.max(2.5,9*u),0,7);g.fill()}}
+/* 카드의 한 마디를 음표로. 쓰는 그림은 악보와 같다. c 화면의 크기를 가진 캔버스 */
+export function drawBar(c,pat){const q=Math.min(globalThis.devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight,g=c.getContext('2d'),beat=w/4.3,z=sizes(beat,Math.min(h*1.6,387)),y=h/2+12*z.v,X=b=>beat*(b+.42),vs=values(pat),half=vs[0].len===2;c.width=w*q;c.height=h*q;g.scale(q,q);
+ if(!half)for(let i=0;i<4;i++)ties(g,z,beat,X(i),y,vs.filter(v=>v.b>=i&&v.b<i+1).map(v=>({...v,b:v.b-i})));
+ for(const k of[0,1])for(const b of pat[k])sign(g,'음표',z,X(b),y,k,half)}
 /* 지나간 음은 옅어진다. s 때에서 지난 박 */
 const cl=x=>Math.min(1,Math.max(0,x)),seen=s=>s<0?1:1-.75*cl((s-.1)/.4);
 /* 거의 맞은 것: 음이 빠르면 위로, 늦으면 아래로 옅게 사라진다. s 친 뒤의 초 */

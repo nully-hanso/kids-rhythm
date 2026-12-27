@@ -11,6 +11,11 @@ const SHAPE=[['세모',poly(3,63,57)],['네모',poly(4,50,64)],['오각형',poly
 export const shapeOf=i=>SHAPE[i][0],badge=i=>`<svg class="badge" viewBox="0 0 100 100" role="img" aria-label="${shapeOf(i)}"><polygon points="${SHAPE[i][1]}"/></svg>`;
 /* 소개하는 그림: 쿵, 덕, 덩 하나를 크게. k 0 쿵, 1 덕, 2 덩. 음표는 바로 뒤 시범의 음(한 박)과 같은 찬 머리 */
 export const signPic=(k,look)=>{const on=[k!==1,k!==0];return`<svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${look==='음표'?`<path d="M64 8V${on[0]?78:42}" stroke="#13284c" stroke-width="5"/>`+[78,42].map((y,i)=>on[i]?`<ellipse cx="47" cy="${y}" rx="20" ry="14" transform="rotate(-18 47 ${y})" fill="${HUE[i]}"/>`:'').join(''):(on[0]?`<circle cx="50" cy="50" r="33" fill="none" stroke="${HUE[0]}" stroke-width="13"/>`:'')+(on[1]?`<rect x="42" y="2" width="16" height="96" fill="${HUE[1]}"/>`:'')}</svg>`};
+/* 카드에 넣는 치는 것 한 마디: 동그라미 쿵, 막대 덕, 겹치면 덩, 점은 쉼. 나눈 박은 조금 작게 그리고 자리를 더 준다 */
+const mk=c=>'·~'.includes(c)?'<circle cx="10" cy="20" r="2.6" fill="#8ba0bd"/>':(c!=='덕'?'<circle cx="10" cy="20" r="7.4" fill="none" stroke="#e0282c" stroke-width="4"/>':'')+(c!=='쿵'?'<rect x="7.5" y="5" width="5" height="30" rx="1" fill="#1264e6"/>':'');
+export const barPic=s=>{let x=0;const g=s.split(' / ').map(b=>{const k=b.length>1?.75:1,at=x;x+=20*k*b.length;return[...b].map((c,i)=>`<g transform="translate(${at+20*k*i} ${20-20*k}) scale(${k})">${mk(c)}</g>`).join('')}).join('');return`<svg class="bar" viewBox="0 0 ${x} 40" aria-hidden="true">${g}</svg>`};
+/* 카드의 별 셋 */
+export const starRow=n=>[0,1,2].map(i=>`<s${i<n?' class="on"':''}><svg viewBox="0 0 24 24"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z"/></svg></s>`).join('');
 /* 끝난 화면에 들어온 뒤 별이 켜지는 때(초). 합주의 둘째, 셋째, 넷째 박에 하나씩. 소리도 이때 낸다 */
 export const lightAt=(n,spb)=>[1,2,3].slice(0,n).map(b=>b*spb);
 /* 임시: 연습의 상자. 그림이 오면 이것만 바꾼다 */

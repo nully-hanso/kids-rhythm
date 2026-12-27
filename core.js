@@ -85,7 +85,7 @@ export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐
 export const cheer=(i,just)=>{if(i===2&&!just)i=0;return[CHEER[i],(i+1)%3]};
 /* one 새 리듬: [소개 한 줄, 치는 것, 붙는 것(pic 그림 0 쿵 1 덕 2 덩)]. 둘이면 이어서 하나 더(묶음에서는 번호 뒤에 b).
    mix 묶음 연습: 앞에서 배운 번호만 적는다. 앞에 없는 번호면 여기서 바로 멈춘다 */
-const PAT={},one40=(no,...parts)=>({id:'n'+no,parts:parts.map(([say,s,o],i)=>({say,pat:PAT[no+(i?'b':'')]=beats(s),...o}))}),
+const PAT={},one40=(no,...parts)=>({id:'n'+no,parts:parts.map(([say,s,o],i)=>({say,text:s,pat:PAT[no+(i?'b':'')]=beats(s),...o}))}),
  mix40=(no,...sets)=>({id:'n'+no,sets:sets.map(s=>s.split(' + ').map(r=>{if(!PAT[r])throw Error(no+': 아직 안 배운 '+r);return PAT[r]}))});
 export const PRACTICE=[
  one40('1-1',['덕이야. 덕은 오른손으로 쳐.','덕 / 덕 / 덕 / 덕',{pic:1}]),
@@ -130,7 +130,9 @@ export const PRACTICE=[
  mix40('5-7','1-5 + 5-5 + 5-6 + 2-3','2-7 + 5-5 + 5-2 + 2-2','2-8 + 5-1 + 5-5 + 5-6')];
 export const practice=id=>PRACTICE.find(p=>p.id===id);
 /* 화면에서는 작은 연습 1 ~ 40. 도형마다의 연습은 저장 이름의 앞 숫자(1 세모 ~ 5 하트) */
-export const noOf=id=>PRACTICE.findIndex(p=>p.id===id)+1,groupOf=id=>id[1]-1,GROUPS=[0,1,2,3,4].map(g=>PRACTICE.filter(p=>groupOf(p.id)===g).map(p=>p.id));
+export const noOf=id=>PRACTICE.findIndex(p=>p.id===id)+1,groupOf=id=>id[1]-1,GROUPS=[0,1,2,3,4].map(g=>PRACTICE.filter(p=>groupOf(p.id)===g).map(p=>p.id)),
+ /* 작은 연습의 다섯 무리: 이름과, 거기서 배우는 한 마디 */
+ SMALL=[['쿵과 덕','쿵 / 덕 / 쿵 / 덕'],['쉬기와 덩','덩 / · / 덩 / ·'],['한 박에 두 번','쿵 / 덕 / 쿵덕 / 쿵'],['빠른 손','쿵 / 덕 / 쿵덕쿵덕 / 쿵'],['한 박에 세 번','쿵 / 덕 / 쿵덕덕 / 쿵']];
 /* 깔리는 가락(tunes.js). 셋으로 나누는 하트에는 반 박의 음이 없는 것(1이나 3)만 */
 export const airOf=id=>[1,2,5,4,3][groupOf(id)];
 /* 작은 연습의 차례. 걸음 하나는 {head 말과 호랑이의 시범, again 다시 보여 줄 시범, pats 아이가 칠 마디, x 모든 마디에 붙는 것(안 쓰는 손 off, 가락 mel)}.
@@ -182,14 +184,12 @@ mini(3,'윌리엄 텔','tell',.0125,'aamdccaa',{a:'3-3 4-4',m:'4-2 3-2',d:'3-7 2
 mini(4,'호두까기 인형 행진곡','nutcracker',.0125,'abaa',{a:'3-2 3-2 3-3 4-1',b:'3-2 3-2 3-7 4-4'},TA);
 mini(4,'성자의 행진','saints',.0141,'abcdabcd',{a:'3-3 4-4',b:'3-7 2-3',c:'3-6 3-2',d:'3-5 4-5'},TA);
 Object.assign(PLAYS,Object.fromEntries(minis.flat()));
-/* 연주하기에 보이는 것의 차례: 도형의 두 곡, 육각형 뒤에 눈산 대모험, 하트 뒤에 꼬마 호랑이. 긴 노래의 다른 단계는 자료로만 남아 있다 */
 export const LONG=['g1-5','g2-4'];PLAYS['g2-4'].need=GROUPS[3].at(-1);PLAYS['g1-5'].need=GROUPS[4].at(-1);
-export const SHOWN=minis.flatMap((m,g)=>[...m.map(x=>x[0]),...LONG.filter(id=>PLAYS[id].step===g)]);
 /* ── 곡 연습: 레벨 열다섯, 저마다 연습 셋 ── 노래의 두 마디 구간을 하나씩 배우고, 잇고, 끝까지 친다. 한 연습 안에서는 시작의 말 뒤로 누를 것이 없고 박이 멈추지 않는다.
    말의 번호에는 줄이 '13-'에서 바뀌지 않게 하는 글자(\u2060)가 있다. order 구간의 차례(같은 가락은 같은 글자, 같은 리듬). 구간의 자리는 그 글자가 처음 나오는 곳. play 완주하면 열리는 연주: 여덟은 위의 악보를 그대로 나눠 쓰고, 구간마다 리듬을 적은 것은 그것으로 배운다. 그 가운데 위에 없는 연주 여섯은 여기서 만든다.
    레벨 1의 리듬은 먼저 정한 것이라 연주 s1-1의 악보와 다르다.
    sets의 rows 차례: learn 배우기(호랑이 한 번, 아이 두 번), join 이어 치기(order 안에서 이어지는 자리여야 한다), whole 한 곡 전체(박 소리 없이 노래만). 연습마다 마지막 차례 뒤에 노래의 끝 마디와 덩이 온다. done 끝의 말
-   up 끝 마디를 키우는 배수: 작은 별은 마지막 울림이 앞 마디보다 9데시벨 작다. 다른 곡은 그대로 크다. pic 카드의 그림(img/), 없으면 빈 자리 */
+   up 끝 마디를 키우는 배수: 작은 별은 마지막 울림이 앞 마디보다 9데시벨 작다. 다른 곡은 그대로 크다. pic 카드의 그림(img/) */
 const obj=s=>s+((s.charCodeAt(s.length-1)-0xAC00)%28?'을':'를');
 /* 구간 수에 따라 연습 셋으로: 둘 [a 한 번 더][b 잇기](한 번 더는 끝의 덩이 내려올 틈을 준다), 셋 [a b 잇기][c 잇기], 넷 [a b 잇기][c d 잇기], 그리고 완주. all 셋일 때 이어 칠 자리 */
 const setsOf=(n,all)=>[...n===2?[[{learn:'a'},{join:'a',times:1,cue:'한 번 더!'}],[{learn:'b'},{join:'ab'}]]:[[{learn:'a'},{learn:'b'},{join:'ab'}],n===3?[{learn:'c'},{join:all}]:[{learn:'c'},{learn:'d'},{join:'cd'}]]].map(r=>r.map(x=>x.join?{times:2,cue:'이어서!',...x}:x));
@@ -200,14 +200,14 @@ export const SONGLV=[
  ['작은 별','twinkle',1,'abccab','s2-3',{a:'2-1 2-2',b:'1-5 2-3',c:'2-6 2-3'}],
  ['나비야','butterfly',1,'abcb','s2-2'],
  ['환희의 송가','joy',1,'abcb','s2-4',{a:'2-8 2-4',b:'2-8 2-2',c:'2-1 2-7'}],
- ['놀람 교향곡','',2,'abababab','s3-1'],
- ['캉캉','',2,'abcdabab','s3-2'],
+ ['놀람 교향곡','surprise',2,'abababab','s3-1'],
+ ['캉캉','cancan',2,'abcdabab','s3-2'],
  ['나비야','butterfly',2,'abcb','s3-3',{a:'3-6 3-2',b:'3-6 2-3',c:'3-1 3-7'}],
- ['라데츠키 행진곡','',3,'abacabac','s4-1'],
- ['윌리엄 텔','',3,'aabcddaa','s4-2'],
- ['캉캉','',3,'abcdabab','s4-3',{a:'4-7 3-3',b:'4-7 4-4',c:'4-5 3-7',d:'4-5 4-1'}],
- ['호두까기 인형 행진곡','',4,'abacabab','s5-1'],
- ['성자의 행진','',4,'abcdabcd','s5-2'],
+ ['라데츠키 행진곡','radetzky',3,'abacabac','s4-1'],
+ ['윌리엄 텔','tell',3,'aabcddaa','s4-2'],
+ ['캉캉','cancan',3,'abcdabab','s4-3',{a:'4-7 3-3',b:'4-7 4-4',c:'4-5 3-7',d:'4-5 4-1'}],
+ ['호두까기 인형 행진곡','nutcracker',4,'abacabab','s5-1'],
+ ['성자의 행진','saints',4,'abcdabcd','s5-2'],
  ['작은 별','twinkle',4,'abccab','s5-3',{a:'4-2 4-4',b:'4-7 3-7',c:'4-5 4-6'}]].map(([name,pic,shape,order,play,units],i)=>{
   let bars=PLAYS[play]?.bars;
   if(units){bars=[...order].flatMap(k=>units[k].split(' ').map(no=>PAT[no]));if(!PLAYS[play]){const was=Object.values(PLAYS).find(x=>x.name===name),all=PRACTICE.filter(p=>groupOf(p.id)<=shape).flatMap(p=>(p.parts||[]).map(x=>x.pat));if(bars.some(b=>!all.includes(b)))throw Error(name+': 아직 안 배운 리듬');
@@ -218,6 +218,8 @@ export const SONGLV=[
    says=[['앞부분부터 배워 보자.','앞부분을 다 배웠어!'],[n===4?'뒷부분도 배워 보자.':'새로 하나 배우고 이어 보자.','이제 한 곡을 칠 수 있어!'],['한 곡을 다 쳐 보자.',obj(name)+' 끝까지 쳤어!']];
   if(!i)says[0][0]='덕은 오른손, 쿵은 왼손! 마지막은 두 손으로 덩!';
   L.sets=[...setsOf(n,all),[{join:order,times:1,cue:'처음부터 끝까지!',whole:true}]].map((rows,k)=>({id:'lv'+no(k),no:no(k),level:L,say:`${name} ${i+1}\u2060-\u2060${k+1}! ${says[k][0]}`,done:says[k][1],rows}));return L});
+/* 연주하기에 보이는 것의 차례: 레벨 열다섯의 곡, 그 뒤에 레벨에 없는 메리의 어린 양 네모(전에 받은 별이 있을 수 있다)와 긴 노래 둘. 긴 노래의 다른 단계는 자료로만 남아 있다 */
+export const SHOWN=[...SONGLV.map(l=>l.play),'s2-1',...LONG];
 export const LVSETS=SONGLV.flatMap(l=>l.sets),lvOf=id=>LVSETS.find(x=>x.id===id),
  /* 곡을 누르면 갈 연습: 아직 안 한 번호, 다 했으면 처음 */
  lvNext=(l,P)=>(l.sets.find(x=>!P.box[x.id])||l.sets[0]).id,
