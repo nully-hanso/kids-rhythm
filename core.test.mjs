@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
 import{spec,home,menu,AT,SEE}from'./layout.js';
-import{values}from'./score.js';
+import{values,lowest}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
  for(let b=0;b<st.game;b++){notes.push(...notesOf(pat[b%pat.length],b,spb));T.push(newTally())}
@@ -86,10 +86,11 @@ const hit=(a,b)=>a.x<b.x+b.w-.5&&b.x<a.x+a.w-.5&&a.y<b.y+b.h-.5&&b.y<a.y+a.h-.5;
 assert(AT===.15&&SEE.l===5&&SEE.p===3.75);
 for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[1180,820],[820,1180],[1024,768],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]]){const L=spec(W,H,s),t=`${W}x${H} `,K=L.score,z=K.z;
  const box={문:{x:s.l+12,y:L.sys+8,w:64,h:64},멈춤:{x:W-s.r-76,y:L.sys+8,w:64,h:64},악보:{x:0,y:K.top-8,w:W,h:K.h+16},호랑이:{x:W/2-1.6*L.u,y:L.foot-4.25*L.u,w:3.2*L.u,h:4.25*L.u}};
- L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.24,y:p.y-p.r*1.24,w:p.r*2.48,h:p.r*2.48});
+ L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.2,y:p.y-p.r*1.2,w:p.r*2.4,h:p.r*2.4});
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}
- /* 보여 줄 때 커진 북은 튀어 오를 때도 화면 안, 악보와 호랑이(채까지)와 다른 북에 닿지 않는다 */
- {const q=L.pads.map(p=>{const r=p.r*1.2*1.14*p.big;return{x:p.x-r,y:p.y-r,w:2*r,h:2*r}});assert(L.pads.every(p=>p.big>=1&&p.big<=2),t+'커진 북의 배수');if(L.pads[0].big>1)for(const x of q)assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'커진 북')}
+ /* 튀어 오를 때도 화면 안이고 악보, 호랑이(채까지)에 닿지 않는다. 호랑이 차례에는 악보에 걸치되 기호의 맨 아래는 가리지 않는다. 북은 앞의 큰 크기 그대로 */
+ for(const p of L.pads){const r=p.r*1.2*1.14,x={x:p.x-r,y:p.y-r,w:2*r,h:2*r},top=p.up-p.r*(1.2*1.14+.07),y0=K.top+K.h,low=K.y+lowest(z);assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'큰 북');
+  assert(p.up<p.y&&p.up-p.r*1.2<y0-8&&top>=low+3,t+'올라간 북 '+[p.up-p.r*1.2-y0,top-low]);assert(p.r>=42,t+'북의 크기 '+p.r)}
  assert(Math.abs(K.at/W-.15)<1e-9&&Math.abs(W/K.beat-(W<600&&H>W?3.75:5))<1e-9,t+'치는 선과 한 박');
  /* 놀이 중의 말은 악보 한가운데, 두 줄까지. 숫자와 함께 악보를 벗어나지 않는다 */
  {const p=L.talk;assert(Math.abs(p.x-W/2)<1e-9&&Math.abs(p.y-K.y)<1e-9&&p.num<=K.h*.6+1e-9&&p.num>=80,t+'말의 자리');

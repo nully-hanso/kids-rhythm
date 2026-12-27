@@ -1,5 +1,5 @@
 /* 자리(px)의 셈. three.js와 화면을 모른다. 놀이 화면은 시안 `3판-그림/심플악보/`의 place() */
-import{sizes}from'./score.js';
+import{sizes,lowest}from'./score.js';
 const{min,max}=Math;
 /* 치는 선: 화면 왼쪽에서의 비율. 화면 폭에 보이는 박: l 가로와 iPad 세로, p 폰 세로. 한 박의 폭 = 화면 폭 ÷ 보이는 박 */
 export const AT=.15,SEE={l:5,p:3.75};
@@ -9,9 +9,11 @@ export const BTN=64,PAD=12;
 export function spec(W,H,safe={l:0,r:0,b:0,t:0},see=SEE){
  const phone=isPhone(W,H),sys=phone?max(safe.t+14,62):max(safe.t,28),top=sys+8+BTN+12,h=min((H-top)*.5,W*.75),y0=top+h,R=H-y0,beat=W/see[phone?'p':'l'],
   t=min(R*.84,W*.5),r=min(52,max(27,min(W,H)*.063)),u=t/4.35,x=W*.16,
-  /* 보여 줄 때 북이 커지는 배수: 두 배까지, 튀어 오를 때(1.14배)도 악보(아래 8px까지), 화면 끝, 호랑이의 채(1.6u)에 닿지 않게 */
-  big=max(1,min(2,min(R*.5-8,x,W/2-x-u*1.6)/(r*1.2*1.14)));
- return{sys,u,su:u,tx:W/2,foot:y0+(R+t)/2,pads:[.16,.84].map(x=>({x:W*x,y:y0+R*.5,r,big})),score:{top,h,beat,at:W*AT,y:top+h/2,z:sizes(beat,h)},
+  /* 북의 크기는 하나: r의 두 배까지, 튀어 오를 때(1.14배)도 악보(아래 8px까지), 화면 끝, 호랑이의 채(1.6u)에 닿지 않게. 보이는 반지름은 1.2배 */
+  pr=r*max(1,min(2,min(R*.5-8,x,W/2-x-u*1.6)/(r*1.2*1.14))),z=sizes(beat,h),
+  /* 호랑이 차례에는 악보에 조금 걸치게 올라간다. 튀어 오를 때도 기호의 맨 아래(lowest)는 가리지 않는다 */
+  up=y0+pr*1.2-max(0,min(h*.16,h/2-lowest(z)-4-pr*(1.2*.14+.07)));
+ return{sys,u,su:u,tx:W/2,foot:y0+(R+t)/2,pads:[.16,.84].map(x=>({x:W*x,y:y0+R*.5,up,r:pr})),score:{top,h,beat,at:W*AT,y:top+h/2,z},
   /* 놀이 중의 말과 숫자는 악보에. say, num 글자 크기 */
   talk:{x:W/2,y:top+h/2,w:(W-safe.l-safe.r)*.88,say:min(48,W/15,h*.22),num:min(200,h*.6)},
   /* 말칸: 어느 말에서나 크기와 자리가 같다. y 가운데, n 다음 단추. skip 건너뛰기의 위와 높이 */

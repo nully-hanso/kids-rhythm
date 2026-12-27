@@ -492,7 +492,7 @@ function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT))
  /* 악보 한가운데의 말과 숫자는 아이가 칠 때가 되기 전에 사라진다: 말은 한 박 앞서, 시작은 반 박 가까이 앞서. 그다음에야 기호가 들어온다(fill의 빈 마디) */
  const cb=r?.bars[Math.floor(n/4)],nb=r?.bars[Math.floor(n/4)+1];
  if(on&&!paused&&mode==='play'&&sayNow&&nb&&nb.say!==sayNow&&beat4>=(wordy(nb)?3.75:3))say('');
- if(on&&!paused){const x=cb?.role==='in'?nb:cb;view.grow([0,1].map(k=>!!(r.plan||r.lv)&&x?.role==='listen'&&x.pat[k].length>0))} /* 보여 주기 앞의 빈 마디부터 커진다 */
+ if(on&&!paused){const x=cb?.role==='in'?nb:cb;view.lift([0,1].map(k=>!!(r.plan||r.lv)&&!r.talk&&x?.role==='listen'&&!x.off[k]))} /* 보여 주기 앞의 빈 마디부터 올라간다. 쓰는 북은 함께. 말이 기다리는 동안은 건너뛰기 단추에 닿지 않게 내려와 있다 */
  num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[cb.cue,cb.cue,...cb.soft?[cb.cue,cb.cue]:['1','시작']]:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
  view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,clear:!!(sayNow||numNow),t:paused?paused.t:t,beat:on?fs/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res;

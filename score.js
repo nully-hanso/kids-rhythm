@@ -18,6 +18,8 @@ export function sizes(beat,h){const w=Math.max(7,beat*.1),r=Math.min(h*.24,beat*
 const line=(g,x1,y1,x2,y2,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
 /* 음표의 자리(위아래). 가운데 줄 아래가 왼손, 위가 오른손 */
 const LOW=34,HEAD=[LOW+44,LOW-44],TOP=-128,SX=33;
+/* 기호가 한가운데에서 아래로 내려가는 데까지: 정간보의 막대와 동그라미, 음표의 왼손 머리와 쉼표 */
+export const lowest=({r,stick,u,v})=>Math.max(stick/2,r,HEAD[0]*v+27*u,LOW*v+62*Math.min(1.6875*u,1.25*v));
 /* 음 하나. 정간보: 쿵 동그라미, 덕 세로 막대, 덩은 둘이 겹친다. 음표: 머리의 가운데가 때, 기둥은 가늘게 머리 오른쪽 */
 export function sign(g,look,z,x,y,k,half){g.fillStyle=g.strokeStyle=HUE[k];
  if(look==='음표'){const{u,v}=z;line(g,x+SX*u,y+HEAD[k]*v-6*u,x+SX*u,y+TOP*v,Math.max(1.5,5*u),INK);g.save();g.translate(x,y+HEAD[k]*v);g.rotate(-.32);g.fillStyle=g.strokeStyle=HUE[k];g.beginPath();if(half){g.lineWidth=11*u;g.ellipse(0,0,32*u,22*u,0,0,7);g.stroke()}else{g.ellipse(0,0,37*u,27*u,0,0,7);g.fill()}return g.restore()}
