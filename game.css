@@ -15,7 +15,8 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 시작은 정가운데, 연습은 그 왼쪽 */
 #main{bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;column-gap:24px}
 #prac{justify-self:end}#go{grid-column:2}
-/* 끝: 성장하기와 도전하기는 크기와 색이 같다 */
+/* 끝: 한 번 더와 다음은 크기와 색이 같다. 긴 곡 이름은 두 줄 */
+#main.two #go.long{font-size:min(20px,4.4vw);line-height:1.2;white-space:normal;word-break:keep-all}
 #main.two{grid-template-columns:1fr 1fr}#main.two{column-gap:20px;bottom:max(20px,env(safe-area-inset-bottom))}#main.two button{display:flex;align-items:center;justify-content:center;gap:10px;width:min(250px,43vw);padding:0 8px;min-height:76px;border-radius:38px;font-size:min(28px,5.6vw);background:#2f5fc4;color:#fff;box-shadow:0 3px 0 #1f438f;white-space:nowrap}#main.two #go{justify-self:start}
 #main.two svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 /* 머리줄: 왼쪽 끝 문(다른 앱의 tt.js와 같은 자리와 크기), 오른쪽 끝 멈춤이나 집. --sys는 layout.js가 정한 맨 위 비우는 띠 */
@@ -54,7 +55,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #say::after{content:"";position:absolute;left:50%;top:calc(100% - 2px);margin-left:-13px;border:13px solid transparent;border-top:17px solid #fff;border-bottom:0}
 #say.slim{box-sizing:border-box;width:max-content;transform:translate(-50%,-50%);padding:.4em .8em;border-radius:1em;box-shadow:0 0 0 3px #13284c;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center}
 #say.slim::after{display:none}
-#say.top{transform:translate(-50%,-50%)}#say.top::after{display:none}
+#say.top{transform:translate(-50%,-50%);width:max-content;white-space:pre-line;text-align:center}#say.top::after{display:none}
 /* 말칸: 어느 말에서나 크기와 자리가 같다(layout.js의 box). 그래서 다음 단추도 늘 오른쪽 아래 귀퉁이에 있다. 소개하는 그림은 글과 나란히 크게 */
 #say.slim{display:flex;align-items:center;justify-content:center;gap:.5em;width:var(--w);height:var(--h);padding:0 .6em;border-radius:36px}#say .sign{flex:none;height:3.1em;width:3.1em}
 #next{pointer-events:auto;position:absolute;right:-14px;bottom:-18px;width:var(--n);height:var(--n);min-height:0;padding:0;border-radius:50%;background:#2f5fc4;box-shadow:0 4px 0 #1f438f;animation:grow 1.6s ease-in-out infinite}#next svg{display:block;width:62%;height:62%;margin:auto;fill:#fff;pointer-events:none}
@@ -63,7 +64,6 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 @media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}}
 /* 끝의 즐겁다는 말: 말에 맞는 작은 칸이라 다음 단추도 작게, 글을 가리지 않게 귀퉁이 밖으로 */
 /* 연습에서 고르기: 말칸에 단추 둘 */
-#say.ask{gap:5%;padding:0 5%}#say.ask button{pointer-events:auto;flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;min-height:0;height:min(92px,62%);padding:0 .3em;border-radius:99px;font-size:min(1em,30px);font-weight:800;white-space:nowrap;box-shadow:inset 0 0 0 3px #13284c}#say.ask [data-c=next]{background:#2f5fc4;color:#fff;box-shadow:0 4px 0 #1f438f}#say.ask svg{flex:none;width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #say.top #next{--n:52px;right:-30px;bottom:-26px}
 @media (max-height:480px){#say.top #next{right:-40px}}
 #say.no,#say.slim.no{opacity:0;transform:translate(-50%,-50%) scale(.6)}#say.no button{pointer-events:none} /* 안 보이는 단추가 북을 가로막지 않게 */

@@ -80,7 +80,7 @@ export const beats=s=>{const h=[[],[]];s.split(' / ').forEach((b,i)=>[...b].forE
 export const swings=p=>p.flat().some(x=>Math.abs(x%1-2/3)<1e-6);
 /* 처음 만날 때 한 번, 한 줄. old는 "더 신나게"에서 이미 배운 표시 */
 export const TIPS={dung:{say:'겹쳐 있으면 덩!',old:['3-1']}};
-export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',ASK='한 번 더 / 다음',TURN='네 차례야, 준비해!',CUES=['준비됐지?','실력을 뽐내 봐!','준비!'],CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
+export const HELLO='안녕! 같이 장구 치자.',MIX='배운 걸 이어서 쳐 보자!',TURN='네 차례야, 준비해!',CUES=['준비됐지?','실력을 뽐내 봐!','준비!'],CHEER=['긴장 풀고 해도 돼.','충분히 좋았어!','박자가 딱 맞을 때 기분이 좋았어!'],JOY='같이 치니까 정말 신난다!';
 /* 반을 못 맞혔을 때의 말을 차례로. 셋째는 정말 딱 맞은 음이 있었을 때만. [말, 다음 차례] */
 export const cheer=(i,just)=>{if(i===2&&!just)i=0;return[CHEER[i],(i+1)%3]};
 /* one 새 리듬: [소개 한 줄, 치는 것, 붙는 것(pic 그림 0 쿵 1 덕 2 덩)]. 둘이면 이어서 하나 더(묶음에서는 번호 뒤에 b).
@@ -129,15 +129,18 @@ export const PRACTICE=[
  one40('5-6',['쿵-덕 쿵-덕, 계속 가 보자!','쿵~덕 / 쿵~덕 / 쿵~덕 / 쿵~덕']),
  mix40('5-7','1-5 + 5-5 + 5-6 + 2-3','2-7 + 5-5 + 5-2 + 2-2','2-8 + 5-1 + 5-5 + 5-6')];
 export const practice=id=>PRACTICE.find(p=>p.id===id);
-/* 화면의 번호 1-1 ~ 5-7, 도형마다의 연습. 앞의 숫자가 도형(1 세모 ~ 5 하트) */
-export const noOf=id=>id.slice(1),groupOf=id=>id[1]-1,GROUPS=[0,1,2,3,4].map(g=>PRACTICE.filter(p=>groupOf(p.id)===g).map(p=>p.id));
+/* 화면에서는 작은 연습 1 ~ 40. 도형마다의 연습은 저장 이름의 앞 숫자(1 세모 ~ 5 하트) */
+export const noOf=id=>PRACTICE.findIndex(p=>p.id===id)+1,groupOf=id=>id[1]-1,GROUPS=[0,1,2,3,4].map(g=>PRACTICE.filter(p=>groupOf(p.id)===g).map(p=>p.id));
 /* 깔리는 가락(tunes.js). 셋으로 나누는 하트에는 반 박의 음이 없는 것(1이나 3)만 */
 export const airOf=id=>[1,2,5,4,3][groupOf(id)];
-/* 연습의 차례. 걸음 하나는 {head 말과 호랑이의 시범, again 다시 보여 줄 시범, pats 아이가 칠 마디, x 모든 마디에 붙는 것(안 쓰는 손 off, 가락 mel)}.
-   새 리듬은 시범 한 마디에 아이 네 마디, 묶음은 시범 한 번에 아이 두 번. 걸음마다 끝에서 "한 번 더 / 다음"을 고른다 */
+/* 작은 연습의 차례. 걸음 하나는 {head 말과 호랑이의 시범, again 다시 보여 줄 시범, pats 아이가 칠 마디, x 모든 마디에 붙는 것(안 쓰는 손 off, 가락 mel)}.
+   새 리듬은 시범 한 마디에 아이 네 마디, 묶음은 시범 한 번에 아이 두 번. 누르는 말은 맨 앞에만 있고, 가운데의 말은 박을 타고 지나간다(soft) */
+export const pass=(cue,x)=>({role:'count',cue,soft:true,...x});
 export function lesson(p){
  const tell=(say,o)=>({role:'ready',intro:true,say,...o}),step=(says,show,pats,mel)=>{const x={off:[0,1].map(k=>!pats.some(q=>q[k].length)),mel},again=show.map(pat=>({role:'listen',pat,auto:[true,true],voice:true,...x}));return{head:[...says.map(s=>({...s,...x})),...again],again,pats,x}};
- return p.sets?p.sets.map((s,i)=>step(i?[]:[tell(MIX)],s,[...s,...s],true)):p.parts.map(({say,pat,...o},i)=>step([...p.id==='n1-1'?[tell(HELLO,{hello:true})]:[],tell(say,o)],[pat],[pat,pat,pat,pat],false))}
+ return p.sets?p.sets.map((s,i)=>step(i?[]:[tell(MIX)],s,[...s,...s],true)):p.parts.map(({say,pat,...o},i)=>step(i?[pass(say)]:[...p.id==='n1-1'?[tell(HELLO,{hello:true})]:[],tell(say,o)],[pat],[pat,pat,pat,pat],false))}
+/* 끝의 덩. 두 북이 다 보이고, 이 연습에서 쓰지 않는 손은 호랑이가 친다 */
+export const lessonEnd=({off})=>({role:'prac',pat:beats(DUNG),end:true,ask:true,auto:off});
 /* ── 연주하기: 노래 둘, 노래마다 도 개 걸 윷 모 ──
    단계는 도막 넷과 끝을 갖고, 노래(TRACKS)가 곡의 흐름에 맞춰 늘어놓는다. 도막은 네 마디이고 [잔잔하게, 자라며, 후렴, 가장 신나게]의 차례로 음이 많아진다. 끝은 한 마디: 쿵, 그리고 곡의 마지막 한 방에 덩.
    딸기, 바나나, 파인애플, 토마토 바로 뒤에는 첫 박이 오른손인 마디를 두지 않는다(오른손이 너무 잇달아 온다) */
@@ -186,13 +189,15 @@ export const SHOWN=minis.flatMap((m,g)=>[...m.map(x=>x[0]),...LONG.filter(id=>PL
    part 구간: [노래의 몇째 마디부터, 치는 두 마디]. rows 차례: learn 배우기(호랑이 한 번, 아이 두 번), join 이어 치기, whole 한 곡 전체(박 소리 없이 노래만). 연습마다 마지막 차례 뒤에 노래의 끝 마디(bars째)와 덩이 온다.
    play 셋을 다 하면 열리는 연주. done 끝의 말 */
 export const LV={play:'s1-1',name:'작은 별',bars:12,part:{a:[0,['1-1','1-2']],b:[2,['1-3','1-3b']],c:[4,['1-5','2-2']]},sets:[
- {id:'lv1-1',no:'1-1',say:'작은 별 1-1! 덕은 오른손, 쿵은 왼손이야.',done:'앞부분을 다 배웠어!',rows:[{learn:'a'},{learn:'b'},{join:'ab',times:2,cue:'이어서!'}]},
+ {id:'lv1-1',no:'1-1',say:'작은 별 1-1! 덕은 오른손, 쿵은 왼손! 마지막은 두 손으로 덩!',done:'앞부분을 다 배웠어!',rows:[{learn:'a'},{learn:'b'},{join:'ab',times:2,cue:'이어서!'}]},
  {id:'lv1-2',no:'1-2',say:'작은 별 1-2! 새로 하나 배우고 이어 보자.',done:'이제 한 곡을 칠 수 있어!',rows:[{learn:'c'},{join:'abc',times:2,cue:'이어서!'}]},
  {id:'lv1-3',no:'1-3',say:'작은 별 1-3! 한 곡을 다 쳐 보자.',done:'작은 별을 끝까지 쳤어!',rows:[{join:'abccab',times:1,cue:'처음부터 끝까지!',whole:true}]}]};
 export const lvOf=id=>LV.sets.find(x=>x.id===id),
  /* 연습을 누르면 갈 곳: 아직 안 한 번호, 다 했으면 처음 */
  lvNext=P=>(LV.sets.find(x=>!P.box[x.id])||LV.sets[0]).id,
  learns=rows=>rows.filter(r=>r.learn).length;
+/* 곡 연습의 레벨 열다섯: 이름, 그림(img/), 도형 0 세모 ~ 4 하트. sets가 있는 것만 칠 수 있다. 그림이 없는 곡은 빈 자리로 보인다 */
+export const SONGLV=[['작은 별','twinkle',0,LV.sets],['환희의 송가','joy',0],['메리의 어린 양','mary',0],['작은 별','twinkle',1],['나비야','butterfly',1],['환희의 송가','joy',1],['놀람 교향곡','',2],['캉캉','',2],['나비야','butterfly',2],['라데츠키 행진곡','',3],['윌리엄 텔','',3],['캉캉','',3],['호두까기 인형 행진곡','',4],['성자의 행진','',4],['작은 별','twinkle',4]].map(([name,pic,shape,sets])=>({name,pic,shape,sets}));
 /* 차례 하나의 마디들. 음이 들어오는 빈 마디(in)에는 노래의 여는 마디(-1)가 나와 노래가 멈추지 않는다.
    n 앞서 배운 연습과 구간의 수. 시범 다음의 신호가 그만큼 짧다: 말 넷을 차례로, 그다음부터는 숫자만. fin 이 연습의 마지막 차례인가.
    clip은 그 마디부터 트는 노래의 자리 [노래의 몇째 마디, 몇 마디, 크기의 배수]. ask 여기까지 치면 다음 차례를 정한다: 아이가 친 마디의 수.

@@ -99,5 +99,5 @@ const hz=m=>440*2**((m-69)/12);
 /* len 울리는 초 */
 export const pluck=(x,m,g=1,len=.95)=>go('가락',x,t=>{tone(t,'triangle',hz(m),hz(m),len,.3*g);tone(t,'sine',hz(m+12),hz(m+12),len*.53,.1*g)});
 export const bass=(x,m,g=1,len=1.1)=>go('베이스',x,t=>{tone(t,'triangle',hz(m),hz(m),len,.36*g);tone(t,'sine',hz(m+12),hz(m+12),len*.55,.14*g)});
-/* 판의 마침표: 호랑이의 덩과, 노래의 끝 화음(도 미 솔)을 len초 */
-export const finale=(x,len)=>{drum(0,x,.85);drum(1,x,.85);bass(x,48,.8,len);for(const m of[60,64,67,72])pluck(x,m,.55,len)};
+/* 판의 마침표: 호랑이의 덩과, 끝 화음을 len초. 첫째는 받침(tunes.js의 endOf). 없으면 노래의 도 미 솔 */
+export const finale=(x,len,[low,...up]=[48,60,64,67,72])=>{drum(0,x,.85);drum(1,x,.85);bass(x,low,.8,len);for(const m of up)pluck(x,m,.55,len)};
