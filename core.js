@@ -317,3 +317,27 @@ export const starsOf=({pass,hit,tot,over})=>!pass?1:hit>=tot*FULL&&over<=tot*(1-
 /* 막힌 연습 뒤의 도움말 하나 */
 export function hint(notes,rests){const c=q=>notes.filter(n=>n.st===q).length,e=c('early'),l=c('late'),m=notes.length>4?3:2;
  return rests>1?'빈칸은 쉬는 거야.':e>=m&&e>=2*l?'조금 기다렸다 쳐 봐.':l>=m&&l>=2*e?'조금만 먼저 쳐 봐.':'괜찮아. 한 번 더!'}
+
+/* ── 기록 옮기기 ── 어른 화면의 복사와 붙여넣기. 옮기는 것은 진도와 log. 막힌 횟수(fails, inst), 악보, 맞춘 소리(calib)는 옮기지 않는다 */
+const PLAYED=[...STAGES.map(s=>s.id),...Object.keys(SONGS),...Object.keys(PLAYS)],BOXED=['lv1',...LVSETS.map(x=>x.id),...PRACTICE.map(p=>p.id)],
+ DONE={pass:new Set(PLAYED),box:new Set(BOXED),seen:new Set(STAGES.map(s=>s.id)),sign:new Set([...Object.keys(SIGNS),...Object.keys(TIPS)]),had:new Set(['0','1','2','3','4'])},LOGGED=new Set([...PLAYED,...BOXED]),
+ plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x),
+ /* log의 숫자 칸마다 [작게, 크게, 정수인가] */
+ NUMS={hit:[0,5000,1],tot:[1,5000,1],m:[-2,2],sd:[0,2],tutS:[0,36e3],pracS:[0,36e3],join:[0,5000,1],star:[1,3,1],good:[0,5000,1],assist:[0,5000,1],bpm:[30,300],retry:[0,1e7]};
+const rowOf=(x,now)=>{if(!plain(x)||!LOGGED.has(x.id)||typeof x.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.at))return null;const t=Date.parse(x.at+'Z');if(!(t>Date.UTC(2026,0)&&t<now+864e5))return null; /* 앞날의 줄은 300개에서 진짜 기록을 밀어낸다 */
+ const o={at:x.at,id:x.id};for(const k in NUMS){const v=x[k],[a,b,int]=NUMS[k];if(typeof v==='number'&&v>=a&&v<=b&&(!int||Number.isInteger(v)))o[k]=v}for(const k of['pass','prac'])if(typeof x[k]==='boolean')o[k]=x[k];
+ return o.prac&&x.tot===undefined||o.hit<=o.tot?o:null};
+/* 같은 줄인가. 다시 시작하기까지의 초(retry)는 나중에 붙으므로 보지 않는다 */
+const keyOf=x=>JSON.stringify([x.at,x.id,x.hit,x.tot,x.m,x.sd]);
+export const packRecord=P=>JSON.stringify({app:'gideokkung',v:1,...Object.fromEntries([...Object.keys(DONE),'star','log'].map(k=>[k,P[k]]))});
+/* 붙여넣은 글은 믿지 않는다. 아는 이름과 맞는 값만 새로 담고, 하나도 없으면 null */
+export function readRecord(text,now=Date.now()){let s;if(typeof text!=='string'||text.length>5e5)return null;try{s=JSON.parse(text)}catch{return null}if(!plain(s)||s.app!=='gideokkung'||s.v!==1)return null;
+ const o={star:{},log:Array.isArray(s.log)?s.log.map(x=>rowOf(x,now)).filter(Boolean):[]};
+ for(const k in DONE)o[k]=Object.fromEntries(Object.entries(plain(s[k])?s[k]:{}).filter(([id,v])=>v===true&&DONE[k].has(id)));
+ for(const[id,v]of Object.entries(plain(s.star)?s.star:{}))if(DONE.pass.has(id)&&[1,2,3].includes(v))o.star[id]=v;
+ return Object.values(o).some(x=>Object.keys(x).length)?o:null}
+/* 지금 기록 P에 읽은 것 r을 합친 새 기록. P는 그대로 둔다. 몇 번을 합쳐도 같다 */
+export function mergeRecord(P,r){const o={...P,star:{...P.star}},rows=new Map();for(const k in DONE)o[k]={...P[k],...r[k]};
+ for(const id in r.star)o.star[id]=Math.max(o.star[id]||0,r.star[id]);
+ for(const x of[...P.log,...r.log]){const k=keyOf(x);if(!rows.has(k))rows.set(k,x)}
+ o.log=[...rows].sort(([a,x],[b,y])=>(x.at||'')<(y.at||'')?-1:(x.at||'')>(y.at||'')?1:a<b?-1:1).map(x=>x[1]).slice(-300);return o}

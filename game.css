@@ -82,6 +82,7 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 #adult header h1{font-size:24px;margin:0}
 #adult label{display:flex;gap:12px;align-items:center;min-height:44px}
 #adult input{width:22px;height:22px;accent-color:#2f5fc4}
+#adult textarea{display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d8e8;border-radius:12px;background:#fff;color:inherit;font:16px/1.4 ui-monospace,monospace;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #adult .scroll{overflow-x:auto}
 #adult table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 #adult th,#adult td{text-align:right;padding:8px 14px 8px 0;border-bottom:1px solid #c9d8e8}
