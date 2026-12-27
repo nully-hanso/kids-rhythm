@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{LV,lvOf,lvNext,learns,SONGLV,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,STEPS,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{SONGLV,LVSETS,lvOf,lvNext,songNext,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,STEPS,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,menu as menuSpec,home as homeSpec}from'./layout.js';
 import{LOOKS,values}from'./score.js';
 import{noteOn,noteAt,bassOf,endOf}from'./tunes.js';
@@ -35,7 +35,7 @@ const WAYS={prac:PRACTICE.map(p=>p.id),play:SHOWN,more:Object.keys(GROUP).flatMa
 let tab='top',WAY=WAYS.prac;
 const setTab=t=>{tab=t;WAY=WAYS[t]||WAYS.prac},did=id=>practice(id)?P.box[id]:P.pass[id];
 /* 앞서 배운 것의 수: 작은 연습과, 마친 레벨 연습에서 배운 구간. 많을수록 준비 말이 짧다 */
-const known=()=>WAYS.prac.filter(did).length+LV.sets.filter(x=>P.box[x.id]).reduce((a,x)=>a+learns(x.rows),0);
+const known=()=>WAYS.prac.filter(did).length+LVSETS.filter(x=>P.box[x.id]).reduce((a,x)=>a+learns(x.rows),0);
 /* 처음 온 사람: 기록이 하나도 없다. hi는 첫 인사를 넘긴 표시이고, 처음 왔던 기기에만 남는다 */
 const empty=()=>!P.log.length&&![P.box,P.pass].some(x=>Object.keys(x).length);
 /* 다음에 할 것. 모두 열려 있으니 방금 한 것(last)부터 앞으로 찾는다. 세 번 막힌 계단이면 잘되는 계단을 한 판 먼저 */
@@ -69,7 +69,7 @@ async function start(id,force){
  if(!await snd.unlock()){mode='home';return}
  if(WAY.includes(id))last=id;again=false;playing=id;
  /* 반주 파일을 기다리지 않는다. 노래의 머리(말, 숫자)가 지나는 동안 풀리면 틀고, 아니면 이 판은 앱의 가락으로 논다(tick) */
- const mu=PLAYS[lvOf(id)?LV.play:id]?.music;if(mu)snd.load(mu.src);
+ const mu=PLAYS[lvOf(id)?.level.play??id]?.music;if(mu)snd.load(mu.src);
  if(lastEnd&&P.log.length){P.log.at(-1).retry=+(snd.now()-lastEnd).toFixed(1);lastEnd=null}
  lvOf(id)?beginLevel(id):practice(id)?beginLesson(id):SONGS[id]||PLAYS[id]?beginSong(id):beginStage(id,force)}
 function beginStage(id,force){
@@ -98,12 +98,12 @@ function evalStep(b){if(b.role!=='prac')return;const r=run,ns=mine(b),t=closeBar
  const{again,x}=r.plan[r.step];if(!r.again&&!half(r.now)){r.again=true;let text;[text,turn]=C.cheer(turn,r.now.just);r.q=[C.pass(text,x),...again,...turnQ()];return}
  r.again=false;r.q=r.plan[++r.step]?stepQ():[C.lessonEnd(x)]}
 /* 상자는 도형의 마지막 연습에서만. 처음 온 사람이 세모를 다 마치면 한 번, 곡 연습으로 이끈다 */
-function lessonDone(){const g=run.g,{id}=run,[m,sd]=spread(g.d),shut=WAYS.play.filter(x=>!opened(x,P)),k=groupOf(id);P.box[id]=true;const songs=P.hi&&GROUPS[0].every(did)&&!LV.sets.some(x=>P.box[x.id]);if(songs)P.hi=false;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});
+function lessonDone(){const g=run.g,{id}=run,[m,sd]=spread(g.d),shut=WAYS.play.filter(x=>!opened(x,P)),k=groupOf(id);P.box[id]=true;const songs=P.hi&&GROUPS[0].every(did)&&!LVSETS.some(x=>P.box[x.id]);if(songs)P.hi=false;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});
  finale({say:songs?'이제 곡도 칠 수 있어!':shut.some(x=>opened(x,P))?'새 연주가 열렸어!':C.JOY,shape:GROUPS[k].at(-1)===id?k:null,...songs?{songs}:{next:WAYS.prac[WAYS.prac.indexOf(id)+1]}})}
-/* ── 레벨의 연습 하나: core.js의 LV.sets 가운데 하나를 차례로. 배우는 구간에서 반을 못 맞히면 그 구간을 한 번만 더 보여 주고 다시 친다. 이어 치기는 틀려도 간다 ── */
+/* ── 레벨의 연습 하나: core.js의 LVSETS 가운데 하나를 차례로. 배우는 구간에서 반을 못 맞히면 그 구간을 한 번만 더 보여 주고 다시 친다. 이어 치기는 틀려도 간다 ── */
 function beginLevel(id){const lv=lvOf(id),{rows}=lv,n=known(), /* n은 시작할 때의 것 */
-  q=i=>C.levelQ(rows[i],n+learns(rows.slice(0,i)),i===rows.length-1);
- newRun({kind:'level',bpm:C.BPM,x:{id,air:PLAYS[LV.play].air,mu:PLAYS[LV.play].music,rows,lv:q,row:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:levelDone});enter('play');go([{role:'ready',intro:true,say:lv.say},...q(0)])}
+  q=i=>C.levelQ(lv.level,rows[i],n+learns(rows.slice(0,i)),i===rows.length-1);
+ newRun({kind:'level',bpm:C.BPM,x:{id,air:PLAYS[lv.level.play].air,mu:PLAYS[lv.level.play].music,rows,lv:q,row:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:levelDone});enter('play');go([{role:'ready',intro:true,say:lv.say},...q(0)])}
 /* 덩을 친 뒤 북면이 커지기 시작하는 때(초). 늦게 친 덩도 맞는 동안은 기다린다 */
 const AFTER=.3;let cutAt=null;
 function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mine(b),b.i);if(!b.ask)return;
@@ -111,7 +111,7 @@ function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mi
  if(r.rows[r.row].learn&&!r.again&&!half(now)){r.again=true;r.q=r.lv(r.row);return}
  r.again=false;if(r.rows[++r.row])r.q=r.lv(r.row);else cutAt=r.t0+b.i*barLen()+AFTER}
 /* 북면이 화면을 다 덮은 때 부른다. 마지막 화음은 끊지 않는다 */
-function levelDone(){const g=run.g,{id}=run,[m,sd]=spread(g.d);P.box[id]=true;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});const next=LV.sets[LV.sets.indexOf(lvOf(id))+1];finale({say:lvOf(id).done,shape:next?null:PLAYS[LV.play].step,next:next?.id})}
+function levelDone(){const g=run.g,{id}=run,{level:l,done}=lvOf(id),[m,sd]=spread(g.d);P.box[id]=true;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});const next=l.sets[l.sets.indexOf(lvOf(id))+1];finale({say:done,shape:next?null:l.shape,next:(next||songNext(l,P))?.id})}
 /* 격려 장면으로. say 말, shape 상자에서 나올 도형(없으면 상자도 없다), next 다음 연습, songs 다음 대신 곡 연습으로 */
 function finale(end){cutAt=snd.now()-view.CUT.full;run.res={inst:0,pass:true,end};enter('result');run=null}
 /* 격려 장면: 장면이 바뀐 뒤의 초. 덩에서 3초쯤에 말, 도형이 있으면 상자, 그다음 단추 둘 */
@@ -357,8 +357,8 @@ const paintHome=lit=>tab==='more'?paintMap(lit):paintMenu();
 function paintMenu(){const m=N[tab],e=$('menu');
  if(tab==='top'){e.innerHTML=[['lv','prac'],['play','play']].map(([t,p])=>`<button class="pick" data-go="${t}" style="${at(m[p],m.w,m.h)};--f:${m.f}px"><i class="pic ${p}"></i><b>${TITLE[t]}</b></button>`).join('')+`<button class="line${empty()&&P.hi?' now':''}" data-go="small" style="${at(m.small,m.small[2],m.small[3])};font-size:${m.small[3]*.4}px">작은 연습</button>`;if(empty()&&!P.hi)say(HI)}
  /* 노란 테는 다음에 할 곡 하나 */
- if(tab==='lv'){const n=x=>x.sets?.filter(q=>P.box[q.id]).length??0,next=SONGLV.findIndex(x=>x.sets&&n(x)<x.sets.length);
-  e.innerHTML=`<div class="lvs ${m.kind}" style="top:${m.top}px;padding:${m.pad}px ${m.side}px ${m.low}px;--n:${m.cols}">${SONGLV.map((x,i)=>`<button class="lv${i===next?' now':''}${x.sets?'':' shut'}" ${x.sets?`data-lv="${i}"`:'disabled'} aria-label="레벨 ${i+1} ${x.name}, ${shapeOf(x.shape)}, ${x.sets?`연습 셋 중 ${n(x)} 마침`:'아직 잠김'}"><i${x.pic?` style="background-image:url(img/${x.pic}.webp)"`:''}></i><u>${[0,1,2].map(k=>`<s${k<n(x)?' class="on"':''}></s>`).join('')}</u><span><em>레벨 ${i+1}</em><b${x.name.length>8?' class="long"':''}>${x.name}</b></span>${badge(x.shape)}</button>`).join('')}</div>`}
+ if(tab==='lv'){const n=x=>x.sets.filter(q=>P.box[q.id]).length,next=SONGLV.findIndex(x=>n(x)<3);
+  e.innerHTML=`<div class="lvs ${m.kind}" style="top:${m.top}px;padding:${m.pad}px ${m.side}px ${m.low}px;--n:${m.cols}">${SONGLV.map((x,i)=>`<button class="lv${i===next?' now':''}" data-lv="${i}" aria-label="레벨 ${i+1} ${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n(x)} 마침"><i${x.pic?` style="background-image:url(img/${x.pic}.webp)"`:''}></i><u>${[0,1,2].map(k=>`<s${k<n(x)?' class="on"':''}></s>`).join('')}</u><span><em>레벨 ${i+1}</em><b${x.name.length>8?' class="long"':''}>${x.name}</b></span>${badge(x.shape)}</button>`).join('')}</div>`}
  if(tab==='play'){const soon=soonest();
   e.innerHTML=TRACKS.map((x,n)=>{const g=m.list[n],[,,w,h]=g.pic;const id=LONG[n],open=opened(id,P),k=P.star[id]||0;return`<button class="pic song${n+1}${open?'':' shut'}" ${open?`data-id="${id}"`:'disabled'} style="${at(g.pic,w,h)};font-size:${m.f}px;--s:${m.star}px" aria-label="${x.name}, ${open?'별 '+COUNT[k]:'아직 잠김'}"><b>${x.name.replace(' ','<br>')}</b>${open?stars(k):''}</button>`+STEPS.map((_,i)=>step1(`s${i+1}-${n+1}`,g.steps[i],m,soon)).join('')}).join('')}}
 /* 바로 다음에 열릴 짧은 곡 */
@@ -366,7 +366,7 @@ const soonest=()=>WAYS.play.find(id=>PLAYS[id].mini&&!opened(id,P));
 /* 짧은 곡 하나: 도형, 열렸으면 별, 바로 다음에 열릴 것이면 먼저 마칠 묶음 연습의 번호. 그 번호 자리를 누르면 그 연습을 바로 한다 */
 function step1(id,p,m,soon){const x=PLAYS[id],i=x.step,open=opened(id,P),n=P.star[id]||0,no=id===soon?x.need:null,h=m.drop+m.need*.6;
  return`<button class="step${open?'':' shut'}" ${open?`data-id="${id}"`:no?`data-id="${no}"`:'disabled'} style="left:${p[0]-m.cell/2}px;top:${p[1]-m.mark*.6}px;width:${m.cell}px;height:${m.mark*.6+h}px;--m:${m.mark}px;--d:${m.mark*.6+m.drop}px;--s:${m.star}px;--e:${m.need}px" aria-label="${x.name}, ${shapeOf(i)}, ${open?'별 '+COUNT[n]:no?calledOf(no)+' 먼저':'아직 잠김'}">${badge(i)}${open?stars(n):no?`<span class="need"><i class="num">${noOf(no)}</i></span>`:''}</button>`}
-$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}if(d.lv)start(lvNext(P));else if(d.go==='small')start(WAYS.prac.find(id=>!did(id))||WAYS.prac[0]);else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
+$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.go==='small')start(WAYS.prac.find(id=>!did(id))||WAYS.prac[0]);else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
 /* 격려 장면의 상자와 거기서 나온 도형 */
 function paintBox(){const f=N.fin;show('box');$('box').innerHTML=`<div style="${at(f.chest,f.chest[2],f.chest[3])}">${CHEST}</div><div class="pop" style="${at(f.pop,f.pop[2])}">${badge(resWas.end.shape)}</div>`}
 /* 더 신나게의 눈길: 앞의 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */
@@ -421,12 +421,12 @@ addEventListener('pagehide',pause);
 
 /* ── 어른 화면 ── */
 let ask=false;
-function adult(){const g=['lv1',...LV.sets.map(x=>x.id),...WAYS.prac,...Object.keys(PLAYS),...STAGES.map(s=>s.id)].map(id=>[id,P.log.filter(x=>x.id===id&&x.tot)]).filter(x=>x[1].length),ms=x=>x==null?'':Math.round(x*1000),avg=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null},sec=x=>x?Math.round(x)+'초':'';
+function adult(){const g=['lv1',...LVSETS.map(x=>x.id),...WAYS.prac,...Object.keys(PLAYS),...STAGES.map(s=>s.id)].map(id=>[id,P.log.filter(x=>x.id===id&&x.tot)]).filter(x=>x[1].length),ms=x=>x==null?'':Math.round(x*1000),avg=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null},sec=x=>x?Math.round(x)+'초':'';
  $('adult').innerHTML=`<div><header><h1>어른 화면</h1><button data-a="close">닫기</button></header>
 <h2>소리 맞추기</h2><p>${P.calib==null?'아직 맞추지 않았습니다. 지금은 짐작한 값을 씁니다.':`이 기기의 늦음은 ${ms(P.calib)}밀리초로 맞춰져 있습니다.`} 블루투스 없이 iPad 스피커로, 어른이 한 번 하면 됩니다. 똑 소리에 맞춰 열여섯 번 칩니다.</p>
 ${cal?`<button id="tapHere">소리에 맞춰 여기를 치세요</button><p id="calMsg">${cal.msg||''}</p>`:`<div class="row"><button data-a="cal">맞추기 시작</button>${P.calib==null?'':'<button data-a="uncal">짐작한 값으로 되돌리기</button>'}</div><p id="calMsg">${calMsg}</p>`}
 <h2>기록</h2>
-${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${id==='lv1'?'레벨 1 '+LV.name:lvOf(id)?LV.name+' '+lvOf(id).no:practice(id)?calledOf(id):PLAYS[id]?.name||'더 신나게 '+id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
+${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${id==='lv1'?'레벨 1 작은 별':lvOf(id)?lvOf(id).level.name+' '+lvOf(id).no:practice(id)?calledOf(id):PLAYS[id]?.name||'더 신나게 '+id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
 <div class="row"><button data-a="${ask?'wipe':'ask'}">${ask?'정말 지우기':'기록과 진도 지우기'}</button>${ask?'<button data-a="no">그대로 두기</button>':''}</div>
 <h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
  const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}

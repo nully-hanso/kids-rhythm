@@ -58,7 +58,5 @@
 /* 연습 셋 가운데 마친 것: 이어진 세 칸이 왼쪽부터 찬다 */
 .lv u{display:flex;gap:5px;padding:9px 4px 0;text-decoration:none}.lv s{flex:1;height:12px;border-radius:9px;background:#d5e2f0}.lv .on{background:#2f5fc4}
 #menu .lv.now{box-shadow:0 0 0 5px #ffc933,0 6px 0 5px #dca21a,0 16px 24px 4px #13284c33}
-/* 아직 칠 수 없는 곡 */
-#menu .lv.shut{background:#d3e0ee;box-shadow:none;transform:none}.lv.shut>*{opacity:.5}.lv.shut s{background:#fff}#menu .lv.shut polygon{fill:#2f5fc4;stroke:#2f5fc4}
 #menu .p .lv{height:112px;flex-direction:row;align-items:center;border-radius:28px;padding:9px}.p .lv i{flex:none;width:94px;height:94px;border-radius:20px}.p .lv span{padding:0 0 20px 16px;max-width:calc(100% - 154px)}.p .lv em{font-size:21px}.p .lv b{font-size:min(25px,6.2vw)}.p .lv .long{font-size:17px}.p .lv .badge{bottom:auto;top:calc(50% - 19px);width:38px;height:38px}.p .lv u{position:absolute;left:119px;right:76px;bottom:15px;padding:0}
 #menu .l .lv{height:100%;border-radius:26px;padding:8px}.l .lv i{border-radius:19px}.l .lv span{padding:7px 50px 3px 8px}.l .lv em{font-size:20px}.l .lv b{font-size:23px}.l .lv .long{font-size:18px}.l .lv .badge{right:15px;bottom:17px;width:34px;height:34px}.l .lv u{padding-top:7px}.l .lv s{height:9px}
