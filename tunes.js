@@ -13,3 +13,5 @@ export const noteOn=(g,bar,half)=>{const T=TUNES[g],c=T.bars[bar%8][half];return
 /* 그 박에 울리고 있는 음. 맞혔을 때 한 번 더 빛날 음 */
 export const noteAt=(g,bar,beat)=>{for(let h=Math.floor(beat*2);h>=0;h--){const m=noteOn(g,bar,h);if(m!=null)return m}};
 export const bassOf=(g,bar)=>TUNES[g].bass[bar%8]+TUNES[g].key;
+/* 끝 화음: 받침, 그리고 같은 화음 넷. 덩실덩실만 라에서 끝나는 가락이라 단조 */
+export const endOf=g=>(g===3?[45,57,60,64,69]:[48,60,64,67,72]).map(m=>m+TUNES[g].key);

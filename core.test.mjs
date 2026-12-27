@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
-import{spec,home,AT,SEE}from'./layout.js';
+import{spec,home,menu,AT,SEE}from'./layout.js';
 import{values}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
@@ -88,10 +88,12 @@ for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[11
  const box={문:{x:s.l+12,y:L.sys+8,w:64,h:64},멈춤:{x:W-s.r-76,y:L.sys+8,w:64,h:64},악보:{x:0,y:K.top-8,w:W,h:K.h+16},호랑이:{x:W/2-1.6*L.u,y:L.foot-4.25*L.u,w:3.2*L.u,h:4.25*L.u}};
  L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.24,y:p.y-p.r*1.24,w:p.r*2.48,h:p.r*2.48});
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}
+ /* 보여 줄 때 커진 북은 튀어 오를 때도 화면 안, 악보와 호랑이(채까지)와 다른 북에 닿지 않는다 */
+ {const q=L.pads.map(p=>{const r=p.r*1.2*1.14*p.big;return{x:p.x-r,y:p.y-r,w:2*r,h:2*r}});assert(L.pads.every(p=>p.big>=1&&p.big<=2),t+'커진 북의 배수');if(L.pads[0].big>1)for(const x of q)assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'커진 북')}
  assert(Math.abs(K.at/W-.15)<1e-9&&Math.abs(W/K.beat-(W<600&&H>W?3.75:5))<1e-9,t+'치는 선과 한 박');
- /* 말은 머리줄 64 안에서 두 줄까지. 넘어가기가 함께 나오는 말은 더 좁은 자리에서 */
- for(const[skip,xs]of[[false,STAGES.map(s=>s.say)],[true,[...Object.values(SIGNS).flat().flatMap(g=>[g.say,NOTE[g.say]||g.say]),'내가 다시 해 볼게.','조금 기다렸다 쳐 봐.','왼손만 해 보자.','오른손만 해 보자.']]]){const p=L.talk(skip),box={x:p.x-p.w/2,y:p.y-32,w:p.w,h:64};assert(box.x>=s.l+76&&box.x+box.w<=W-s.r-76-(skip?60:0)+.5,t+'말의 자리');
-  for(const x of xs){let n=1,at=0;for(const w of x.split(' ')){const e=[...w].reduce((a,c)=>a+(/[,.!-]/.test(c)?.35:1),0);if(at&&at+.3+e>p.w/L.say-1.6){n++;at=e}else at+=(at?.3:0)+e}assert(n<=2&&(n*1.25+.8)*L.say<=65,t+'말 '+x+n)}}
+ /* 놀이 중의 말은 악보 한가운데, 두 줄까지. 숫자와 함께 악보를 벗어나지 않는다 */
+ {const p=L.talk;assert(Math.abs(p.x-W/2)<1e-9&&Math.abs(p.y-K.y)<1e-9&&p.num<=K.h*.6+1e-9&&p.num>=80,t+'말의 자리');
+  for(const x of[...STAGES.map(s=>s.say),...Object.values(SIGNS).flat().flatMap(g=>[g.say,NOTE[g.say]||g.say]),...Object.values(C.TIPS).flatMap(g=>[g.say,NOTE[g.say]||g.say]),...C.PRACTICE.flatMap(p=>p.parts||[]).map(r=>r.say),C.MIX,C.TURN,...C.SHOWN.map(x=>C.PLAYS[x].name+'! 이제 노래야!'),'내가 치면 따라 쳐 봐.','내가 다시 해 볼게.','조금 기다렸다 쳐 봐.','오른손만 해 보자.']){let n=1,at=0;for(const w of x.split(' ')){const e=[...w].reduce((a,c)=>a+(/[,.!-]/.test(c)?.35:1),0);if(at&&at+.3+e>p.w/p.say-1.6){n++;at=e}else at+=(at?.3:0)+e}assert(n<=2&&(n*1.25+.8)*p.say<=K.h,t+'말 '+x+n)}}
  /* 맞음과 늦음의 자국은 왼쪽 끝에서 잘리지 않는다: 가장 늦은 친 것(거의 폭)의 음도 화면 안 */
  const lateX=K.at-nearOf(.18,60/C.BPM)/(60/C.BPM)*K.beat;assert(lateX-Math.max(z.r,37*z.u)>0,t+'늦음 자국 '+lateX);
  /* 딸기의 "기"와 다음 "딸"은 서로 닿지 않는다 */
@@ -124,4 +126,12 @@ assert.equal(median([3,1,2]),2);
 /* 가락: 묶음마다 하나, 여덟 마디, 다섯 음만, 마디의 첫 자리는 늘 새 음이라 첫 박이 들린다 */
 {const{TUNES,noteOn,noteAt,bassOf}=await import('./tunes.js'),PENTA=[0,2,4,7,9];assert(Object.keys(TUNES).join()==='1,2,3,4,5');for(const[g,T]of Object.entries(TUNES)){assert(T.bars.length===8&&T.bass.length===8&&T.bars.every(b=>/^[1235689a][-1235689a]{7}$/.test(b)),T.name);
  for(let b=0;b<16;b++){assert(PENTA.includes((bassOf(g,b)-T.key)%12)&&noteOn(g,b,0)!=null);for(const q of[0,.5,.75,1,2,3.75])assert(PENTA.includes((noteAt(g,b,q)-T.key)%12),T.name+b+q)}}}
+/* 첫 화면, 연습, 연주하기, 연습의 끝: 연습이나 노래의 수가 바뀌어도 단추가 화면 안에 있고 44px보다 크고 서로 겹치지 않는다 */
+for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024],[844,390],[390,844],[667,375],[375,667],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]])for(const songs of[2,3]){
+ const m=menu(W,H,s,songs),t=`${W}x${H} ${songs} `,ph=Math.min(W,H)<600,head=(W<600||H<=480?Math.max(s.t+14,62):Math.max(s.t,28))+72,box=(b,n,side)=>assert(b[0]-b[2]/2>=-1&&b[0]+b[2]/2<=W+1&&(b[1]-b[3]/2>=head-13||side&&b[0]-b[2]/2>=s.l+80&&b[0]+b[2]/2<=W-s.r-80)&&b[1]+b[3]/2<=H-s.b+1&&b[2]>=43.9&&b[3]>=43.9,t+n+b.map(Math.round));
+ box([...m.top.prac,m.top.w,m.top.h],'연습',true);box([...m.top.play,m.top.w,m.top.h],'연주',true);box(m.top.small,'작은 연습');assert(m.top.play[0]-m.top.prac[0]>=m.top.w+8&&m.top.small[1]-m.top.small[3]/2>m.top.prac[1]+m.top.h/2+m.top.f*1.4,t+'첫 화면');
+ /* 레벨 화면: 한 줄이 화면을 넘지 않고, 제목 아래에서 시작하고, 한 번에 적어도 하나 반이 보인다 */
+ {const v=m.lv;if(v.kind==='w')assert(v.cols>=2&&v.cols*300+(v.cols-1)*32+2*v.side<=W,t+'레벨의 줄');assert(v.top+v.pad>=head-(v.kind==='l'?24:14)&&v.top+v.pad+(v.kind==='p'?168:v.kind==='l'?258:477)<=H+(H<=375?12:0),t+'레벨의 자리 '+[v.top,v.pad])}
+ m.play.list.forEach((g,i)=>{const deep=m.play.mark*.6+m.play.drop+m.play.need*.6;box([g.pic[0],g.pic[1],g.pic[2],Math.max(44,g.pic[3])],'노래');g.steps.forEach((p,j)=>box([p[0],p[1]-m.play.mark*.6+deep/2,/* 노래 셋이면 아이폰 SE 가로에서만 40px */m.play.cell+(songs===3&&W===667?4:0),deep],'단계'+j));const nx=m.play.list[i+1];if(nx)assert(nx.pic[0]-g.pic[0]>=g.pic[2]||nx.pic[1]-nx.pic[3]/2>=g.steps[0][1]-m.play.mark*.6+deep,t+'노래가 겹침')});
+ for(const b of[m.fin.chest,[...m.fin.pop,m.fin.pop[2]]])box(b,'끝',true);const sk=spec(W,H,s);assert((sk.box.y+sk.box.h/2+18+8<=sk.skip.top||W/2+sk.box.w/2+14<=W-s.r-20-(ph?92:108))&&sk.skip.top+sk.skip.h<=sk.score.top+sk.score.h&&sk.box.y-sk.box.h/2>=sk.score.top-1,t+'말칸')}
 console.log('모두 통과');

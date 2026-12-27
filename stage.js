@@ -4,7 +4,7 @@
 import * as T from 'three';
 import{drumHit}from'./burst.js';
 import{drawScore}from'./score.js';
-import{snow}from'./bg.js';
+import{snow,HUE}from'./bg.js';
 import{paint}from'./face.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), {sin,cos,PI,exp,abs,min,max,floor,sign,sqrt}=Math;
 const mix=(a,b,t)=>a+(b-a)*t, sm=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}, bump=(x,c,w)=>exp(-(((x-c)/w)**2));
@@ -95,31 +95,24 @@ const YB=[[0,0,0,0,...yv],[.09,.36,.02,0,-.46,.44,.75],[.21,.7,.2,.04,-.82,0,.56
 /* 표 사이를 부드럽게 잇는다. 양 끝(북면에 닿는 순간)만 꺾여서 튕긴다 */
 const along=(L,p,o)=>{let i=0;while(i<L.length-2&&p>L[i+1][0])i++;const a=L[i],b=L[i+1],z=L[i-1],y=L[i+2],d=b[0]-a[0],k=(p-a[0])/d;
  for(let j=1;j<7;j++){const s=(b[j]-a[j])/d,m=z?(b[j]-z[j])/(b[0]-z[0]):s,n=y?(y[j]-a[j])/(y[0]-a[0]):s;o[j-1]=a[j]+k*(d*m+k*(3*(b[j]-a[j])-d*(2*m+n)+k*(d*(m+n)-2*(b[j]-a[j]))))}return o};
-const X1=[],X2=[],SNAP=.055;
-const swing=(a,t,B)=>{const g=a.s<0,S0=g?GS:YS,S1=g?GB:YB,o=a.o,e0=t-a.hit;
- /* 직접 칠 때는 준비 동작 없이 지금 자세에서 바로 친다 */
- if(a.me&&e0>=0&&e0<.12&&a.from&&!a.snap){a.snap=true;a.sf=a.from.slice();a.sk=a.fk;a.sn=SNAP+.045*sm(.2,1,a.from[1])}
- /* 손이 먼저 닿을 자리에 오고, 채 끝은 바깥에 남았다가 마지막에 돌아 들어온다 */
- if(a.me&&a.snap&&e0<a.sn){const k=max(0,e0/a.sn),h=sm(0,.7,k);along(S0,0,X1);for(let j=0;j<6;j++)o[j]=mix(a.sf[j],X1[j],j<3?h:k*k*k);
-  if(g)o[3]+=1.3*sm(.3,1,a.sf[1])*sin(PI*k);a.k=a.sk*(1-h);a.from=o.slice();a.fk=a.k;a.t=t;return}
+const X1=[],X2=[];
+const swing=(a,t,B)=>{const g=a.s<0,S0=g?GS:YS,S1=g?GB:YB,o=a.o,e=t-a.hit;
  /* 다음 타격까지 멀면 크게, 가까우면 작게. 센 박은 가까워도 조금 더 크게 */
- const e=a.me?max(0,e0-(a.sn||SNAP)):e0,to=a.next-t,gap=e+to,G=sm(.4,.9,gap),A=g?max(sm(.8,1.15,gap),a.big?G:0):G*(a.big?1:.7+.3*sm(.8,1.15,gap)),C=min(gap,mix(.65,1.3,g?A:G)),D=A*(1-sm(1,1.35,gap/C)*sm(.55,.95,to/C));
- const p=min(a.me?.9:1,max(min(e/C,gap>C?.3:1),1-to/C)),r=sm(.15,.5,e/C)*sm(.45,.8,to/C)*sm(1,1.35,gap/C);
+ const to=a.next-t,gap=e+to,G=sm(.4,.9,gap),A=g?max(sm(.8,1.15,gap),a.big?G:0):G*(a.big?1:.7+.3*sm(.8,1.15,gap)),C=min(gap,mix(.65,1.3,g?A:G)),D=A*(1-sm(1,1.35,gap/C)*sm(.55,.95,to/C));
+ const p=min(1,max(min(e/C,gap>C?.3:1),1-to/C)),r=sm(.15,.5,e/C)*sm(.45,.8,to/C)*sm(1,1.35,gap/C);
  along(S0,p,X1);along(S1,p,X2);
  /* 다음 타격까지 멀면 박에 맞춰 흔들며 기다린다. 채 끝은 북면 가운데 쪽. 궁채는 팔을 들고 있는 것이 기본 */
  const n=sin(PI*B+(g?0:1.2)),n2=sin(PI*B-(g?.9:-.3)),R0=g?[.4-.04*n,1+.06*n,-.08,...gu(-.08+.14*n2)]:[.42+.05*n,.1+.05*n,.02,-.5+.07*n2,.4,.74];
  for(let j=0;j<6;j++)o[j]=mix(mix(X1[j],X2[j],D),R0[j],r);
  let K=g?mix(D,1,r)*sm(0,.16,p)*(1-sm(.9,1,p)):1;
- /* 직접 칠 때는 언제 칠지 모르니 앞 자세에서 부드럽게 따라간다 */
- if(a.snap&&e0>=.12)a.snap=false;if(a.sf){a.sf=null;a.from=along(S0,0,[]);a.fk=0} /* 닿은 자세에서 이어 간다 */
- if((a.me||t<a.soft)&&a.from){const q=max(0,min(.05,t-a.t)),f=1-exp(-q*18),f2=1-exp(-q*(g?11:16));for(let j=0;j<6;j++)o[j]=mix(a.from[j],o[j],j<3?f:f2);K=mix(a.fk,K,f)}
+ /* 쉬다가 칠 것이 생기면 앞 자세에서 부드럽게 따라간다 */
+ if(t<a.soft&&a.from){const q=max(0,min(.05,t-a.t)),f=1-exp(-q*18),f2=1-exp(-q*(g?11:16));for(let j=0;j<6;j++)o[j]=mix(a.from[j],o[j],j<3?f:f2);K=mix(a.fk,K,f)}
  a.k=a.fk=K;a.t=t;a.from=o.slice()};
 /* 자세만: 검수할 때는 pose를 바로 부른다 */
 let beat=0,pt=0;const dr0=new T.Euler(0,0,.19),dp0=V(0,.4,.88);
 function pose(t,B,ph){beat=B;
- const dt=t-pt,quick=a=>a.next===1e9,hf=dt>=0&&dt<.1?1-exp(-dt*(arms.every(quick)?24:9)):1;pt=t; /* 한 팔이 확 내려와도 몸통은 천천히 따라간다 */
- /* 더 칠 것이 없으면 팔을 두 배 빨리 내린다. 아이 차례가 되기 전에 가만히 있도록 */
- for(const a of arms){swing(a,quick(a)?a.hit+2*(t-a.hit):t,B);a.h=mix(a.h||0,max(0,min(1,a.o[1]/1.2)),hf)}
+ const dt=t-pt,hf=dt>=0&&dt<.1?1-exp(-dt*9):1;pt=t; /* 한 팔이 확 내려와도 몸통은 천천히 따라간다 */
+ for(const a of arms){swing(a,t,B);a.h=mix(a.h||0,max(0,min(1,a.o[1]/1.2)),hf)}
  const lh=arms[0].h,rh=arms[1].h;
  /* 오금: 박에 굽고 박 사이에 편다. 엉덩이만 내려가고 발은 땅에 붙어 있다 */
  const dip=((cos(2*PI*ph)+1)/2)**1.5, bend=.03+mix(.17,.22,spin)*dip, lift=sin(PI*ph)**1.4*mix(.08,.17,spin), foot=((floor(B)%2)+2)%2;
@@ -219,14 +212,18 @@ const frameOf=(d,f)=>{const y=d.clone().normalize(),x=f.clone().addScaledVector(
 /* ══ 카메라 ══ */
 const TAN=2*Math.tan(cam.fov*PI/360);
 let L=null;
+/* 카메라: D 거리, oy 화면을 민 만큼. 놀이의 자리에서 결과의 자리로 이어 갈 수 있게 한 곳에 둔다 */
+const endView=()=>{const W=innerWidth,H=innerHeight;return{D:max(5.75,7*H/W)/TAN,oy:H>W?-.12*H:H<=480?14:22}};
+function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox,oy,W,H);cam.updateMatrixWorld(true)}
+/* 호랑이를 px 자리(u 크기, tx foot 발)에 놓는 카메라 */
+const viewOf=l=>{const W=innerWidth,H=innerHeight,D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return{D,ox:W/2-l.tx,oy:(1-V(0,0,.6).project(cam).y)/2*H-l.foot}};
 /* 결과: 북면 없이 호랑이와 악기만 */
-const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;const need=max(5.75,7/cam.aspect),D=need/TAN;tiger.rotation.y=0;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,0,H>W?-.12*H:H<=480?14:22,W,H);cam.updateMatrixWorld(true);backdrop(toY(0,.6),H/(D*TAN))};
-/* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면의 자리(home), null이면 결과 */
-export function layout(l){L=l?.pads?l:null;const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
+const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
+/* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면과 연습 끝의 자리(menu, home), null이면 연주의 결과 */
+export function layout(l){L=l?.pads?l:null;big.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
  if(!l)return frameAll();
- R.setSize(W,H,false);cam.aspect=W/H;const D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
- const f=V(0,0,.6).project(cam),oy=(1-f.y)/2*H-l.foot;cam.setViewOffset(W,H,W/2-l.tx,oy,W,H);tiger.rotation.y=0;
+ R.setSize(W,H,false);cam.aspect=W/H;aim(viewOf(l));tiger.rotation.y=0;
  backdrop(l.hz,l.su)}
 /* 결과 화면의 말풍선은 모자 위 */
 const toY=(y,z)=>(1-V(0,y,z).project(cam).y)/2*innerHeight;
@@ -248,10 +245,25 @@ export function setPads(a){a.forEach((v,k)=>live[k]=v)}
 const good=[false,false];
 export const press=(k,t)=>{hits[k]=t;good[k]=false};
 export const struck=(k,t,kind)=>{hits[k]=t;good[k]=kind==='hit'};
+/* 호랑이가 보여 주는 동안 치는 쪽 북이 제자리에서 커진다(어디까지인지는 layout.js의 big). want 바라는 것, big 지금 0~1 */
+const want=[false,false],big=[0,0];
+export const grow=a=>a.forEach((v,k)=>want[k]=v);
+/* 커진 북은 맞는 순간 그 손의 색으로 빛난다 */
+const glow=(g,x,y,r,c,a)=>{const G=g.createRadialGradient(x,y,r*.2,x,y,r*1.3);G.addColorStop(0,'#fff');G.addColorStop(.45,c);G.addColorStop(.75,c);G.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=G;g.beginPath();g.arc(x,y,r*1.3,0,7);g.fill()};
 /* 북 둘과 흐르는 악보 */
 function drawPads(t,sc){const g=g2;g.clearRect(0,0,innerWidth,innerHeight);
- L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},a=p.r*1.2*m.size,y=p.y+m.dy*p.r;g.globalAlpha=live[k]?1:.3;g.drawImage(I[k],p.x-a,y-a,a*2,a*2)});g.globalAlpha=1;
+ L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},r=p.r*(1+(p.big-1)*big[k]),a=r*1.2*m.size,y=p.y+m.dy*r;g.globalAlpha=live[k]?1:.3;g.drawImage(I[k],p.x-a,y-a,a*2,a*2);if(good[k]&&e>=0&&e<.4&&big[k]>.01)glow(g,p.x,y,a*.77,HUE[k],.7*(1-e/.4)*big[k])});g.globalAlpha=1;
  if(sc)drawScore(g,innerWidth,L.score,sc)}
+/* 컷을 나누는 북: 북면이 가운데에서 커져 화면을 다 덮고(full), 가운데부터 둥글게 열린다(hold부터 end까지). e 시작한 뒤의 초, null이면 없음.
+   덮인 동안 game.js가 장면을 바꾼다. 움직임을 줄이는 설정이면 옅어지며 바뀐다 */
+export const CUT={full:.4,hold:.5,end:.95};
+const cc=document.createElement('canvas'),g3=cc.getContext('2d');cc.id='cut';cc.hidden=true;cc.setAttribute('aria-hidden','true');document.body.append(cc);
+export function cut(e){if(e==null||e<0||e>=CUT.end){cc.hidden=true;return}
+ const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2),g=g3,far=Math.hypot(W,H)/2+4,up=min(1,e/CUT.full),out=max(0,(e-CUT.hold)/(CUT.end-CUT.hold)),soft=k=>k*k*(3-2*k);
+ if(cc.width!==(W*q|0)||cc.height!==(H*q|0)){cc.width=W*q;cc.height=H*q}cc.hidden=false;g.setTransform(q,0,0,q,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
+ if(calm.matches){g.globalAlpha=up*(1-out);g.fillStyle='#fbe8dc';g.fillRect(0,0,W,H);g.globalAlpha=1;return}
+ const r=far/.84*soft(up);g.drawImage(I[0],W/2-r,H/2-r,r*2,r*2); /* .84 테 안쪽 가죽의 반지름 */
+ if(out){const h=far*soft(out);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(W/2,H/2,h,0,7);g.fill();g.globalCompositeOperation='source-over';g.lineWidth=14;g.strokeStyle='#f3cba6';g.beginPath();g.arc(W/2,H/2,h+7,0,7);g.stroke()}}
 /* ══ 그림 끝 ══ */
 
 /* ── 표정: 얼굴 앞에서 비춘 그림 한 장을 모델의 살에 입힌다. 고개를 따라 움직인다 ── */
@@ -268,11 +280,9 @@ let moodNow='calm',moodEnd=0;
 export function mood(m,t,hold=false){moodEnd=hold?Infinity:t+.5;if(m===moodNow)return;moodNow=m;paint(fg,m);faceT.needsUpdate=true}
 
 /* ── 여기부터 게임이 쓰는 것 ── */
-for(const a of arms){a.me=false;a.soft=0}
+for(const a of arms)a.soft=0;
 /* 호랑이의 팔 하나가 박에 닿음 */
-export const strike=(k,t)=>{arms[k].me=false;arms[k].hit=t};
-/* 아이가 맞힌 순간 같이 친다: 준비 동작 없이 지금 자세에서 바로 내려친다(swing의 me 갈래) */
-export const join=(k,t)=>Object.assign(arms[k],{me:true,snap:false,hit:t});
+export const strike=(k,t)=>{arms[k].hit=t};
 /* 합주 악기: 북, 징, 꽹과리. 아직 안 온 자리는 옅게 비어 보인다 */
 const gold=new T.MeshPhysicalMaterial({color:'#e0a93c',roughness:.34,metalness:.35,clearcoat:.4}),ghost=new T.MeshBasicMaterial({color:'#fff4ec',transparent:true,opacity:.34,depthWrite:false});
 const inst=[[-2.55,.75],[-1.95,-1.25],[1.95,-1.25]].map(([x,z],i)=>{const g=new T.Group(),h=new T.Group();g.position.set(x,0,z);g.add(h);S.add(g);g.visible=false;
@@ -287,4 +297,4 @@ export{arms,loadTiger,R as renderer};
 export function draw(t,B,wantSpin,bpm,sc){const dt=min(.05,max(0,last==null?0:t-last));last=t;wantSpin=calm.matches?0:wantSpin;
  if(wantSpin)wide+=(wantSpin-wide)*(1-exp(-dt*7));spin+=((wantSpin?1:0)-spin)*(1-exp(-dt*(wantSpin?2.6:1.8)));if(!wantSpin&&spin<.004)spin=0;if(spin)th+=dt*(bpm/60)*PI*mix(.6,1,spin);if(t>=moodEnd)mood('calm',t,true);
  for(const o of inst)if(o.g.visible){const e=t-o.hit,k=o.on&&e>=0?exp(-e/.09):0;o.h.scale.set(1+.05*k,1-.08*k,1+.05*k);o.h.position.y=o.on&&e>=0&&e<.3?.16*sin(PI*e/.3):0}
- if(L)drawPads(t,sc);pose(t,B,((B%1)+1)%1);R.render(S,cam)}
+ if(L){for(const k of[0,1])big[k]=calm.matches?+want[k]:big[k]+(want[k]-big[k])*(1-exp(-dt*6));drawPads(t,sc)}pose(t,B,((B%1)+1)%1);R.render(S,cam)}
