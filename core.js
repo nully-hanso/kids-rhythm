@@ -318,6 +318,12 @@ export const starsOf=({pass,hit,tot,over})=>!pass?1:hit>=tot*FULL&&over<=tot*(1-
 export function hint(notes,rests){const c=q=>notes.filter(n=>n.st===q).length,e=c('early'),l=c('late'),m=notes.length>4?3:2;
  return rests>1?'빈칸은 쉬는 거야.':e>=m&&e>=2*l?'조금 기다렸다 쳐 봐.':l>=m&&l>=2*e?'조금만 먼저 쳐 봐.':'괜찮아. 한 번 더!'}
 
+/* ── 고르게 흐르는 때 ── 화면이 바뀌는 간격은 고른데 iPad에서는 그리라는 부름이 12~30ms로 들쭉날쭉 온다. 부른 때를 그대로 쓰면 악보가 떨린다.
+   화면 간격의 배수만큼만 나아가고, 진짜 때 t와의 차이는 천천히 줄인다. 그리는 데만 쓰고 판정에는 쓰지 않는다 */
+export function flow(){let at=null,was=null,gaps=[];return t=>{const d=t-(was??t);was=t;if(d>0&&d<.05)gaps=[...gaps,d].slice(-31);
+ const p=median(gaps);if(at==null||!p||d>.1||d<0||Math.abs(t-at)>.05)return at=t;
+ at+=Math.max(1,Math.round((t-at)/p))*p;return at+=(t-at)*.08}}
+
 /* ── 기록 옮기기 ── 어른 화면의 복사와 붙여넣기. 옮기는 것은 진도와 log. 막힌 횟수(fails, inst), 악보, 맞춘 소리(calib)는 옮기지 않는다 */
 const PLAYED=[...STAGES.map(s=>s.id),...Object.keys(SONGS),...Object.keys(PLAYS)],BOXED=['lv1',...LVSETS.map(x=>x.id),...PRACTICE.map(p=>p.id)],
  DONE={pass:new Set(PLAYED),box:new Set(BOXED),seen:new Set(STAGES.map(s=>s.id)),sign:new Set([...Object.keys(SIGNS),...Object.keys(TIPS)]),had:new Set(['0','1','2','3','4'])},LOGGED=new Set([...PLAYED,...BOXED]),

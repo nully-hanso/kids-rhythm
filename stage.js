@@ -21,7 +21,7 @@ const cam=new T.PerspectiveCamera(24,1,.1,60);
  S.environment=new T.PMREMGenerator(R).fromScene(e,.05).texture;S.environmentIntensity=.5}
 S.add(new T.HemisphereLight('#ffffff','#cfd3d8',.85));
 const key=new T.DirectionalLight('#ffffff',1.95); key.position.set(-3.6,8,7.5); key.castShadow=true;
-key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-5,right:5,top:6,bottom:-3}); key.shadow.radius=5; key.shadow.bias=-.0005; key.shadow.normalBias=.03; S.add(key);
+key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-5,right:5,top:6,bottom:-3}); key.shadow.radius=2.5; key.shadow.bias=-.0005; key.shadow.normalBias=.03; S.add(key);
 const rim=new T.DirectionalLight('#e6efff',1.5); rim.position.set(4,5,-5); S.add(rim);
 const fill=new T.DirectionalLight('#f6f9ff',.5); fill.position.set(4,2.5,7); S.add(fill);
 
@@ -212,18 +212,22 @@ const frameOf=(d,f)=>{const y=d.clone().normalize(),x=f.clone().addScaledVector(
 /* ══ 카메라 ══ */
 const TAN=2*Math.tan(cam.fov*PI/360);
 let L=null;
+/* 3D를 그리는 자리(px). 놀이에서는 호랑이와 악기 둘레만: 악보에 가리는 곳과 빈 곳까지 그리면 iPad에서 화소가 여섯 배라 프레임을 놓친다 */
+let V0={};
+function room(l){const W=innerWidth,H=innerHeight,s=R.domElement.style;if(l?.pads){const w=min(W,Math.ceil(l.u*7.2)),y=Math.floor(l.score.top+l.score.h)-2;V0={x:Math.round(min(W-w,max(0,l.tx-w/2))),y,w,h:H-y}}else V0={x:0,y:0,w:W,h:H};
+ s.left=V0.x+'px';s.top=V0.y+'px';s.width=V0.w+'px';s.height=V0.h+'px';R.setSize(V0.w,V0.h,false);cam.aspect=W/H}
 /* 카메라: D 거리, oy 화면을 민 만큼. 놀이의 자리에서 결과의 자리로 이어 갈 수 있게 한 곳에 둔다 */
 const endView=()=>{const W=innerWidth,H=innerHeight;return{D:max(5.75,7*H/W)/TAN,oy:H>W?-.12*H:H<=480?14:22}};
-function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox,oy,W,H);cam.updateMatrixWorld(true)}
+function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox+V0.x,oy+V0.y,V0.w,V0.h);cam.updateMatrixWorld(true)}
 /* 호랑이를 px 자리(u 크기, tx foot 발)에 놓는 카메라 */
 const viewOf=l=>{const W=innerWidth,H=innerHeight,D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return{D,ox:W/2-l.tx,oy:(1-V(0,0,.6).project(cam).y)/2*H-l.foot}};
 /* 결과: 북면 없이 호랑이와 악기만 */
-const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
+const frameAll=()=>{const H=innerHeight;room();tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
 /* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면과 연습 끝의 자리(menu, home), null이면 연주의 결과 */
 export function layout(l){L=l?.pads?l:null;big.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
  if(!l)return frameAll();
- R.setSize(W,H,false);cam.aspect=W/H;aim(viewOf(l));tiger.rotation.y=0;
+ room(l);aim(viewOf(l));tiger.rotation.y=0;
  backdrop(l.hz,l.su)}
 /* 결과 화면의 말풍선은 모자 위 */
 const toY=(y,z)=>(1-V(0,y,z).project(cam).y)/2*innerHeight;

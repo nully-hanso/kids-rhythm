@@ -484,7 +484,7 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#adult,#map,#o
 /* 호랑이가 치는 음: 악보에 보이는 모든 음(아이가 치든 안 치든 제때), 연주의 끝, 통과한 합주. 소리는 새로 내지 않는다 */
 const plays=n=>shown(n)||n.b.out!=null||n.b.role==='ens'&&n.b.win;
 let B=0,lastT=null;
-function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT)),on=r&&!r.halt;lastT=t;const s=on?(paused?paused.s:t-r.t0):0;
+function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT)),on=r&&!r.halt;lastT=t;const s=on?(paused?paused.s:t-r.t0):0,ft=smooth(t),fs=on&&!paused&&!r.hold&&!r.talk?ft-r.t0:s; /* fs 악보가 흐르는 때 */
  /* 몸이 타는 박: 늘 춤추고, 노래가 있으면 그 박을 부드럽게 쫓아간다. 거꾸로 가지는 않는다 */
  if(paused);else if(on&&!r.hold&&!r.talk&&s>-2){B+=dt/r.spb;let d=(s/r.spb-B)%2;if(d>1)d-=2;if(d<-1)d+=2;B+=Math.max(-dt/r.spb/2,d*Math.min(1,dt*6))}else B+=dt*(r?.bpm||C.BPM)/60;
  for(const k of[0,1]){const a=view.arms[k];let n=null;if(on&&!paused)for(const x of r.notes)if(x.k===k&&!x.arm&&plays(x)&&x.bar>=(r.resume??0)&&(!n||x.s<n.s))n=x;if(n&&a.next===1e9)a.soft=t+.3;a.next=n?r.t0+n.s:1e9;a.big=n?n.beat===0:true}
@@ -495,9 +495,10 @@ function render(t){const r=run,dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT))
  if(on&&!paused){const x=cb?.role==='in'?nb:cb;view.grow([0,1].map(k=>!!(r.plan||r.lv)&&x?.role==='listen'&&x.pat[k].length>0))} /* 보여 주기 앞의 빈 마디부터 커진다 */
  num(c&&beat4<3.45?(cb?.cue&&!(cb.i<r.cnt)?[cb.cue,cb.cue,...cb.soft?[cb.cue,cb.cue]:['1','시작']]:['3','2','1','시작'])[((n%4)+4)%4]:'');
  for(let i=vis.length;i--;)if(vis[i][1]<=t){view.hitInst(vis[i][0],t);vis.splice(i,1)}
- view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,clear:!!(sayNow||numNow),t:paused?paused.t:t,beat:on?s/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res;
+ view.draw(t,B,mode==='result'?+!!(r?.res??resWas)?.pass:on&&mode==='play'?r.cur?.out!=null?1:[0,.4,.7,1][levelOf(r.chain)]:0,paused?0:r?.bpm||C.BPM,r&&mode==='play'?{look:P.look,spb:r.spb,clear:!!(sayNow||numNow),t:paused?paused.t:t,beat:on?fs/r.spb:(r.last+1)*4-lead(r)/r.spb,notes:r.notes.filter(n=>n.bar>=(r.resume??0)&&shown(n)),bars:Object.values(r.bars).filter(b=>b.i>=(r.resume??0)&&written(b))}:null);if(r?.res)resWas=r.res;
  if(cutAt!=null){const e=(paused?paused.t:t)-cutAt;view.cut(mode==='play'?Math.min(e,view.CUT.full):e);if(e>view.CUT.end&&mode!=='play')cutAt=null}}
 let resWas=null;
+const smooth=C.flow();
 const step=t=>{if(cal)calTick(t);tick(t);if(mode==='result'&&resWas?.end)cheer(t);render(t)};
 
 /* 자체 검사용: 시계를 손으로 돌린다 (?test). 허브의 tt.js처럼 이 컴퓨터에서만 */
