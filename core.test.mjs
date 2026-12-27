@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
 import{spec,home,menu,AT,SEE}from'./layout.js';
-import{values}from'./score.js';
+import{values,lowest}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
  for(let b=0;b<st.game;b++){notes.push(...notesOf(pat[b%pat.length],b,spb));T.push(newTally())}
@@ -86,10 +86,11 @@ const hit=(a,b)=>a.x<b.x+b.w-.5&&b.x<a.x+a.w-.5&&a.y<b.y+b.h-.5&&b.y<a.y+a.h-.5;
 assert(AT===.15&&SEE.l===5&&SEE.p===3.75);
 for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[1180,820],[820,1180],[1024,768],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]]){const L=spec(W,H,s),t=`${W}x${H} `,K=L.score,z=K.z;
  const box={문:{x:s.l+12,y:L.sys+8,w:64,h:64},멈춤:{x:W-s.r-76,y:L.sys+8,w:64,h:64},악보:{x:0,y:K.top-8,w:W,h:K.h+16},호랑이:{x:W/2-1.6*L.u,y:L.foot-4.25*L.u,w:3.2*L.u,h:4.25*L.u}};
- L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.24,y:p.y-p.r*1.24,w:p.r*2.48,h:p.r*2.48});
+ L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.2,y:p.y-p.r*1.2,w:p.r*2.4,h:p.r*2.4});
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}
- /* 보여 줄 때 커진 북은 튀어 오를 때도 화면 안, 악보와 호랑이(채까지)와 다른 북에 닿지 않는다 */
- {const q=L.pads.map(p=>{const r=p.r*1.2*1.14*p.big;return{x:p.x-r,y:p.y-r,w:2*r,h:2*r}});assert(L.pads.every(p=>p.big>=1&&p.big<=2),t+'커진 북의 배수');if(L.pads[0].big>1)for(const x of q)assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'커진 북')}
+ /* 튀어 오를 때도 화면 안이고 악보, 호랑이(채까지)에 닿지 않는다. 호랑이 차례에는 악보에 걸치되 기호의 맨 아래는 가리지 않는다. 북은 앞의 큰 크기 그대로 */
+ for(const p of L.pads){const r=p.r*1.2*1.14,x={x:p.x-r,y:p.y-r,w:2*r,h:2*r},top=p.up-p.r*(1.2*1.14+.07),y0=K.top+K.h,low=K.y+lowest(z);assert(x.x>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H+.5&&!hit(x,box.악보)&&!hit(x,box.호랑이),t+'큰 북');
+  assert(p.up<p.y&&p.up-p.r*1.2<y0-8&&top>=low+3,t+'올라간 북 '+[p.up-p.r*1.2-y0,top-low]);assert(p.r>=42,t+'북의 크기 '+p.r)}
  assert(Math.abs(K.at/W-.15)<1e-9&&Math.abs(W/K.beat-(W<600&&H>W?3.75:5))<1e-9,t+'치는 선과 한 박');
  /* 놀이 중의 말은 악보 한가운데, 두 줄까지. 숫자와 함께 악보를 벗어나지 않는다 */
  {const p=L.talk;assert(Math.abs(p.x-W/2)<1e-9&&Math.abs(p.y-K.y)<1e-9&&p.num<=K.h*.6+1e-9&&p.num>=80,t+'말의 자리');
@@ -126,14 +127,19 @@ assert.equal(median([3,1,2]),2);
 /* 가락: 묶음마다 하나, 여덟 마디, 다섯 음만, 마디의 첫 자리는 늘 새 음이라 첫 박이 들린다 */
 {const{TUNES,noteOn,noteAt,bassOf}=await import('./tunes.js'),PENTA=[0,2,4,7,9];assert(Object.keys(TUNES).join()==='1,2,3,4,5');for(const[g,T]of Object.entries(TUNES)){assert(T.bars.length===8&&T.bass.length===8&&T.bars.every(b=>/^[1235689a][-1235689a]{7}$/.test(b)),T.name);
  for(let b=0;b<16;b++){assert(PENTA.includes((bassOf(g,b)-T.key)%12)&&noteOn(g,b,0)!=null);for(const q of[0,.5,.75,1,2,3.75])assert(PENTA.includes((noteAt(g,b,q)-T.key)%12),T.name+b+q)}}}
-/* 첫 화면, 연습, 연주하기, 연습의 끝: 연습이나 노래의 수가 바뀌어도 단추가 화면 안에 있고 44px보다 크고 서로 겹치지 않는다 */
-for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024],[844,390],[390,844],[667,375],[375,667],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]])for(const songs of[2,3]){
- const m=menu(W,H,s,songs),t=`${W}x${H} ${songs} `,ph=Math.min(W,H)<600,head=(W<600||H<=480?Math.max(s.t+14,62):Math.max(s.t,28))+72,box=(b,n,side)=>assert(b[0]-b[2]/2>=-1&&b[0]+b[2]/2<=W+1&&(b[1]-b[3]/2>=head-13||side&&b[0]-b[2]/2>=s.l+80&&b[0]+b[2]/2<=W-s.r-80)&&b[1]+b[3]/2<=H-s.b+1&&b[2]>=43.9&&b[3]>=43.9,t+n+b.map(Math.round));
+/* 첫 화면, 연습, 연주하기, 연습의 끝: 단추가 화면 안에 있고 44px보다 크고 서로 겹치지 않는다 */
+for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024],[844,390],[390,844],[667,375],[375,667],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]]){
+ const m=menu(W,H,s),t=`${W}x${H} `,ph=Math.min(W,H)<600,head=(W<600||H<=480?Math.max(s.t+14,62):Math.max(s.t,28))+72,box=(b,n,side)=>assert(b[0]-b[2]/2>=-1&&b[0]+b[2]/2<=W+1&&(b[1]-b[3]/2>=head-13||side&&b[0]-b[2]/2>=s.l+80&&b[0]+b[2]/2<=W-s.r-80)&&b[1]+b[3]/2<=H-s.b+1&&b[2]>=43.9&&b[3]>=43.9,t+n+b.map(Math.round));
  box([...m.top.prac,m.top.w,m.top.h],'연습',true);box([...m.top.play,m.top.w,m.top.h],'연주',true);box(m.top.small,'작은 연습');assert(m.top.play[0]-m.top.prac[0]>=m.top.w+8&&m.top.small[1]-m.top.small[3]/2>m.top.prac[1]+m.top.h/2+m.top.f*1.4,t+'첫 화면');
  /* 레벨 화면: 한 줄이 화면을 넘지 않고, 제목 아래에서 시작하고, 한 번에 적어도 하나 반이 보인다 */
  {const v=m.lv;if(v.kind==='w')assert(v.cols>=2&&v.cols*300+(v.cols-1)*32+2*v.side<=W,t+'레벨의 줄');assert(v.top+v.pad>=head-(v.kind==='l'?24:14)&&v.top+v.pad+(v.kind==='p'?168:v.kind==='l'?258:477)<=H+(H<=375?12:0),t+'레벨의 자리 '+[v.top,v.pad])}
- m.play.list.forEach((g,i)=>{const deep=m.play.mark*.6+m.play.drop+m.play.need*.6;box([g.pic[0],g.pic[1],g.pic[2],Math.max(44,g.pic[3])],'노래');g.steps.forEach((p,j)=>box([p[0],p[1]-m.play.mark*.6+deep/2,/* 노래 셋이면 아이폰 SE 가로에서만 40px */m.play.cell+(songs===3&&W===667?4:0),deep],'단계'+j));const nx=m.play.list[i+1];if(nx)assert(nx.pic[0]-g.pic[0]>=g.pic[2]||nx.pic[1]-nx.pic[3]/2>=g.steps[0][1]-m.play.mark*.6+deep,t+'노래가 겹침')});
+ /* 번호 화면: 카드가 화면 안에 들고 44px보다 크다. 휴대폰 가로는 두 줄이라 옆으로 밀지 않는다 */
+ for(const n of[7,8,9]){const[c,w,g]=m.nums.nums(n),v=m.nums,room=W-2*v.side;if(v.kind==='w')assert(c>=3&&c*w+(c-1)*g<=room,t+'번호의 줄 '+[n,c,w]);if(v.kind==='l')assert(c*2>=n&&(room-(c-1)*g)/c>=88&&(H-v.top-8-v.low-16)/2>=88,t+'번호의 두 줄 '+n)}if(m.small.five)assert(6*134+5*32<=W-2*m.small.side,t+'다섯 무리');
  for(const b of[m.fin.chest,[...m.fin.pop,m.fin.pop[2]]])box(b,'끝',true);const sk=spec(W,H,s);assert((sk.box.y+sk.box.h/2+18+8<=sk.skip.top||W/2+sk.box.w/2+14<=W-s.r-20-(ph?92:108))&&sk.skip.top+sk.skip.h<=sk.score.top+sk.score.h&&sk.box.y-sk.box.h/2>=sk.score.top-1,t+'말칸')}
+/* 고르게 흐르는 때: 60, 120번 화면에서 부름이 들쭉날쭉하고 가끔 한 장을 놓쳐도 한 걸음이 화면 간격의 배수에 가깝고, 진짜 때에서 멀어지지 않는다 */
+for(const hz of[60,120]){const p=1/hz,f=C.flow(),r=i=>{const v=Math.sin(i*127.1)*43758.5453;return v-Math.floor(v)},raw=[],out=[];let v=5,a,b,off=0;for(let i=0;i<900;i++){const n=i%60===59?2:1;v+=n*p;const t=Math.round((v+(r(i)-.5)*.7*p)*1e3)/1e3,x=f(t);if(i>60){raw.push(Math.abs(t-a-n*p));out.push(Math.abs(x-b-n*p));off=Math.max(off,Math.abs(x-v));assert(x>b,'거꾸로')}a=t;b=x}
+ const avg=q=>q.reduce((x,y)=>x+y,0)/q.length*1e3;console.log(hz+'번 화면에서 한 걸음의 어긋남(ms)',avg(raw).toFixed(2),'→',avg(out).toFixed(2));assert(avg(out)<avg(raw)*.35&&off<p*1.1,'고른 때 '+[avg(raw),avg(out),off])}
+{const f=C.flow();for(let i=0;i<50;i++)f(i/60);assert.equal(f(9),9,'오래 쉰 뒤에는 바로 맞춘다')}
 /* 기록 옮기기: 합치기는 잃는 것이 없고, 몇 번을 해도 같고, 믿을 수 없는 글은 버린다 */
 {const now=Date.UTC(2026,11,28),at=i=>new Date(now-6e7+i*6e4).toISOString().slice(0,16),base={pass:{},star:{},seen:{},sign:{},had:{},box:{},fails:{'1-1':2},inst:{},calib:.1,look:'음표',hi:true,log:[]},
   a={...base,calib:.3,box:{'lv1-1':true,'lv15-3':true,'n1-1':true},pass:{'s1-1':true},star:{'s1-1':3,'s1-2':1},seen:{'1-1':true},had:{0:true},sign:{dung:true},log:Array.from({length:250},(_,i)=>({at:at(i),id:'n1-1',hit:3,tot:4,m:.01,sd:.02,bpm:70}))},

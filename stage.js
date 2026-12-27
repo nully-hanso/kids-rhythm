@@ -21,7 +21,7 @@ const cam=new T.PerspectiveCamera(24,1,.1,60);
  S.environment=new T.PMREMGenerator(R).fromScene(e,.05).texture;S.environmentIntensity=.5}
 S.add(new T.HemisphereLight('#ffffff','#cfd3d8',.85));
 const key=new T.DirectionalLight('#ffffff',1.95); key.position.set(-3.6,8,7.5); key.castShadow=true;
-key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-5,right:5,top:6,bottom:-3}); key.shadow.radius=5; key.shadow.bias=-.0005; key.shadow.normalBias=.03; S.add(key);
+key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-5,right:5,top:6,bottom:-3}); key.shadow.radius=2.5; key.shadow.bias=-.0005; key.shadow.normalBias=.03; S.add(key);
 const rim=new T.DirectionalLight('#e6efff',1.5); rim.position.set(4,5,-5); S.add(rim);
 const fill=new T.DirectionalLight('#f6f9ff',.5); fill.position.set(4,2.5,7); S.add(fill);
 
@@ -212,18 +212,22 @@ const frameOf=(d,f)=>{const y=d.clone().normalize(),x=f.clone().addScaledVector(
 /* ══ 카메라 ══ */
 const TAN=2*Math.tan(cam.fov*PI/360);
 let L=null;
+/* 3D를 그리는 자리(px). 놀이에서는 호랑이와 악기 둘레만: 악보에 가리는 곳과 빈 곳까지 그리면 iPad에서 화소가 여섯 배라 프레임을 놓친다 */
+let V0={};
+function room(l){const W=innerWidth,H=innerHeight,s=R.domElement.style;if(l?.pads){const w=min(W,Math.ceil(l.u*7.2)),y=Math.floor(l.score.top+l.score.h)-2;V0={x:Math.round(min(W-w,max(0,l.tx-w/2))),y,w,h:H-y}}else V0={x:0,y:0,w:W,h:H};
+ s.left=V0.x+'px';s.top=V0.y+'px';s.width=V0.w+'px';s.height=V0.h+'px';R.setSize(V0.w,V0.h,false);cam.aspect=W/H}
 /* 카메라: D 거리, oy 화면을 민 만큼. 놀이의 자리에서 결과의 자리로 이어 갈 수 있게 한 곳에 둔다 */
 const endView=()=>{const W=innerWidth,H=innerHeight;return{D:max(5.75,7*H/W)/TAN,oy:H>W?-.12*H:H<=480?14:22}};
-function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox,oy,W,H);cam.updateMatrixWorld(true)}
+function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox+V0.x,oy+V0.y,V0.w,V0.h);cam.updateMatrixWorld(true)}
 /* 호랑이를 px 자리(u 크기, tx foot 발)에 놓는 카메라 */
 const viewOf=l=>{const W=innerWidth,H=innerHeight,D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return{D,ox:W/2-l.tx,oy:(1-V(0,0,.6).project(cam).y)/2*H-l.foot}};
 /* 결과: 북면 없이 호랑이와 악기만 */
-const frameAll=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
+const frameAll=()=>{const H=innerHeight;room();tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
 /* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면과 연습 끝의 자리(menu, home), null이면 연주의 결과 */
-export function layout(l){L=l?.pads?l:null;big.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
+export function layout(l){L=l?.pads?l:null;high.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
  if(!l)return frameAll();
- R.setSize(W,H,false);cam.aspect=W/H;aim(viewOf(l));tiger.rotation.y=0;
+ room(l);aim(viewOf(l));tiger.rotation.y=0;
  backdrop(l.hz,l.su)}
 /* 결과 화면의 말풍선은 모자 위 */
 const toY=(y,z)=>(1-V(0,y,z).project(cam).y)/2*innerHeight;
@@ -245,15 +249,15 @@ export function setPads(a){a.forEach((v,k)=>live[k]=v)}
 const good=[false,false];
 export const press=(k,t)=>{hits[k]=t;good[k]=false};
 export const struck=(k,t,kind)=>{hits[k]=t;good[k]=kind==='hit'};
-/* 호랑이가 보여 주는 동안 치는 쪽 북이 제자리에서 커진다(어디까지인지는 layout.js의 big). want 바라는 것, big 지금 0~1 */
-const want=[false,false],big=[0,0];
-export const grow=a=>a.forEach((v,k)=>want[k]=v);
-/* 커진 북은 맞는 순간 그 손의 색으로 빛난다 */
+/* 호랑이가 보여 주는 동안 북이 악보에 걸치게 올라간다(어디까지인지는 layout.js의 up). want 바라는 것, high 지금 0~1 */
+const want=[false,false],high=[0,0];
+export const lift=a=>a.forEach((v,k)=>want[k]=v);
+/* 올라간 북은 맞는 순간 그 손의 색으로 빛난다 */
 const glow=(g,x,y,r,c,a)=>{const G=g.createRadialGradient(x,y,r*.2,x,y,r*1.3);G.addColorStop(0,'#fff');G.addColorStop(.45,c);G.addColorStop(.75,c);G.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=G;g.beginPath();g.arc(x,y,r*1.3,0,7);g.fill()};
 /* 북 둘과 흐르는 악보 */
 function drawPads(t,sc){const g=g2;g.clearRect(0,0,innerWidth,innerHeight);
- L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},r=p.r*(1+(p.big-1)*big[k]),a=r*1.2*m.size,y=p.y+m.dy*r;g.globalAlpha=live[k]?1:.3;g.drawImage(I[k],p.x-a,y-a,a*2,a*2);if(good[k]&&e>=0&&e<.4&&big[k]>.01)glow(g,p.x,y,a*.77,HUE[k],.7*(1-e/.4)*big[k])});g.globalAlpha=1;
- if(sc)drawScore(g,innerWidth,L.score,sc)}
+ if(sc)drawScore(g,innerWidth,L.score,sc);
+ L.pads.forEach((p,k)=>{const e=t-hits[k],m=good[k]?drumHit(e):{size:1+(e<0||e>.25?0:.025*(1-e*4)),dy:0},r=p.r,a=r*1.2*m.size,y=p.y+(p.up-p.y)*high[k]+m.dy*r;g.globalAlpha=live[k]?1:.3;g.drawImage(I[k],p.x-a,y-a,a*2,a*2);if(good[k]&&e>=0&&e<.4&&high[k]>.01)glow(g,p.x,y,a*.77,HUE[k],.7*(1-e/.4)*high[k])});g.globalAlpha=1}
 /* 컷을 나누는 북: 북면이 가운데에서 커져 화면을 다 덮고(full), 가운데부터 둥글게 열린다(hold부터 end까지). e 시작한 뒤의 초, null이면 없음.
    덮인 동안 game.js가 장면을 바꾼다. 움직임을 줄이는 설정이면 옅어지며 바뀐다 */
 export const CUT={full:.4,hold:.5,end:.95};
@@ -297,4 +301,4 @@ export{arms,loadTiger,R as renderer};
 export function draw(t,B,wantSpin,bpm,sc){const dt=min(.05,max(0,last==null?0:t-last));last=t;wantSpin=calm.matches?0:wantSpin;
  if(wantSpin)wide+=(wantSpin-wide)*(1-exp(-dt*7));spin+=((wantSpin?1:0)-spin)*(1-exp(-dt*(wantSpin?2.6:1.8)));if(!wantSpin&&spin<.004)spin=0;if(spin)th+=dt*(bpm/60)*PI*mix(.6,1,spin);if(t>=moodEnd)mood('calm',t,true);
  for(const o of inst)if(o.g.visible){const e=t-o.hit,k=o.on&&e>=0?exp(-e/.09):0;o.h.scale.set(1+.05*k,1-.08*k,1+.05*k);o.h.position.y=o.on&&e>=0&&e<.3?.16*sin(PI*e/.3):0}
- if(L){for(const k of[0,1])big[k]=calm.matches?+want[k]:big[k]+(want[k]-big[k])*(1-exp(-dt*6));drawPads(t,sc)}pose(t,B,((B%1)+1)%1);R.render(S,cam)}
+ if(L){for(const k of[0,1])high[k]=calm.matches?+want[k]:high[k]+(want[k]-high[k])*(1-exp(-dt*6));drawPads(t,sc)}pose(t,B,((B%1)+1)%1);R.render(S,cam)}

@@ -31,28 +31,20 @@
 .pick,.pick:active{background:none;box-shadow:none}.pick .pic{inset:0}.pick b{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding-top:.15em;font-size:var(--f);font-weight:800;line-height:1.4;white-space:nowrap}
 #menu .line{border-radius:99px;font-weight:800;white-space:nowrap;box-shadow:inset 0 0 0 2.5px #13284c}#menu .line.now{box-shadow:0 0 0 5px #ffc933,0 6px 0 5px #dca21a;animation:grow1 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#menu .line.now{animation:none}}
-.pic>b{position:absolute;left:.64em;bottom:.55em;font-weight:800;line-height:1.15;text-align:left}
 @media (max-width:599px),(max-height:480px){.pic{border-radius:28px}}
-/* 연습의 번호 */
-.num,.num:active{border-radius:50%;background:#fff;color:#13284c;font-weight:800;font-style:normal;line-height:1;box-shadow:inset 0 0 0 3px #8ba0bd}.num.done{background:#2f5fc4;color:#fff;box-shadow:none}.num.next{box-shadow:inset 0 0 0 6px #13284c}
-/* 긴 노래는 그림을 누른다. 받은 별은 그림의 오른쪽 아래 */
-.pic.shut{opacity:.5}.pic .stars{position:absolute;right:16px;bottom:14px;width:var(--s)}.pic .hole{fill:#fff;stroke:#fff}.pic .shine{display:none}
 /* 단계의 도형: 한 가지 색, 무늬와 테두리 없음 */
-.badge{display:block;width:100%;height:100%;overflow:visible}.badge polygon{fill:#2f5fc4}.shut>.badge polygon{fill:#c9d8e8}
-.step,.step:active{background:none;box-shadow:none}.step>.badge{position:absolute;left:50%;top:calc(var(--m)*.1);width:var(--m);height:var(--m);transform:translateX(-50%)}
-.step .stars{position:absolute;left:50%;top:var(--d);width:var(--s);transform:translate(-50%,-50%)}.step .hole{fill:#e4edf6;stroke:#e4edf6}.step .shine{display:none}
-.need{position:absolute;left:50%;top:var(--d);display:flex;gap:calc(var(--e)*.08);transform:translate(-50%,-50%)}.need .num{display:grid;place-items:center;width:var(--e);height:var(--e);font-size:calc(var(--e)*.4);box-shadow:inset 0 0 0 2px #8ba0bd}.need .num.done{box-shadow:none}.need .badge{width:var(--e);height:var(--e)}
+.badge{display:block;width:100%;height:100%;overflow:visible}.badge polygon{fill:#2f5fc4}
 #say .badge{display:inline-block;height:2.2em;width:2.2em;margin-block:-.3em;margin-left:.3em;vertical-align:middle}
 /* 연습의 끝: 상자에서 번호, 그다음 새 도형 */
-#box{position:fixed;inset:0;pointer-events:none}#box>div{position:absolute}.chest{display:block;width:100%;height:100%}#box .num{display:grid;place-items:center;box-shadow:inset 0 0 0 6px #8ba0bd}
+#box{position:fixed;inset:0;pointer-events:none}#box>div{position:absolute}.chest{display:block;width:100%;height:100%}
 .pop{transform-origin:50% 130%;animation:pop .5s cubic-bezier(.3,1.5,.6,1) both}@keyframes pop{from{opacity:0;transform:translateY(60%) scale(.3)}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
-/* ── 곡 연습의 레벨 ── 단추 하나가 곡 하나. 시안 3판-그림/레벨-고르기. 밀어서 본다 */
+/* ── 카드 화면 넷: 곡 연습, 연주하기, 작은 연습, 번호 ── 시안 3판-그림/레벨-고르기, 카드-화면. 밀어서 본다 */
 .lvs{position:absolute;left:0;right:0;bottom:0;display:grid;align-content:start;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:auto}.lvs::-webkit-scrollbar{display:none}
 .lvs.w{grid-template-columns:repeat(var(--n),300px);justify-content:center;gap:30px 32px;touch-action:pan-y}.lvs.p{gap:20px;touch-action:pan-y}.lvs.l{grid-template-rows:minmax(0,258px);grid-auto-flow:column;grid-auto-columns:212px;justify-content:start;gap:20px;touch-action:pan-x}
 #menu .lv{position:relative;display:flex;flex-direction:column;align-items:stretch;height:318px;padding:10px;border-radius:32px;background:#fff;color:#13284c;text-align:left;box-shadow:0 7px 0 #a9c0da,0 14px 22px #13284c2e;touch-action:inherit}
 #menu .lv:active{transform:translateY(5px);box-shadow:0 2px 0 #a9c0da}
-.lv i{flex:1;border-radius:24px;background:#dce8f3 center 62%/cover}
+.lv i{flex:1;border-radius:24px;background:#dce8f3 center 44%/cover}
 .lv span{display:flex;flex-direction:column;padding:8px 60px 2px 10px;line-height:1.16}.lv em{font-style:normal;font-weight:700;font-size:25px;color:#2f5fc4}.lv b{font-weight:800;font-size:28px;white-space:nowrap}.lv .long{font-size:22px;white-space:normal;word-break:keep-all}
 .lv .badge{position:absolute;right:20px;bottom:22px;width:44px;height:44px}
 /* 연습 셋 가운데 마친 것: 이어진 세 칸이 왼쪽부터 찬다 */
@@ -60,3 +52,18 @@
 #menu .lv.now{box-shadow:0 0 0 5px #ffc933,0 6px 0 5px #dca21a,0 16px 24px 4px #13284c33}
 #menu .p .lv{height:112px;flex-direction:row;align-items:center;border-radius:28px;padding:9px}.p .lv i{flex:none;width:94px;height:94px;border-radius:20px}.p .lv span{padding:0 0 20px 16px;max-width:calc(100% - 154px)}.p .lv em{font-size:21px}.p .lv b{font-size:min(25px,6.2vw)}.p .lv .long{font-size:17px}.p .lv .badge{bottom:auto;top:calc(50% - 19px);width:38px;height:38px}.p .lv u{position:absolute;left:119px;right:76px;bottom:15px;padding:0}
 #menu .l .lv{height:100%;border-radius:26px;padding:8px}.l .lv i{border-radius:19px}.l .lv span{padding:7px 50px 3px 8px}.l .lv em{font-size:20px}.l .lv b{font-size:23px}.l .lv .long{font-size:18px}.l .lv .badge{right:15px;bottom:17px;width:34px;height:34px}.l .lv u{padding-top:7px}.l .lv s{height:9px}
+/* 밀 때 카드가 머리줄 아래로 부드럽게 사라진다. 노란 테에는 닿지 않는다 */
+.lvs.w,.lvs.p{-webkit-mask:linear-gradient(#0000,#000 10px);mask:linear-gradient(#0000,#000 10px)}
+/* 아직 못 여는 곡: 그림만 흐리게, 제목은 또렷하게 */
+.lv.shut i{filter:grayscale(.75);opacity:.42}#menu .lv.shut{box-shadow:none;background:#f1f6fb}.shut em,.shut b{color:#4d617f}.shut .badge{opacity:.45}
+/* 연주의 별 셋 */
+.lv .st{height:33px;padding:7px 4px 0}.lv .st s,.lv .st .on{flex:none;width:28px;height:28px;background:none}.st svg{display:block;width:100%;height:100%}.st path{fill:#d5e2f0}.st .on path{fill:#ffc933;stroke:#dca21a;stroke-width:1.2}
+.p .lv .st{bottom:12px;height:auto;gap:4px}.p .lv .st s,.p .lv .st .on{width:22px;height:22px}.l .lv .st{height:27px}.l .lv .st s,.l .lv .st .on{width:23px;height:23px}
+/* 작은 연습: 그림 자리에 거기서 치는 한 마디 */
+.lv.soft i{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;background:#e8f0f9}.bar{display:block;width:calc(100% - 28px);height:100%;max-height:104px}canvas.bar{position:static;inset:auto;max-height:none;touch-action:inherit}
+.lvs.five{grid-template-columns:repeat(6,134px);align-content:safe center}.five .lv{grid-column:span 2}#menu .five .lv{height:306px}.five .lv:nth-child(4){grid-column:2/span 2}
+.p .soft i{width:112px;margin-right:0}.p .soft .bar{width:calc(100% - 12px);max-height:44px}.p .soft u{left:137px}.p .soft span{max-width:calc(100% - 172px)}.l .soft .bar{max-height:54px}
+/* 번호 */
+.lvs.nums{grid-template-columns:repeat(var(--n),var(--w));gap:28px var(--gap);align-content:safe center}#menu .nums .lv{height:236px}.nums b{padding:2px 8px 6px;font-size:44px;line-height:1.1}.nums .bar{width:calc(100% - 16px);max-height:70px}#menu .lv .mix{display:block;padding:0;max-width:none;white-space:nowrap;font-style:normal;font-size:25px;font-weight:700;color:#2f5fc4}
+.p.nums{grid-template-columns:1fr 1fr;gap:20px 16px;align-content:start}#menu .p.nums .lv{height:108px;padding:9px 10px;gap:8px}.p.nums b{padding:0;margin-bottom:16px;min-width:38px;font-size:32px;text-align:center}.p.nums .lv i{flex:1;width:auto;height:66px;margin-bottom:16px;border-radius:16px}.p.nums .bar{width:calc(100% - 10px);max-height:36px}.p.nums .lv u{left:14px;right:14px;bottom:11px}.p.nums .lv s{height:8px}
+.l.nums{grid-auto-flow:row;grid-template-columns:repeat(var(--n),minmax(0,148px));grid-template-rows:repeat(2,minmax(0,117px));gap:16px 14px;justify-content:center}#menu .l.nums{padding-top:8px!important}#menu .l.nums .lv{height:100%;padding:7px;border-radius:22px}.l.nums b{padding:0 6px 3px;font-size:26px}.l.nums .lv i{border-radius:15px}.l.nums .bar{width:calc(100% - 10px);max-height:32px}.l.nums .lv u{padding-top:5px}.l.nums .lv s{height:7px}#menu .p .mix,#menu .l .mix{font-size:19px}
