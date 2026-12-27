@@ -21,7 +21,7 @@ if(typeof P.calib!=='number'||!(P.calib>=0&&P.calib<=.5))P.calib=null;
 /* 별이 생기기 전에 통과한 계단은 별 둘. 곡은 끝까지만 하면 통과였으니 하나 */
 for(const id in P.pass)P.star[id]??=SONGS[id]||PLAYS[id]?1:2;
 if(!LOOKS.includes(P.look))P.look=LOOKS[0];
-const save=()=>{P.log=P.log.slice(-300);try{const{calib,...me}=P;localStorage.setItem(KEY,JSON.stringify(me));localStorage.setItem(CAL,JSON.stringify(calib))}catch{}};
+const save=()=>{P.log=P.log.slice(-300);try{const{calib,...me}=P;localStorage.setItem(KEY,JSON.stringify(me));localStorage.setItem(CAL,JSON.stringify(calib));return true}catch{return false}};
 /* 가장 잘한 별만 남는다 */
 const award=(id,g)=>{const n=starsOf(g);P.star[id]=Math.max(P.star[id]||0,n);return n};
 if(P.calib!=null)snd.setCalib(P.calib);
@@ -428,21 +428,42 @@ ${cal?`<button id="tapHere">소리에 맞춰 여기를 치세요</button><p id="
 <h2>기록</h2>
 ${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과</th><th>맞힌 비율</th><th>어긋남</th><th>흔들림</th><th>튜토리얼</th><th>연습</th><th>들어온 마디</th></tr>${g.map(([id,a])=>`<tr><td>${id==='lv1'?'레벨 1 작은 별':lvOf(id)?lvOf(id).level.name+' '+lvOf(id).no:practice(id)?calledOf(id):PLAYS[id]?.name||'더 신나게 '+id}</td><td>${a.length}</td><td>${stage(id)?a.filter(x=>x.pass).length:''}</td><td>${Math.round(100*a.reduce((s,x)=>s+x.hit,0)/a.reduce((s,x)=>s+x.tot,0))}%</td><td>${ms(avg(a,'m'))}</td><td>${ms(avg(a,'sd'))}</td><td>${sec(Math.max(0,...a.map(x=>x.tutS||0)))}</td><td>${sec(Math.max(0,...a.map(x=>x.pracS||0)))}</td><td>${Math.max(0,...a.map(x=>x.join||0))||''}</td></tr>`).join('')}</table></div><p>어긋남과 흔들림은 천분의 일 초입니다. 어긋남이 빼기면 빠르게, 더하기면 늦게 친 것입니다. 흔들림이 80보다 크면 뒤의 묶음이 어려울 수 있습니다.</p>`:'<p>아직 논 판이 없습니다.</p>'}
 <div class="row"><button data-a="${ask?'wipe':'ask'}">${ask?'정말 지우기':'기록과 진도 지우기'}</button>${ask?'<button data-a="no">그대로 두기</button>':''}</div>
+<h2>기록 옮기기</h2><p>옮길 기기에서 기록을 복사해, 아이의 이름으로 들어온 앱에 붙여넣습니다. 있던 기록은 지우지 않고 합칩니다.</p>
+<div class="row"><button data-a="copy">기록 복사</button><button data-a="paste">기록 붙여넣기</button></div>
+${move?`<p id="moveWho"></p><textarea id="moveText" aria-label="${move.in?'붙여넣을 기록':'복사할 기록'}" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" ${move.in?'':'readonly'}></textarea>${move.in?'<div class="row"><button id="moveGo" data-a="merge"></button><button data-a="keep">그만두기</button></div>':''}`:''}<p id="moveMsg" role="status"></p>
 <h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
- const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}
+ paintMove();const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}
 let calMsg='';
+/* 기록 옮기기. move는 열린 칸: {in 붙여넣기인가, text, who 보여 준 이름}. 이름과 글은 HTML로 넣지 않는다.
+   이름은 허브의 tt.js가 적어 둔 지금 사람. 이 앱의 칸(tt.owner.rhythm)이 그 사람 것일 때만 믿는다 */
+let move=null,moveMsg='';
+const who=()=>{try{const p=JSON.parse(localStorage.getItem('tt.profile'));return p&&typeof p.name==='string'&&p.name&&p.id===localStorage.getItem('tt.owner.rhythm')?p.name:null}catch{return null}};
+function paintMove(){$('moveMsg').textContent=moveMsg;if(!move)return;const e=$('moveText');e.value=move.text;e.oninput=()=>{move.text=e.value};
+ if(!move.in){$('moveWho').textContent='저절로 복사되지 않았습니다. 아래 글을 길게 눌러 모두 선택하고 복사해 주세요.';return}
+ $('moveWho').textContent=move.who?`지금은 ${move.who}의 기록입니다. 아래 칸을 길게 눌러 붙여넣어 주세요.`:'지금 누구의 기록인지 알 수 없습니다. 이 기기의 기록에 넣을까요? 아이의 기록에 넣으려면 틈틈의 세계에서 아이를 고르고 다시 들어와 주세요.';
+ $('moveGo').textContent=move.who?`${move.who}의 기록에 넣기`:'이 기기의 기록에 넣기'}
+async function copyRecord(){const text=C.packRecord(P);move=null;
+ /* 아이프레임 안에서는 막히거나 대답이 없을 수 있다 */
+ try{await Promise.race([navigator.clipboard.writeText(text),new Promise((_,no)=>setTimeout(no,1000))]);moveMsg='복사했습니다. 옮길 앱의 어른 화면에서 붙여넣어 주세요.'}catch{moveMsg='';move={in:false,text}}
+ if(mode==='adult')adult()}
+function mergeIn(){if(who()!==move.who){move.who=who();moveMsg='그사이 사람이 바뀌어 넣지 않았습니다. 이름을 보고 다시 눌러 주세요.';return}
+ const r=C.readRecord(move.text.trim());if(!r){moveMsg='기록을 읽지 못했습니다. 지금 기록은 그대로입니다. 처음부터 끝까지 복사했는지 보고 다시 해 주세요.';return}
+ const was=P,n=x=>[Object.keys({...x.box,...x.pass}).length,Object.values(x.star).reduce((a,b)=>a+b,0),x.log.length],a=n(was);P=C.mergeRecord(was,r);
+ if(!save()){P=was;moveMsg='이 기기에 저장하지 못했습니다. 지금 기록은 그대로입니다.';return}
+ const b=n(P).map((x,i)=>x-a[i]);moveMsg=JSON.stringify(P)===JSON.stringify(C.mergeRecord(was,{star:{},log:[]}))?'이미 모두 들어 있습니다.':`넣었습니다. 새로 마친 것 ${b[0]}개, 별 ${b[1]}개, 논 기록 ${b[2]}개가 늘었습니다.`;move=null}
 function calTick(t){while(cal.i<20&&cal.t0+cal.i*.6<t+.12){snd.tick(cal.t0+cal.i*.6,cal.i%4===0,1.3);cal.i++}
  if(t>cal.t0+20*.6+.4){const d=cal.d,m=median(d),[,sd]=spread(d.map(x=>x-m).filter(x=>Math.abs(x)<.2)),v=(snd.dev.lat||0)+m;
   if(d.length<8)calMsg='친 횟수가 모자랍니다. 다시 해 주세요.';else if(sd>.06)calMsg=`박이 많이 흔들렸습니다(${Math.round(sd*1000)}). 다시 해 주세요.`;else if(v>.35)calMsg='소리가 너무 늦게 나옵니다. 블루투스를 끄고 iPad 스피커로 해 주세요.';
   else{P.calib=Math.max(0,v);snd.setCalib(P.calib);save();calMsg='맞췄습니다.'}
   cal=null;adult()}}
 function calTap(t){if(!cal)return;const n=Math.round((t-cal.t0)/.6),d=t-cal.t0-n*.6;if(n>=4&&n<20)cal.d.push(d)}
-$('adultBtn').onclick=()=>{mode='adult';idle();calMsg='';ask=false;show('adult');adult()};
+$('adultBtn').onclick=()=>{mode='adult';idle();calMsg='';ask=false;move=null;moveMsg='';show('adult');adult()};
 $('adult').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
  if(a==='close'){cal=null;snd.silence();show('adult',false);enter('home');idle();return}
  if(a==='cal'){if(!await snd.unlock())return;cal={t0:snd.now()+1,i:0,d:[]};calMsg=''}
  if(a==='uncal'){P.calib=null;snd.dev.calib=snd.dev.lat=null;save()}
- if(a==='wipe'){const c=P.calib;P=fresh();P.calib=c;save()}ask=a==='ask';adult()};
+ if(a==='wipe'){const c=P.calib;P=fresh();P.calib=c;save()}
+ if(a==='copy')return copyRecord();if(a==='paste'){move={in:true,text:'',who:who()};moveMsg=''}if(a==='keep'){move=null;moveMsg=''}if(a==='merge')mergeIn();ask=a==='ask';adult()};
 
 /* ── 손가락 ── */
 const stamp=e=>{const n=snd.now(),t=e.timeStamp/1000;return snd.test.t==null&&Math.abs(n-t)<.25?t:n};
@@ -456,7 +477,7 @@ $('say').onclick=e=>{if(e.target.closest('#next'))talkOn(stamp(e))};
 addEventListener('pointerup',()=>{if(mode==='home'||mode==='play'&&!paused&&!snd.running())snd.unlock()});
 addEventListener('keydown',e=>{if(e.repeat)return;if((run?.halt||run?.talk||sayNow===HI)&&(e.key===' '||e.key==='Enter')&&e.target===document.body)return talkOn(stamp(e));if(mode!=='play')return;const k=e.key==='f'||e.key==='ArrowLeft'?0:e.key==='j'||e.key==='ArrowRight'?1:-1;if(k<0)return;tap(k,stamp(e))});
 addEventListener('resize',()=>{if(mode!=='load')place();if(mode==='home')paintHome()});
-for(const n of['contextmenu','gesturestart','dblclick','selectstart'])document.addEventListener(n,e=>e.preventDefault());
+for(const n of['contextmenu','gesturestart','dblclick','selectstart'])document.addEventListener(n,e=>{if(e.target.id!=='moveText')e.preventDefault()});
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#adult,#map,#over,.lvs'))e.preventDefault()},{passive:false});
 
 /* ── 그리기 ── */
