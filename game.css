@@ -59,9 +59,9 @@ button:focus-visible{outline:3px solid #13284c;outline-offset:2px}
 /* 말칸: 어느 말에서나 크기와 자리가 같다(layout.js의 box). 그래서 다음 단추도 늘 오른쪽 아래 귀퉁이에 있다. 소개하는 그림은 글과 나란히 크게 */
 #say.slim{display:flex;align-items:center;justify-content:center;gap:.5em;width:var(--w);height:var(--h);padding:0 .6em;border-radius:36px}#say .sign{flex:none;height:3.1em;width:3.1em}
 #next{pointer-events:auto;position:absolute;right:-14px;bottom:-18px;width:var(--n);height:var(--n);min-height:0;padding:0;border-radius:50%;background:#2f5fc4;box-shadow:0 4px 0 #1f438f;animation:grow 1.6s ease-in-out infinite}#next svg{display:block;width:62%;height:62%;margin:auto;fill:#fff;pointer-events:none}
-/* 맨 첫 말: 글 아래 가운데에 시작 */
-#say.first{flex-direction:column;gap:.38em}#next.go{position:static;width:auto;min-width:6em;padding:0 1.1em;border-radius:99px;color:#fff;font-size:max(20px,.62em);font-weight:700;animation-name:grow1}
-@media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}}
+/* 맨 첫 말: 글(그림이 있으면 그림과 나란히) 아래 가운데에 시작. 단추는 줄지 않고, 모자라면 칸이 자란다 */
+#say.slim.first{display:grid;grid-template-columns:auto auto;place-content:center;place-items:center;gap:.38em .5em;height:auto;min-height:var(--h);padding-block:.1em .3em}#say.slim.first>*{grid-column:1/-1}#say.slim.first .sign{grid-column:1;width:2.5em;height:2.5em}#say.slim.first .sign+span{grid-column:2}#next.go{position:static;width:auto;min-width:6em;padding:0 1.1em;border-radius:99px;color:#fff;font-size:max(20px,.62em);font-weight:700;animation-name:grow1}
+@media (max-height:480px){#say.slim{border-radius:26px}#next.go{height:46px;font-size:20px}#say.slim.first{row-gap:.2em;padding-block:0 .2em}}
 /* 끝의 즐겁다는 말: 말에 맞는 작은 칸이라 다음 단추도 작게, 글을 가리지 않게 귀퉁이 밖으로 */
 /* 연습에서 고르기: 말칸에 단추 둘 */
 #say.top #next{--n:52px;right:-30px;bottom:-26px}

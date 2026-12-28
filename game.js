@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{SONGLV,LVSETS,lvOf,lvNext,songNext,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,SMALL,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{SONGLV,LVSETS,lvOf,lvNext,songNext,songOf,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,SMALL,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,menu as menuSpec,home as homeSpec}from'./layout.js';
 import{LOOKS,values,drawBar}from'./score.js';
 import{noteOn,noteAt,bassOf,endOf}from'./tunes.js';
@@ -97,9 +97,12 @@ function evalStep(b){if(b.role!=='prac')return;const r=run,ns=mine(b),t=closeBar
  if(!b.no)r.now={hit:0,tot:0,over:0,d:[],just:false};count(r.now,ns,t);r.now.just||=ns.some(n=>n.st==='hit'&&n.feel===0);if(!b.ask)return;
  const{again,x}=r.plan[r.step];if(!r.again&&!half(r.now)){r.again=true;let text;[text,turn]=C.cheer(turn,r.now.just);r.q=[C.pass(text,x),...again,...turnQ()];return}
  r.again=false;r.q=r.plan[++r.step]?stepQ():[C.lessonEnd(x)]}
-/* 상자는 도형의 마지막 연습에서만. 처음 온 사람이 세모를 다 마치면 한 번, 곡 연습으로 이끈다 */
-function lessonDone(){const g=run.g,{id}=run,[m,sd]=spread(g.d),shut=WAYS.play.filter(x=>!opened(x,P)),k=groupOf(id);P.box[id]=true;const songs=P.hi&&GROUPS[0].every(did)&&!LVSETS.some(x=>P.box[x.id]);if(songs)P.hi=false;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});
- finale({say:songs?'이제 곡도 칠 수 있어!':shut.some(x=>opened(x,P))?'새 연주가 열렸어!':C.JOY,shape:GROUPS[k].at(-1)===id?k:null,...songs?{songs}:{next:WAYS.prac[WAYS.prac.indexOf(id)+1]}})}
+/* 상자는 도형의 마지막 연습에서만. 한 묶음을 다 마치면 다음은 그 리듬을 쓰는 곡이다(songOf). 그 곡을 이미 끝냈거나 짝이 없으면 다음 번호. 곡은 권할 뿐, 번호는 늘 다 열려 있다 */
+function lessonDone(){const g=run.g,{id}=run,[m,sd]=spread(g.d),shut=WAYS.play.filter(x=>!opened(x,P)),k=groupOf(id),all=GROUPS[k],was=all.every(did);P.box[id]=true;const songs=P.hi&&GROUPS[0].every(did)&&!LVSETS.some(x=>P.box[x.id]),l=all.every(did)&&(!was||id===all.at(-1))&&songOf(k),up=l&&l.sets.some(x=>!P.box[x.id])&&lvNext(l,P);if(songs)P.hi=false;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});
+ finale({say:songs?'이제 곡도 칠 수 있어!':shut.some(x=>opened(x,P))?'새 연주가 열렸어!':C.JOY,shape:all.at(-1)===id?k:null,next:up||after(id)})}
+const after=id=>WAYS.prac[WAYS.prac.indexOf(id)+1];
+/* 작은 연습에서 이어 온 곡이면 그 묶음. 곡을 끝내면 작은 연습의 다음 번호로 돌아간다 */
+let from=null;
 /* ── 레벨의 연습 하나: core.js의 LVSETS 가운데 하나를 차례로. 배우는 구간에서 반을 못 맞히면 그 구간을 한 번만 더 보여 주고 다시 친다. 이어 치기는 틀려도 간다 ── */
 function beginLevel(id){const lv=lvOf(id),{rows}=lv,n=known(), /* n은 시작할 때의 것 */
   q=i=>C.levelQ(lv.level,rows[i],n+learns(rows.slice(0,i)),i===rows.length-1);
@@ -111,15 +114,15 @@ function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mi
  if(r.rows[r.row].learn&&!r.again&&!half(now)){r.again=true;r.q=r.lv(r.row);return}
  r.again=false;if(r.rows[++r.row])r.q=r.lv(r.row);else cutAt=r.t0+b.i*barLen()+AFTER}
 /* 북면이 화면을 다 덮은 때 부른다. 마지막 화음은 끊지 않는다 */
-function levelDone(){const g=run.g,{id}=run,{level:l,done}=lvOf(id),[m,sd]=spread(g.d);P.box[id]=true;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});const next=l.sets[l.sets.indexOf(lvOf(id))+1];finale({say:done,shape:next?null:l.shape,next:(next||songNext(l,P))?.id})}
-/* 격려 장면으로. say 말, shape 상자에서 나올 도형(없으면 상자도 없다), next 다음 연습, songs 다음 대신 곡 연습으로 */
+function levelDone(){const g=run.g,{id}=run,{level:l,done}=lvOf(id),[m,sd]=spread(g.d);P.box[id]=true;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});const next=l.sets[l.sets.indexOf(lvOf(id))+1];finale({say:done,shape:next?null:l.shape,next:next?.id||from!=null&&after(GROUPS[from].at(-1))||songNext(l,P)?.id})}
+/* 격려 장면으로. say 말, shape 상자에서 나올 도형(없으면 상자도 없다), next 다음 연습 */
 function finale(end){cutAt=snd.now()-view.CUT.full;run.res={inst:0,pass:true,end};enter('result');run=null}
 /* 격려 장면: 장면이 바뀐 뒤의 초. 덩에서 3초쯤에 말, 도형이 있으면 상자, 그다음 단추 둘 */
 const CHEER=[2.3,1,1.4];
 function cheer(t){const x=resWas.end,s=t-resultAt,box=x.shape!=null,go=CHEER[0]+(box?CHEER[1]+CHEER[2]:CHEER[1]);
  if(s>=CHEER[0]&&!sayNow)say(x.say);
  if(box&&$('box').hidden&&s>=CHEER[0]+CHEER[1]){paintBox();[72,76,79].forEach((m,i)=>snd.shine(m,t+i*.12))}
- if(s>=go&&$('main').hidden){show('main');show('home',!!(x.next||x.songs))}}
+ if(s>=go&&$('main').hidden){show('main');show('home',!!x.next)}}
 /* 구간의 노래. 구간이 시작될 때 아직 안 풀렸으면 그 구간은 앱의 가락으로 놀고, 다음 구간에서 다시 본다. 소리가 늦는 기기에서도 첫 음이 잘리지 않게 0.3초 앞서 건다. 이어 하기면 그 마디의 자리부터 */
 function clips(r,s){const w=barLen(),b=Object.values(r.bars).findLast(b=>b.clip&&s>=Math.max(b.i,r.resume??0)*w-.3);if(!b||r.talk)return;const i=Math.max(b.i,r.resume??0),[at,n,up=1]=b.clip,to=b.i+n;if(s>=to*w)return;
  if(b.from!==i){b.from=i;if(!r.music&&snd.ready(r.mu.src))r.music=r.mu}
@@ -333,7 +336,7 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
  if(!play)setBtns([null,null]);
  if(home){sel=again&&WAY.includes(last)?last:pick();view.setInst(null);view.mood('calm',t);paintHome()}
  if(play){paint(run?.bars[0])}
- if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];const to=end?end.next:nextOf(playing),name=to?'다음 '+labelOf(to):'';$('go').innerHTML=name?`<span>${name}</span>`+ON:end?.songs?'곡 연습'+ON:'처음 화면으로';$('go').classList.toggle('long',name.length>9);lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
+ if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];const to=end?end.next:nextOf(playing),name=to?'다음 '+labelOf(to):'';$('go').innerHTML=name?`<span>${name}</span>`+ON:'처음 화면으로';$('go').classList.toggle('long',name.length>8);lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
   if(end)return;
   const e=$('stars'),t0=run.kind==='stage'?run.t0+run.cur.i*barLen():t;
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
@@ -375,7 +378,7 @@ const CARDS={
   return{cls:'five',html:SMALL.map(([b,s],g)=>{const of=GROUPS[g].length,a=noOf(GROUPS[g][0]),em=`${a}~${a+of-1}`;return card({cls:' soft'+(g===next?' now':''),go:`data-g="${g}"`,label:`${em} ${b}, ${shapeOf(g)}, 연습 ${of} 중 ${n(g)} 마침`,mid:beat(s),u:cells(n(g),of),em,b,shape:g})}).join('')}},
  nums(){const a=GROUPS[grp],next=a.find(id=>!did(id));
   return{cls:'nums',n:a.length,html:a.map(id=>{const s=practice(id).parts?.[0].text;return`<button class="lv soft${id===next?' now':''}" data-id="${id}" aria-label="${noOf(id)}번${s?'':', 이어 치기'}${did(id)?', 마침':''}"><b>${noOf(id)}</b><i>${s?beat(s):'<span class="mix">이어 치기</span>'}</i>${cells(+!!did(id),1)}</button>`}).join('')}}};
-$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.g){grp=+d.g;setTab('nums');enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
+$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}from=null;if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.g){grp=+d.g;setTab('nums');enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
 /* 격려 장면의 상자와 거기서 나온 도형 */
 function paintBox(){const f=N.fin;show('box');$('box').innerHTML=`<div style="${at(f.chest,f.chest[2],f.chest[3])}">${CHEST}</div><div class="pop" style="${at(f.pop,f.pop[2])}">${badge(resWas.end.shape)}</div>`}
 /* 더 신나게의 눈길: 앞의 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */
@@ -405,10 +408,10 @@ $('map').onscroll=()=>{if(mode!=='home')return;if(glide){if(Math.abs($('map').sc
 function nextOf(id){const i=WAY.indexOf(id);
  if(PLAYS[id]){const a=WAYS.play,j=a.indexOf(id),up=a[j+1],ok=k=>k&&opened(k,P);return ok(up)&&!P.pass[up]?up:WAYS.prac.find(p=>!P.box[p])||[...a.slice(j+1),...a].find(k=>ok(k)&&!P.pass[k])||(ok(up)?up:a.find(ok))}
  const p=pick();return p===id?WAY[i+1]||WAY[0]:p}
-/* 단추에 적는 갈 곳의 이름. 긴 노래의 단계 이름은 아이에게 보이지 않는다. 연주에서 작은 연습으로 갈 때만 어디의 번호인지 함께 */
-const labelOf=id=>lvOf(id)?.no??(practice(id)?PLAYS[playing]?calledOf(id):noOf(id)+'':PLAYS[id]?PLAYS[id].mini?PLAYS[id].name:TRACKS[LONG.indexOf(id)]?.name??'노래':id);
-const leap=id=>{if(practice(id))grp=groupOf(id);setTab(lvOf(id)?'lv':practice(id)?'nums':WAYS.play.includes(id)?'play':'more');goHome();start(id)},ended=()=>mode==='result'&&!$('main').hidden&&snd.now()-resultAt>.4;
-$('go').onclick=()=>{if(mode==='home')start(sel);else if(ended()){const x=resWas.end,to=x?x.next:nextOf(playing);if(to)leap(to);else{setTab(x?.songs?'lv':'top');goHome()}}};
+/* 단추에 적는 갈 곳의 이름. 긴 노래의 단계 이름은 아이에게 보이지 않는다. 연주나 곡에서 작은 연습으로 갈 때만 어디의 번호인지 함께. 작은 연습에서 곡으로 갈 때는 곡 이름 */
+const labelOf=id=>lvOf(id)?practice(playing)?lvOf(id).level.name:lvOf(id).no:(practice(id)?PLAYS[playing]||lvOf(playing)?calledOf(id):noOf(id)+'':PLAYS[id]?PLAYS[id].mini?PLAYS[id].name:TRACKS[LONG.indexOf(id)]?.name??'노래':id);
+const leap=id=>{if(practice(id)){grp=groupOf(id);from=null}else if(practice(playing))from=groupOf(playing);setTab(lvOf(id)?'lv':practice(id)?'nums':WAYS.play.includes(id)?'play':'more');goHome();start(id)},ended=()=>mode==='result'&&!$('main').hidden&&snd.now()-resultAt>.4;
+$('go').onclick=()=>{if(mode==='home')start(sel);else if(ended()){const x=resWas.end,to=x?x.next:nextOf(playing);if(to)leap(to);else{setTab('top');goHome()}}};
 $('prac').onclick=()=>{if(mode==='home')start(sel,'prac');else if(ended())leap(playing)};
 $('home').onclick=()=>{if(mode==='home'||mode==='result'&&snd.now()-resultAt>.4){setTab(inNums()?'small':'top');again=false;goHome()}};
 /* 틈틈의 세계로 나가는 문. 옆에 허브가 정말 있을 때만 나가고(빈 주소에도 첫 화면을 주는 서버가 있어 종류까지 본다), 없으면 말만 한다 */
