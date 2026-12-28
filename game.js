@@ -1,5 +1,5 @@
 import*as C from'./core.js';
-import{SONGLV,LVSETS,lvOf,lvNext,songNext,songOf,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,SMALL,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
+import{SONGLV,PILES,LVSETS,lvOf,lvNext,songNext,songOf,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,SMALL,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
 import{spec,menu as menuSpec,home as homeSpec}from'./layout.js';
 import{LOOKS,values,drawBar}from'./score.js';
 import{noteOn,noteAt,bassOf,endOf}from'./tunes.js';
@@ -33,7 +33,7 @@ const GROUP={1:'한 손',2:'번갈아',3:'두 손',4:'다른 두 손',5:'엇박'
    앞의 서른네 단계와 다섯 곡(more)은 가는 단추가 없다. 작은 연습은 상자(P.box)가, 나머지는 통과가 끝낸 표시 */
 const WAYS={prac:PRACTICE.map(p=>p.id),play:SHOWN,more:Object.keys(GROUP).flatMap(g=>[...STAGES.filter(s=>s.id[0]===g).map(s=>s.id),'song'+g])};
 let tab='top',grp=0,WAY=WAYS.prac;
-const setTab=t=>{tab=t;WAY=WAYS[t]||WAYS.prac},did=id=>practice(id)?P.box[id]:P.pass[id];
+let tops={};const setTab=t=>{tab=t;tops={};WAY=WAYS[t]||WAYS.prac},did=id=>practice(id)?P.box[id]:P.pass[id];
 /* 앞서 배운 것의 수: 작은 연습과, 마친 레벨 연습에서 배운 구간. 많을수록 준비 말이 짧다 */
 const known=()=>WAYS.prac.filter(did).length+LVSETS.filter(x=>P.box[x.id]).reduce((a,x)=>a+learns(x.rows),0);
 /* 처음 온 사람: 기록이 하나도 없다. hi는 첫 인사를 넘긴 표시이고, 처음 왔던 기기에만 남는다 */
@@ -368,16 +368,26 @@ const lvs=(m,html,cls='',n=0)=>{const[c,w,gap]=n?m.nums(n):[m.cols,300,32];retur
  cells=(n,of)=>`<u>${Array.from({length:of},(_,k)=>`<s${k<n?' class="on"':''}></s>`).join('')}</u>`,
  /* 악보를 음표로 골랐으면 카드의 한 마디도 음표 */
  beat=s=>P.look==='음표'?`<canvas class="bar" data-s="${s}"></canvas>`:barPic(s);
+/* 곡 연습: 같은 곡의 카드는 한 묶음(PILES). 맨 위 카드는 옆 단추로 넘긴 것(tops), 없으면 권하는 다음 것, 없으면 마지막으로 친 것, 없으면 첫 카드. 뒤에 보이는 카드의 수는 남은 카드의 수. 시안 3판-그림/곡-묶음 */
+const lvDone=x=>x.sets.filter(q=>P.box[q.id]).length,
+ topOf=i=>{const p=PILES[i],next=SONGLV.find(x=>lvDone(x)<3),was=P.log.findLast(o=>p.includes(lvOf(o.id)?.level));return tops[i]??Math.max(0,p.indexOf(p.includes(next)?next:lvOf(was?.id)?.level))},
+ pile=i=>{const p=PILES[i],k=topOf(i),x=p[k],n=lvDone(x),now=x===SONGLV.find(x=>lvDone(x)<3);
+  return`<div class="pile" data-p="${i}" style="--pic:url(img/${x.pic}.webp)">${p.slice(1).map((_,j)=>`<span class="under" style="--n:${j+1}"></span>`).reverse().join('')}<button class="lv${now?' now':''}" data-lv="${SONGLV.indexOf(x)}" aria-label="${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n} 마침"><i></i>${cells(n,3)}<span class="nm">${badge(x.shape)}<b${x.name.length>8?' class="long"':''}>${x.name}</b></span></button>${p[1]?`<button class="turn" data-turn="${i}" aria-label="${x.name}, 다음 카드 ${shapeOf(p[(k+1)%p.length].shape)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>`:''}</div>`};
+/* 옆 단추: 맨 위 카드가 오른쪽으로 빠져 맨 뒤로 가고 다음 카드가 앞에 온다. 그 묶음만 다시 그려 밀어 둔 자리가 그대로다 */
+function flip(i,e){tops[i]=(topOf(i)+1)%PILES[i].length;if(!e?.animate)return paintMenu();const old=e.querySelector('button.lv');e.outerHTML=pile(i);
+ const p=$('menu').querySelector(`[data-p="${i}"]`);p.querySelector('.turn').focus({preventScroll:true});if(calm)return;
+ const o={duration:320,easing:'ease-in-out'},n=PILES[i].length-1,back=`translateX(calc(var(--o)*${n})) scale(.95)`;old.inert=true;old.classList.add('out');p.prepend(old);
+ p.querySelector('.lv:not(.out)').animate([{transform:'translateX(var(--o)) scale(.96)'},{transform:'none'}],o);
+ old.animate([{transform:'none',zIndex:3},{transform:'translateX(45%)',zIndex:3,offset:.5},{transform:'translateX(45%)',zIndex:0,offset:.501},{transform:back,zIndex:0}],o).onfinish=()=>old.remove()}
 const CARDS={
- lv(){const n=x=>x.sets.filter(q=>P.box[q.id]).length,next=SONGLV.findIndex(x=>n(x)<3);
-  return{html:SONGLV.map((x,i)=>card({cls:i===next?' now':'',go:`data-lv="${i}"`,label:`레벨 ${i+1} ${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n(x)} 마침`,pic:x.pic,u:cells(n(x),3),em:'레벨 '+(i+1),b:x.name,shape:x.shape})).join('')}},
- play(){return{html:[...SONGLV.map((x,i)=>[x.play,x.name,'레벨 '+(i+1),x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'','mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name,'',TRACKS[i].pic])].map(([id,b,em,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
-  return card({cls:open?'':' shut',go:open?`data-id="${id}"`:'disabled',label:`${em?em+' ':''}${b}, ${shape==null?'':shapeOf(shape)+', '}${open?'별 '+COUNT[k]:'아직 잠김'}`,pic,u:`<u class="st">${open?starRow(k):''}</u>`,em,b,shape})}).join('')}},
+ lv(){return{cls:'songs',html:PILES.map((_,i)=>pile(i)).join('')}},
+ play(){return{html:[...SONGLV.map(x=>[x.play,x.name,x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name,TRACKS[i].pic])].map(([id,b,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
+  return card({cls:open?'':' shut',go:open?`data-id="${id}"`:'disabled',label:`${b}, ${shape==null?'':shapeOf(shape)+', '}${open?'별 '+COUNT[k]:'아직 잠김'}`,pic,u:`<u class="st">${open?starRow(k):''}</u>`,b,shape})}).join('')}},
  small(){const n=g=>GROUPS[g].filter(did).length,next=GROUPS.findIndex((x,g)=>n(g)<x.length);
   return{cls:'five',html:SMALL.map(([b,s],g)=>{const of=GROUPS[g].length,a=noOf(GROUPS[g][0]),em=`${a}~${a+of-1}`;return card({cls:' soft'+(g===next?' now':''),go:`data-g="${g}"`,label:`${em} ${b}, ${shapeOf(g)}, 연습 ${of} 중 ${n(g)} 마침`,mid:beat(s),u:cells(n(g),of),em,b,shape:g})}).join('')}},
  nums(){const a=GROUPS[grp],next=a.find(id=>!did(id));
   return{cls:'nums',n:a.length,html:a.map(id=>{const s=practice(id).parts?.[0].text;return`<button class="lv soft${id===next?' now':''}" data-id="${id}" aria-label="${noOf(id)}번${s?'':', 이어 치기'}${did(id)?', 마침':''}"><b>${noOf(id)}</b><i>${s?beat(s):'<span class="mix">이어 치기</span>'}</i>${cells(+!!did(id),1)}</button>`}).join('')}}};
-$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}from=null;if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.g){grp=+d.g;setTab('nums');enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
+$('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}from=null;if(d.turn)flip(+d.turn,e.target.closest('.pile'));else if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.g){grp=+d.g;setTab('nums');enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
 /* 격려 장면의 상자와 거기서 나온 도형 */
 function paintBox(){const f=N.fin;show('box');$('box').innerHTML=`<div style="${at(f.chest,f.chest[2],f.chest[3])}">${CHEST}</div><div class="pop" style="${at(f.pop,f.pop[2])}">${badge(resWas.end.shape)}</div>`}
 /* 더 신나게의 눈길: 앞의 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */

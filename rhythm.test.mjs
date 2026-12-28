@@ -137,12 +137,18 @@ assert.deepEqual([G.P.pass,G.P.star,G.P.look,G.P.calib,G.P.box],[OLD.pass,OLD.st
 const press=d=>els.menu.onclick({target:{closest:()=>({dataset:d})}}),tabTo=t=>{T.t+=1;if(!els.home.hidden)els.home.onclick();assert(els.home.hidden&&!els.adultBtn.hidden&&els.title.hidden&&els.map.hidden&&els.main.hidden&&!els.menu.hidden);way(t)},way=t=>{if(t==='more'){G.setTab(t);G.enter('home')}else press({go:t})}, /* 앞의 서른네 단계는 첫 화면에 단추가 없다 */
  next=()=>els.say.onclick({target:{closest:x=>x==='#next'},timeStamp:0}),settle=()=>{for(let i=0;i<400;i++){T.t+=DT;G.step(T.t)}},hush=()=>els.say.classList.contains('no');
 {const h=els.menu.innerHTML;assert(['data-go="lv"','data-go="play"','data-go="small"','곡 연습','연주하기','작은 연습'].every(x=>h.includes(x))&&h.split('<button').length===4&&!h.includes(' now')&&hush(),'첫 화면의 단추 셋. 기록이 있으면 첫 인사가 없다')}
-/* 곡 연습: 레벨 열여섯, 모두 눌린다. 노란 테는 다음에 할 곡 하나, 세 칸은 마친 연습의 수 */
-{const cards=()=>els.menu.innerHTML.split('<button').slice(1),was=G.P;tabTo('lv');assert(els.title.textContent==='곡 연습'&&!els.home.hidden&&els.adultBtn.hidden);texts();
- let c=cards();assert.deepEqual(c.map(x=>x.match(/<em>(.*?)<\/em><b[^>]*>(.*?)</).slice(1).join(' ')+' '+x.match(/badge.*?aria-label="(.*?)"/)[1]),['작은 별 세모','환희의 송가 세모','메리의 어린 양 세모','작은 별 네모','나비야 네모','환희의 송가 네모','놀람 교향곡 오각형','캉캉 오각형','나비야 오각형','라데츠키 행진곡 육각형','윌리엄 텔 육각형','캉캉 육각형','호두까기 인형 행진곡 하트','성자의 행진 하트','작은 별 하트','틈틈 퍼레이드 오각형'].map((x,i)=>`레벨 ${i+1} ${x}`));
- assert(c.every((x,i)=>!x.includes('disabled')&&x.includes(`data-lv="${i}"`)));for(const x of[...C.SONGLV,...C.TRACKS])assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
- for(const[k,box]of[{},{'lv1-1':true},{'lv1-1':true,'lv1-2':true},{'lv1-1':true,'lv1-2':true,'lv1-3':true}].entries()){G.P=Object.assign(G.fresh(),{box,log:[1]});G.goHome();c=cards();assert.equal(c[0].split('class="on"').length-1,k);assert.deepEqual(c.map(x=>+x.includes(' now')),c.map((_,i)=>+(i===(k<3?0:1))))}
- G.P=was;G.goHome()}
+/* 곡 연습: 같은 곡은 한 묶음이라 열하나. 맨 위 카드만 눌리고, 뒤에는 남은 카드의 수만큼 보인다. 노란 테는 다음에 할 곡 하나, 세 칸은 맨 위 카드의 것 */
+{const piles=()=>els.menu.innerHTML.split('<div class="pile"').slice(1),was=G.P,lvs=()=>piles().map(x=>+x.match(/data-lv="(\d+)"/)[1]);tabTo('lv');assert(els.title.textContent==='곡 연습'&&!els.home.hidden&&els.adultBtn.hidden);texts();
+ G.P=Object.assign(G.fresh(),{log:[{id:'n1-1'}]});G.goHome();
+ const c=piles();assert.deepEqual(c.map(x=>x.match(/<b(?: class="long")?>(.*?)</)[1]+' '+x.match(/badge.*?aria-label="(.*?)"/)[1]+' '+(x.split('class="under"').length-1)+(x.split('class="turn"').length-1)),['작은 별 세모 21','환희의 송가 세모 11','메리의 어린 양 세모 00','나비야 네모 11','놀람 교향곡 오각형 00','캉캉 오각형 11','라데츠키 행진곡 육각형 00','윌리엄 텔 육각형 00','호두까기 인형 행진곡 하트 00','성자의 행진 하트 00','틈틈 퍼레이드 오각형 00']);
+ assert(C.PILES.flat().length===C.SONGLV.length&&new Set(C.PILES.flat()).size===C.SONGLV.length,'빠진 카드');assert(!els.menu.innerHTML.includes('레벨')&&!els.menu.innerHTML.includes('disabled'));for(const x of[...C.SONGLV,...C.TRACKS])assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
+ /* 옆 단추는 그 묶음만 돌리고 세 번이면 처음으로. 시작하지 않는다 */
+ const first=lvs();for(const n of[3,14,0]){press({turn:'0'});assert.deepEqual(lvs(),[n,...first.slice(1)]);assert.equal(G.mode,'home')}
+ press({turn:'0'});G.setTab('top');G.goHome();press({go:'lv'});assert.deepEqual(lvs(),first,'다시 들어오면 권하는 것부터');
+ const done=k=>Object.fromEntries(C.SONGLV.slice(0,k).flatMap(l=>l.sets.map(x=>[x.id,true]))),look=(box,...ids)=>{G.P=Object.assign(G.fresh(),{box,log:ids.map(id=>({id}))});G.setTab('lv');G.goHome();return piles()};
+ for(let k=0;k<4;k++){const c=look(Object.fromEntries([1,2,3].slice(0,k).map(i=>['lv1-'+i,true])),'n1-1');assert.equal(c[0].split('class="on"').length-1,k);assert.deepEqual(c.map(x=>+x.includes('lv now')),c.map((_,i)=>+(i===(k<3?0:1))))}
+ look(done(3),'lv1-1');assert.equal(lvs()[0],3,'권하는 다음 것이 앞');look(done(4),'lv4-1','lv15-2','n1-1');assert.equal(lvs()[0],14,'마지막으로 친 것이 앞');look(done(16),'s1-1');assert.equal(lvs()[0],0);assert(!els.menu.innerHTML.includes(' now'));
+ G.P=was;G.setTab('lv');G.goHome()}
 /* 연주하기: 곡 연습과 같은 차례의 카드 열여섯, 그 뒤에 긴 노래 둘. 못 여는 곡은 눌리지 않고, 앞의 판에서 친 꼬마 호랑이는 열려 있다. 별은 받은 만큼 */
 const cardsOf=()=>els.menu.innerHTML.split('<button').slice(1),openIds=()=>cardsOf().flatMap(x=>x.includes('disabled')?[]:[x.match(/data-id="(.*?)"/)[1]]);
 tabTo('play');assert.deepEqual(openIds(),['g1-5']);assert.equal(cardsOf().length,19);assert(cardsOf().every(x=>x.includes('background-image')),'그림 없는 카드');texts();

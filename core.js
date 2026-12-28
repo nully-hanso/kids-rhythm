@@ -228,6 +228,8 @@ export const SONGLV=[
   L.sets=[...setsOf(n,all,own?.rows),[{join:order,times:1,cue:'처음부터 끝까지!',whole:true}]].map((rows,k)=>({id:'lv'+no(k),no:no(k),level:L,say:`${name} ${i+1}\u2060-\u2060${k+1}! ${says[k][0]}`,done:says[k][1],rows}));return L});
 /* 연주하기에 보이는 것의 차례: 레벨 열다섯의 곡, 그 뒤에 레벨에 없는 메리의 어린 양 네모(전에 받은 별이 있을 수 있다)와 긴 노래 둘. 긴 노래의 다른 단계는 자료로만 남아 있다 */
 export const SHOWN=[...SONGLV.map(l=>l.play),'s2-1',...LONG];
+/* 고르는 화면의 묶음: 같은 곡은 한 묶음. 차례는 레벨에서 처음 나오는 차례. 레벨의 번호와 저장 이름과는 상관없다 */
+export const PILES=[...new Set(SONGLV.map(l=>l.name))].map(n=>SONGLV.filter(l=>l.name===n));
 export const LVSETS=SONGLV.flatMap(l=>l.sets),lvOf=id=>LVSETS.find(x=>x.id===id),
  /* 곡을 누르면 갈 연습: 아직 안 한 번호, 다 했으면 처음 */
  lvNext=(l,P)=>(l.sets.find(x=>!P.box[x.id])||l.sets[0]).id,
