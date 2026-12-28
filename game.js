@@ -106,7 +106,7 @@ let from=null;
 /* ── 레벨의 연습 하나: core.js의 LVSETS 가운데 하나를 차례로. 배우는 구간에서 반을 못 맞히면 그 구간을 한 번만 더 보여 주고 다시 친다. 이어 치기는 틀려도 간다 ── */
 function beginLevel(id){const lv=lvOf(id),{rows}=lv,n=known(), /* n은 시작할 때의 것 */
   q=i=>C.levelQ(lv.level,rows[i],n+learns(rows.slice(0,i)),i===rows.length-1);
- newRun({kind:'level',bpm:C.BPM,x:{id,air:PLAYS[lv.level.play].air,mu:PLAYS[lv.level.play].music,rows,lv:q,row:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:levelDone});enter('play');go([{role:'ready',intro:true,say:lv.say},...q(0)])}
+ newRun({kind:'level',bpm:PLAYS[lv.level.play].bpm,x:{id,air:PLAYS[lv.level.play].air,mu:PLAYS[lv.level.play].music,rows,lv:q,row:0,again:false,g:{hit:0,tot:0,over:0,d:[]},t1:snd.now()},end:levelDone});enter('play');go([{role:'ready',intro:true,say:lv.say},...q(0)])}
 /* 덩을 친 뒤 북면이 커지기 시작하는 때(초). 늦게 친 덩도 맞는 동안은 기다린다 */
 const AFTER=.3;let cutAt=null;
 function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mine(b),b.i);if(!b.ask)return;
@@ -223,7 +223,7 @@ function tune(n){const r=run,i=Math.floor(n/8),h=n%8,b=r.bars[i];if(r.music||b?.
 const counts=(i,c)=>c!=null&&i<c?i===c-2&&CHILD.includes(run.bars[c]?.role):run.bars[i]?.role==='count'||!!run.bars[i]?.lead;
 function beatSound(n){const i=Math.floor(n/4),b=n-i*4,x=run.t0+n*run.spb,c=run.cnt,last=b===3;
  if(c!=null&&i<c)return counts(i,c)?snd.count(x,last):snd.tick(x,!b);
- const B=run.bars[i];if(!B)return;if(B.end){if(!b)snd.finale(x,2*barLen(),run.lv?undefined:endOf(run.air));return}
+ const B=run.bars[i];if(!B)return;if(B.end){if(!b)snd.finale(x,2*barLen(),run.lv?run.mu.end:endOf(run.air));return}
  if(B.role==='count')return B.soft||B.cue&&b<2?snd.tick(x,!b):snd.count(x,last);
  if(B.role==='song'){
   if(B.out===1){if(b)return;snd.drum(0,x);snd.drum(1,x);snd.INST[1](x);snd.bass(x,48)}
