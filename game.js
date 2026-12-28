@@ -374,12 +374,12 @@ const lvDone=x=>x.sets.filter(q=>P.box[q.id]).length,
  topOf=i=>{const p=PILES[i],next=SONGLV.find(x=>lvDone(x)<3),was=P.log.findLast(o=>p.includes(lvOf(o.id)?.level));return tops[i]??Math.max(0,p.indexOf(p.includes(next)?next:lvOf(was?.id)?.level))},
  pile=i=>{const p=PILES[i],k=topOf(i),x=p[k],n=lvDone(x),now=x===SONGLV.find(x=>lvDone(x)<3);
   return`<div class="pile" data-p="${i}" style="--pic:url(img/${x.pic}.webp)">${p.slice(1).map((_,j)=>`<span class="under" style="--n:${j+1}"></span>`).reverse().join('')}<button class="lv${now?' now':''}" data-lv="${SONGLV.indexOf(x)}" aria-label="${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n} 마침"><i></i>${cells(n,3)}<span class="nm">${badge(x.shape)}<b${x.name.length>8?' class="long"':''}>${x.name}</b></span></button>${p[1]?`<button class="turn" data-turn="${i}" aria-label="${x.name}, 다음 카드 ${shapeOf(p[(k+1)%p.length].shape)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>`:''}</div>`};
-/* 옆 단추: 맨 위 카드가 오른쪽으로 빠져 맨 뒤로 가고 다음 카드가 앞에 온다. 그 묶음만 다시 그려 밀어 둔 자리가 그대로다 */
-function flip(i,e){tops[i]=(topOf(i)+1)%PILES[i].length;if(!e?.animate)return paintMenu();const old=e.querySelector('button.lv');e.outerHTML=pile(i);
+/* 옆 단추: 맨 위 카드가 맨 앞에서 단추째 오른쪽으로 다 빠져나간 뒤 묶음의 맨 뒤로 들어가고, 다음 카드는 그 밑에서 드러난다. 그 묶음만 다시 그려 밀어 둔 자리가 그대로다. 빨리 여러 번 누르면 나가던 카드(outs)는 가던 길을 마저 간다 */
+function flip(i,e){tops[i]=(topOf(i)+1)%PILES[i].length;if(!e?.animate)return paintMenu();const old=e.querySelector('.lv:not(.out)'),outs=e.querySelectorAll('.out'),turn=e.querySelector(':scope>.turn');e.outerHTML=pile(i);
  const p=$('menu').querySelector(`[data-p="${i}"]`);p.querySelector('.turn').focus({preventScroll:true});if(calm)return;
- const o={duration:320,easing:'ease-in-out'},n=PILES[i].length-1,back=`translateX(calc(var(--o)*${n})) scale(.95)`;old.inert=true;old.classList.add('out');p.prepend(old);
- p.querySelector('.lv:not(.out)').animate([{transform:'translateX(var(--o)) scale(.96)'},{transform:'none'}],o);
- old.animate([{transform:'none',zIndex:3},{transform:'translateX(45%)',zIndex:3,offset:.5},{transform:'translateX(45%)',zIndex:0,offset:.501},{transform:back,zIndex:0}],o).onfinish=()=>old.remove()}
+ const duration=520,offset=.56,easing='ease-in-out',peek=`var(--o)*${PILES[i].length-1}`,away=`translateX(calc(100% + ${peek} + 8px))`;old.inert=true;old.classList.add('out');old.append(turn);p.prepend(old,...outs);
+ p.querySelector('.lv:not(.out)').animate([{transform:'translateX(var(--o)) scale(.96)'},{transform:'none'}],{duration:duration*offset,easing});
+ old.animate([{transform:'none',zIndex:3,easing},{transform:away,zIndex:3,offset},{transform:away,zIndex:0,offset,easing},{opacity:1,offset:.85},{transform:`translateX(calc(${peek})) scale(.95)`,zIndex:0,opacity:0}],duration).onfinish=()=>old.remove()}
 const CARDS={
  lv(){return{cls:'songs',html:PILES.map((_,i)=>pile(i)).join('')}},
  play(){return{html:[...SONGLV.map(x=>[x.play,x.name,x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name,TRACKS[i].pic])].map(([id,b,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
