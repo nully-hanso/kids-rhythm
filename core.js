@@ -226,6 +226,8 @@ export const LVSETS=SONGLV.flatMap(l=>l.sets),lvOf=id=>LVSETS.find(x=>x.id===id)
  /* 완주한 뒤 권할 연습: 다음 곡부터 돌아가며 아직 남은 것. 없으면 없다 */
  songNext=(l,P)=>{const i=SONGLV.indexOf(l);return[...SONGLV.slice(i+1),...SONGLV.slice(0,i)].flatMap(x=>x.sets).find(x=>!P.box[x.id])},
  learns=rows=>rows.filter(r=>r.learn).length;
+/* 작은 연습의 묶음을 마치면 이어지는 곡(그 곡의 연주 이름으로). 그 묶음까지 배운 리듬만 쓰는 곡이다. 하트의 셋으로 나누는 리듬을 쓰는 곡은 없어 비워 둔다. 짝은 여기에만 둔다 */
+export const WITH=['s1-2','s2-3','s3-2','s4-2',null],songOf=g=>SONGLV.find(l=>l.play===WITH[g]);
 /* 차례 하나의 마디들. 음이 들어오는 빈 마디(in)에는 노래의 여는 마디(-1)가 나와 노래가 멈추지 않는다.
    n 앞서 배운 연습과 구간의 수. 시범 다음의 신호가 그만큼 짧다: 말 넷을 차례로, 그다음부터는 숫자만. fin 이 연습의 마지막 차례인가.
    clip은 그 마디부터 트는 노래의 자리 [노래의 몇째 마디, 몇 마디, 크기의 배수]. ask 여기까지 치면 다음 차례를 정한다: 아이가 친 마디의 수.
