@@ -137,16 +137,22 @@ assert.deepEqual([G.P.pass,G.P.star,G.P.look,G.P.calib,G.P.box],[OLD.pass,OLD.st
 const press=d=>els.menu.onclick({target:{closest:()=>({dataset:d})}}),tabTo=t=>{T.t+=1;if(!els.home.hidden)els.home.onclick();assert(els.home.hidden&&!els.adultBtn.hidden&&els.title.hidden&&els.map.hidden&&els.main.hidden&&!els.menu.hidden);way(t)},way=t=>{if(t==='more'){G.setTab(t);G.enter('home')}else press({go:t})}, /* 앞의 서른네 단계는 첫 화면에 단추가 없다 */
  next=()=>els.say.onclick({target:{closest:x=>x==='#next'},timeStamp:0}),settle=()=>{for(let i=0;i<400;i++){T.t+=DT;G.step(T.t)}},hush=()=>els.say.classList.contains('no');
 {const h=els.menu.innerHTML;assert(['data-go="lv"','data-go="play"','data-go="small"','곡 연습','연주하기','작은 연습'].every(x=>h.includes(x))&&h.split('<button').length===4&&!h.includes(' now')&&hush(),'첫 화면의 단추 셋. 기록이 있으면 첫 인사가 없다')}
-/* 곡 연습: 레벨 열다섯, 모두 눌린다. 노란 테는 다음에 할 곡 하나, 세 칸은 마친 연습의 수 */
-{const cards=()=>els.menu.innerHTML.split('<button').slice(1),was=G.P;tabTo('lv');assert(els.title.textContent==='곡 연습'&&!els.home.hidden&&els.adultBtn.hidden);texts();
- let c=cards();assert.deepEqual(c.map(x=>x.match(/<em>(.*?)<\/em><b[^>]*>(.*?)</).slice(1).join(' ')+' '+x.match(/badge.*?aria-label="(.*?)"/)[1]),['작은 별 세모','환희의 송가 세모','메리의 어린 양 세모','작은 별 네모','나비야 네모','환희의 송가 네모','놀람 교향곡 오각형','캉캉 오각형','나비야 오각형','라데츠키 행진곡 육각형','윌리엄 텔 육각형','캉캉 육각형','호두까기 인형 행진곡 하트','성자의 행진 하트','작은 별 하트'].map((x,i)=>`레벨 ${i+1} ${x}`));
- assert(c.every((x,i)=>!x.includes('disabled')&&x.includes(`data-lv="${i}"`)));for(const x of C.SONGLV)assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
- for(const[k,box]of[{},{'lv1-1':true},{'lv1-1':true,'lv1-2':true},{'lv1-1':true,'lv1-2':true,'lv1-3':true}].entries()){G.P=Object.assign(G.fresh(),{box,log:[1]});G.goHome();c=cards();assert.equal(c[0].split('class="on"').length-1,k);assert.deepEqual(c.map(x=>+x.includes(' now')),c.map((_,i)=>+(i===(k<3?0:1))))}
- G.P=was;G.goHome()}
-/* 연주하기: 곡 연습과 같은 차례의 카드 열다섯, 그 뒤에 긴 노래 둘. 못 여는 곡은 눌리지 않고, 앞의 판에서 친 꼬마 호랑이는 열려 있다. 별은 받은 만큼 */
+/* 곡 연습: 같은 곡은 한 묶음이라 열하나. 맨 위 카드만 눌리고, 뒤에는 남은 카드의 수만큼 보인다. 노란 테는 다음에 할 곡 하나, 세 칸은 맨 위 카드의 것 */
+{const piles=()=>els.menu.innerHTML.split('<div class="pile"').slice(1),was=G.P,lvs=()=>piles().map(x=>+x.match(/data-lv="(\d+)"/)[1]);tabTo('lv');assert(els.title.textContent==='곡 연습'&&!els.home.hidden&&els.adultBtn.hidden);texts();
+ G.P=Object.assign(G.fresh(),{log:[{id:'n1-1'}]});G.goHome();
+ const c=piles();assert.deepEqual(c.map(x=>x.match(/<b(?: class="long")?>(.*?)</)[1]+' '+x.match(/badge.*?aria-label="(.*?)"/)[1]+' '+(x.split('class="under"').length-1)+(x.split('class="turn"').length-1)),['작은 별 세모 21','환희의 송가 세모 11','메리의 어린 양 세모 00','나비야 네모 11','놀람 교향곡 오각형 00','캉캉 오각형 11','라데츠키 행진곡 육각형 00','윌리엄 텔 육각형 00','호두까기 인형 행진곡 하트 00','성자의 행진 하트 00','틈틈 퍼레이드 오각형 00']);
+ assert(C.PILES.flat().length===C.SONGLV.length&&new Set(C.PILES.flat()).size===C.SONGLV.length,'빠진 카드');assert(!els.menu.innerHTML.includes('레벨')&&!els.menu.innerHTML.includes('disabled'));for(const x of[...C.SONGLV,...C.TRACKS])assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
+ /* 옆 단추는 그 묶음만 돌리고 세 번이면 처음으로. 시작하지 않는다 */
+ const first=lvs();for(const n of[3,14,0]){press({turn:'0'});assert.deepEqual(lvs(),[n,...first.slice(1)]);assert.equal(G.mode,'home')}
+ press({turn:'0'});G.setTab('top');G.goHome();press({go:'lv'});assert.deepEqual(lvs(),first,'다시 들어오면 권하는 것부터');
+ const done=k=>Object.fromEntries(C.SONGLV.slice(0,k).flatMap(l=>l.sets.map(x=>[x.id,true]))),look=(box,...ids)=>{G.P=Object.assign(G.fresh(),{box,log:ids.map(id=>({id}))});G.setTab('lv');G.goHome();return piles()};
+ for(let k=0;k<4;k++){const c=look(Object.fromEntries([1,2,3].slice(0,k).map(i=>['lv1-'+i,true])),'n1-1');assert.equal(c[0].split('class="on"').length-1,k);assert.deepEqual(c.map(x=>+x.includes('lv now')),c.map((_,i)=>+(i===(k<3?0:1))))}
+ look(done(3),'lv1-1');assert.equal(lvs()[0],3,'권하는 다음 것이 앞');look(done(4),'lv4-1','lv15-2','n1-1');assert.equal(lvs()[0],14,'마지막으로 친 것이 앞');look(done(16),'s1-1');assert.equal(lvs()[0],0);assert(!els.menu.innerHTML.includes(' now'));
+ G.P=was;G.setTab('lv');G.goHome()}
+/* 연주하기: 곡 연습과 같은 차례의 카드 열여섯, 그 뒤에 긴 노래 둘. 못 여는 곡은 눌리지 않고, 앞의 판에서 친 꼬마 호랑이는 열려 있다. 별은 받은 만큼 */
 const cardsOf=()=>els.menu.innerHTML.split('<button').slice(1),openIds=()=>cardsOf().flatMap(x=>x.includes('disabled')?[]:[x.match(/data-id="(.*?)"/)[1]]);
-tabTo('play');assert.deepEqual(openIds(),['g1-5']);assert.equal(cardsOf().length,18);texts();
-{const was=G.P;G.P=Object.assign(G.fresh(),{log:[1]});G.goHome();tabTo('play');assert.deepEqual(openIds(),[]);G.P.box={...Object.fromEntries(ids.slice(0,ids.indexOf('n4-1')).map(x=>[x,true])),'lv3-3':true};G.P.star={'s1-2':2};G.goHome();assert.deepEqual(openIds(),['s1-1','s1-2','s1-3','s2-2','s3-1','s3-2','s2-1']);assert.deepEqual(cardsOf().map(x=>x.match(/data-id="(.*?)"/)?.[1]).filter(Boolean),openIds());assert.deepEqual(cardsOf().map(x=>x.split('class="on"').length-1),[0,2,...Array(16).fill(0)]);press({id:'s1-3'});await null;await null;assert(G.mode==='play'&&G.run.id==='s1-3');G.goHome();G.P=was}
+tabTo('play');assert.deepEqual(openIds(),['g1-5']);assert.equal(cardsOf().length,19);assert(cardsOf().every(x=>x.includes('background-image')),'그림 없는 카드');texts();
+{const was=G.P;G.P=Object.assign(G.fresh(),{log:[1]});G.goHome();tabTo('play');assert.deepEqual(openIds(),[]);G.P.box={...Object.fromEntries(ids.slice(0,ids.indexOf('n4-1')).map(x=>[x,true])),'lv3-3':true};G.P.star={'s1-2':2};G.goHome();assert.deepEqual(openIds(),['s1-1','s1-2','s1-3','s2-2','s3-1','s3-2','s2-1']);assert.deepEqual(cardsOf().map(x=>x.match(/data-id="(.*?)"/)?.[1]).filter(Boolean),openIds());assert.deepEqual(cardsOf().map(x=>x.split('class="on"').length-1),[0,2,...Array(17).fill(0)]);press({id:'s1-3'});await null;await null;assert(G.mode==='play'&&G.run.id==='s1-3');G.goHome();G.P=was}
 tabTo('more');assert(els.map.innerHTML.includes('data-id="5-8"')&&G.sel==='1-2'&&!els.main.hidden&&els.menu.hidden&&els.go.innerHTML==='시작');texts();await G.start('g1-2');assert.equal(G.mode,'home','닫힌 단계');
 /* 작은 연습: 다섯 무리에서 하나를 누르면 그 번호들, 번호를 누르면 바로 시작. 꺾쇠는 다섯 무리로, 거기서 집은 첫 화면으로. 노란 테는 다음에 할 것 하나 */
 {const was=G.P,now=()=>cardsOf().flatMap((x,i)=>/class="lv[^"]* now"/.test(x)?[i]:[]),nos=()=>cardsOf().map(x=>+x.match(/<b[^>]*>(\d+)</)[1]);
@@ -273,7 +279,7 @@ if(ON('4')){
 /* 반주 파일: 첫 노래 마디에 파일의 첫 박이 오고, 어디서 멈췄다 이어도(머리, 가운데, 끝 마디) 그 마디의 자리부터 다시 튼다. 마지막 덩은 파일의 마지막 한 방(음악 132박)에.
    앱의 가락과 악기, 맞힌 음에 얹는 소리는 빠지고 장구와 숫자는 그대로. 노래가 나오기 전의 마디에도 박은 이어진다 */
 G.P=Object.assign(fresh(),{box:{...BOX},pass:{'g1-4':true}});
-assert(NEWS.length===6&&NEWS.every(id=>!C.opened(id,{box:BOX})));for(const l of C.SONGLV)G.P.box[l.sets[2].id]=true; /* 새 연주 여섯은 완주로만 열린다 */
+assert(NEWS.length===7&&NEWS.every(id=>!C.opened(id,{box:BOX})));for(const l of C.SONGLV)G.P.box[l.sets[2].id]=true; /* 새 연주 일곱은 완주로만 열린다 */
 for(const id of[...MINI,...NEWS,...ALL])for(const stops of['g1-5','g2-2','s1-2','s4-2'].includes(id)?[[.4],[2.5],[3.2],[5.5,11.3],[id==='s1-2'?11.2:19.2]]:[[]]){let R,k=0,seen=0;const X=PLAYS[id],mu=X.music,rate=X.bpm/mu.bpm,q=new Set(),got=[];
  const a=await play(id,()=>0,async(t,G)=>{const r=G.run;if(!r)return;R=r;const m=T.log.filter(x=>x[0]==='반주');for(;seen<m.length;seen++){const[,x,[from,rt]]=m[seen];got.push(from);assert(near(rt,rate)&&Math.abs(from+(r.t0+r.m0*4*r.spb-x)*rate-mu.at)<1e-6,id+' 노래와 악보가 어긋남 '+[stops,from])}
   for(const n of r.notes)if(n.bar>=r.m0&&n.beat%1===0)q.add(((n.s-r.m0*4*r.spb)*rate+mu.at)/(30/70)/2);
@@ -358,24 +364,27 @@ for(const[box,to]of[[{},I1],[{lv1:true},I1],[{[I1]:true},I2],[{[I1]:true,[I2]:tr
  T.wait=true;const y=await level(I1,()=>0,{box:{...BOX},act:(r,s)=>{if(s/BAR>4)T.wait=false}});T.wait=false;assert(y.log.some(l=>l[0]==='베이스'));assert.deepEqual(spots(y).map(q=>q.slice(1)).slice(0,3),[[-1,3],[0,2],[-1,1]]);assert(G.mode==='result')}
 }
 if(ON('6')){
-/* 레벨 열다섯의 구간과 리듬. 새로 지은 것은 여기에 적은 것과 같고, 여덟은 연주의 악보 그대로. 그 도형까지의 리듬만, 구간마다 다르고, 한 구간에 처음 보는 것은 하나까지(캉캉의 a만 연주의 악보라 둘) */
-const no=p=>PARTS.find(x=>x.pat===p).no,seen=new Set(),MADE={3:'a 1-6 1-7 b 1-6 1-3b',4:'a 2-1 2-2 b 1-5 2-3 c 2-6 2-3',6:'a 2-8 2-4 b 2-8 2-2 c 2-1 2-7',9:'a 3-6 3-2 b 3-6 2-3 c 3-1 3-7',12:'a 4-7 3-3 b 4-7 4-4 c 4-5 3-7 d 4-5 4-1',15:'a 4-2 4-4 b 4-7 3-7 c 4-5 4-6'};
-assert.deepEqual(C.LVSETS.map(x=>x.id),Array.from({length:45},(_,i)=>`lv${(i/3|0)+1}-${i%3+1}`));assert.equal(new Set(C.SONGLV.map(l=>l.play)).size,15);
+/* 레벨 열여섯의 구간과 리듬. 새로 지은 것은 여기에 적은 것과 같고, 여덟은 연주의 악보 그대로. 그 도형까지의 리듬만, 구간마다 다르고, 한 구간에 처음 보는 것은 하나까지(캉캉의 a만 연주의 악보라 둘) */
+const no=p=>PARTS.find(x=>x.pat===p).no,seen=new Set(),MADE={3:'a 1-6 1-7 b 1-6 1-3b',4:'a 2-1 2-2 b 1-5 2-3 c 2-6 2-3',6:'a 2-8 2-4 b 2-8 2-2 c 2-1 2-7',9:'a 3-6 3-2 b 3-6 2-3 c 3-1 3-7',12:'a 4-7 3-3 b 4-7 4-4 c 4-5 3-7 d 4-5 4-1',15:'a 4-2 4-4 b 4-7 3-7 c 4-5 4-6',16:'e 3-6 3-6 c 1-5 3-2 a 3-3 3-3 b 3-5 3-7 d 2-6 2-8'};
+assert.deepEqual(C.LVSETS.map(x=>x.id),Array.from({length:48},(_,i)=>`lv${(i/3|0)+1}-${i%3+1}`));assert.equal(new Set(C.SONGLV.map(l=>l.play)).size,16);/* 새 곡은 맨 뒤에: 앞의 열다섯은 번호도 연주도 그대로 */assert.deepEqual(C.SONGLV.slice(0,15).map(l=>l.play),['s1-1','s1-2','s1-3','s2-3','s2-2','s2-4','s3-1','s3-2','s3-3','s4-1','s4-2','s4-3','s5-1','s5-2','s5-3']);
 for(const[i,l]of C.SONGLV.entries()){const P=Object.entries(l.part),X=PLAYS[l.play];assert.equal(X.name,l.name);assert.equal(X.step,l.shape);if(MADE[i+1])assert.equal(P.map(([k,x])=>k+' '+x[1].map(no).join(' ')).join(' '),MADE[i+1]);
  if(i)assert.deepEqual([...l.order].flatMap(k=>l.part[k][1]).concat([X.bars.at(-1)]),X.bars,'연주와 같은 악보');assert.equal(new Set(P.map(x=>x[1][1].map(no).join())).size,P.length,'구간마다 다름');
  for(const[k,[at,b]]of P){assert.equal(l.order.indexOf(k)*2,at);const fresh_=new Set(b.map(no).filter(x=>!seen.has(x)));fresh_.forEach(x=>seen.add(x));if(i)assert(fresh_.size<=(i===7&&k==='a'?2:1),l.name+k+' 처음 보는 것 '+[...fresh_]);if(i)for(const x of b)assert(+no(x)[0]<=l.shape+1&&!C.swings(x),l.name+' 안 배운 '+no(x))}
  assert(winOf(l.sets[0].id)===winOf(l.play)&&winOf(l.play)===(l.shape<2?.28:.18),'맞음 폭 '+l.name)}
-/* 마흔다섯 연습을 끝까지: 앱이 트는 노래의 자리마다 그 마디의 리듬이 맞고, 빈 자리가 없고, 앞의 둘은 덩까지 2분 안. 완주하면 그 연주가 열리고 다음 곡으로 이끈다 */
-const long=[];for(const L of C.LVSETS){const l=L.level,k=l.sets.indexOf(L),i=C.SONGLV.indexOf(l),x=await level(L.id,()=>0,{box:Object.fromEntries(C.SONGLV.slice(0,i).flatMap(q=>q.sets).map(q=>[q.id,true]))}),bars=Object.values(x.R.bars),at=PLAYS[l.play].music.at;
+/* 마흔여덟 연습을 끝까지: 앱이 트는 노래의 자리마다 그 마디의 리듬이 맞고, 빈 자리가 없고, 앞의 둘은 덩까지 2분 안. 완주하면 그 연주가 열리고 다음 곡으로 이끈다 */
+const long=[];for(const L of C.LVSETS){const l=L.level,k=l.sets.indexOf(L),i=C.SONGLV.indexOf(l),x=await level(L.id,()=>0,{box:Object.fromEntries(C.SONGLV.slice(0,i).flatMap(q=>q.sets).map(q=>[q.id,true]))}),bars=Object.values(x.R.bars),at=PLAYS[l.play].music.at,BAR=240/PLAYS[l.play].bpm;
  const sp=x.log.filter(q=>q[0]==='반주').map(([,t,[from,,len]])=>[(t-x.t0)/BAR,(from-at)/BAR,len/BAR]);for(const q of sp)assert(q.every(v=>Math.abs(v-Math.round(v))<1e-3)&&q[1]>-1.001&&q[1]+q[2]<l.bars+1.001,L.id+' 노래의 자리 '+q);
  const say=b=>['listen','prac','song'].includes(b.role);let units='';for(const b of bars.filter(say)){const q=sp.findLast(q=>q[0]<=b.i+1e-3),n=Math.round(q[1]+b.i-q[0]);assert(b.i<q[0]+q[2],L.id+' 노래 없는 마디');if(b.end){assert.equal(n,l.bars,L.id+' 끝 마디');continue}assert.equal(b.pat,l.part[l.order[n>>1]][1][n%2],L.id+' 마디와 노래 '+n);if(!(n%2))units+=l.order[n>>1]}
- assert.equal(units,L.rows.map(r=>r.learn?r.learn.repeat(3):r.join.repeat(r.times)).join(''),L.id+' 차례');assert(k<2||L.rows[0].join===l.order);assert.equal(l.sets.slice(0,2).flatMap(s=>s.rows).filter(r=>r.learn).map(r=>r.learn).join(''),Object.keys(l.part).join(''));
- assert(bars.at(-1).end&&x.taps===1&&G.mode==='result',L.id);const sec=bars.at(-1).i*BAR;assert(sec<(k<2?120:75),L.id+' 길이 '+sec);(long[i]??={곡:l.name})[k+1]=Math.round(sec);
+ assert.equal(units,L.rows.map(r=>r.learn?r.learn.repeat(3):r.join.repeat(r.times)).join(''),L.id+' 차례');assert(k<2||L.rows[0].join===l.order);assert.equal(l.sets.slice(0,2).flatMap(s=>s.rows).filter(r=>r.learn).map(r=>r.learn).join(''),i===15?'abcd':Object.keys(l.part).join('')); /* 틈틈 퍼레이드는 후렴부터, 들머리 e는 작은 연습 23이라 따로 배우지 않는다 */
+ assert(bars.at(-1).end&&x.taps===1&&G.mode==='result',L.id);const sec=bars.at(-1).i*BAR;assert(sec<(k<2?120:i===15?85:75)/* 퍼레이드는 노래만 67.5초 */,L.id+' 길이 '+sec);(long[i]??={곡:l.name})[k+1]=Math.round(sec);
  const g=G.P.log.at(-1);assert(g.id===L.id&&g.hit===g.tot&&G.P.box[L.id]);assert.equal(C.opened(l.play,G.P),k===2,l.name+' 연주');settle();texts();
  const next=C.LVSETS[C.LVSETS.indexOf(L)+1];assert.equal(els.say.textContent,L.done);assert.equal(els.box.hidden,k<2);if(k===2)assert(els.box.innerHTML.includes(['세모','네모','오각형','육각형','하트'][l.shape]));assert(next?els.go.innerHTML.startsWith(`<span>다음 ${next.no}</span>`):els.go.innerHTML==='처음 화면으로',L.id+' '+els.go.innerHTML)}
 console.log('레벨마다 덩까지(초)');console.table(long);
 /* 남은 곡이 앞에만 있으면 앞으로 돌아간다. 완주를 안 해도 어느 곡이든 바로 */
-{const l=C.SONGLV;assert.equal(C.songNext(l[14],{box:{'lv1-1':true}}).id,'lv1-2');assert.equal(C.songNext(l[3],{box:{}}).id,'lv5-1');G.P=fresh();G.setTab('top');G.goHome();press({go:'lv'});press({lv:'14'});await null;await null;assert.equal(G.run.id,'lv15-1');G.goHome()}
+{const l=C.SONGLV;assert.equal(C.songNext(l[15],{box:{'lv1-1':true}}).id,'lv1-2');assert.equal(C.songNext(l[14],{box:{}}).id,'lv16-1');assert.equal(C.songNext(l[3],{box:{}}).id,'lv5-1');G.P=fresh();G.setTab('top');G.goHome();press({go:'lv'});press({lv:'14'});await null;await null;assert.equal(G.run.id,'lv15-1');G.goHome()}
+/* 틈틈 퍼레이드: 앱 한 박이 음악 두 박. 후렴의 손뼉(음악의 54, 55, 62, 63, 118, 119, 126, 127박)과 들머리의 북 대답(4, 5, 6, 12박)은 아이가 치는 자리. 셋 나눔과 부딪히는 자리(둘로 나눈 것보다 잘게)는 없다. 이미 있던 곡의 빠르기는 그대로 */
+{const x=PLAYS['s3-4'],h=x.bars.slice(0,-1).flatMap((b,i)=>b.flat().map(q=>(i*4+q)*2));assert(x.bpm*2===128&&x.music.bpm===x.bpm&&x.bars.length===19);for(const b of[4,5,6,12,54,55,62,63,118,119,126,127])assert(h.includes(b),'치는 자리 '+b);assert(h.every(Number.isInteger));assert(C.SONGLV.slice(0,15).every(l=>PLAYS[l.play].bpm===70&&!PLAYS[l.play].music.end));
+ const a=await level('lv16-3',()=>0);assert(a.R.bpm===64);const f=C.SONGLV[15].sets.map(q=>q.id);assert.deepEqual(f,['lv16-1','lv16-2','lv16-3'])}
 /* 아직 못 맞혀도 끝까지 간다: 구간마다 한 번씩 더 */
 {const x=await level('lv11-2',()=>null);assert(G.mode==='result'&&G.P.box['lv11-2']&&x.seq.filter(b=>b.role==='listen').length===8)}
 }

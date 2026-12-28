@@ -159,8 +159,8 @@ export const STEPS=[
    꼬마 호랑이는 뒤의 여덟 마디가 후렴, 눈산은 앞 네 마디가 잔잔하고 다섯째 마디부터 북이 들어왔다가 아홉째에서 한 번 가라앉고 끝에서 가장 크다.
    music 반주 파일: {src, at 파일의 첫 소리에서 첫 노래 마디까지의 초, bpm 앱의 박으로 센 빠르기(한 박에 음악 두 박이 들어가는 140이면 70)}. 두 곡은 첫 소리가 바로 마디의 첫 박이다 */
 export const TRACKS=[
- {name:'출동! 꼬마 호랑이',air:1,music:{src:'tiger-go.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[1]},{form:[2]},{form:[3,4]}]},
- {name:'눈산 대모험',air:3,music:{src:'snow-adventure.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[2]},{form:[1]},{form:[3,4]}]}];
+ {name:'출동! 꼬마 호랑이',pic:'tiger-go',air:1,music:{src:'tiger-go.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[1]},{form:[2]},{form:[3,4]}]},
+ {name:'눈산 대모험',pic:'snow-adventure',air:3,music:{src:'snow-adventure.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[2]},{form:[1]},{form:[3,4]}]}];
 /* 노래 하나의 한 단계: 칠 마디와, 부분마다 [첫 마디, 끝 다음 마디] */
 export const playOf=(t,p)=>{const bars=[],parts=t.parts.map(({form})=>{const a=bars.length;for(const j of form)bars.push(...p.sec[j]);return[a,bars.length]});return{...t,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars,parts}};
 /* g1-1(첫 노래의 도) ~ g2-5(둘째 노래의 모) */
@@ -184,6 +184,9 @@ mini(3,'윌리엄 텔','tell',.0125,'aamdccaa',{a:'3-3 4-4',m:'4-2 3-2',d:'3-7 2
 mini(4,'호두까기 인형 행진곡','nutcracker',.0125,'abaa',{a:'3-2 3-2 3-3 4-1',b:'3-2 3-2 3-7 4-4'},TA);
 mini(4,'성자의 행진','saints',.0141,'abcdabcd',{a:'3-3 4-4',b:'3-7 2-3',c:'3-6 3-2',d:'3-5 4-5'},TA);
 Object.assign(PLAYS,Object.fromEntries(minis.flat()));
+/* 틈틈 퍼레이드: 우리 노래. 음악은 1분에 128박이고 앱의 한 박이 음악의 두 박이라 64, 앱의 한 마디는 3.75초. 음악의 반 박이 셋 나눔(긴-짧은)이라 한 박을 둘로 나눈 리듬까지만 맞는다.
+   파일의 짜임은 다른 곡과 같다: 여는 마디(북만), 노래 열여덟 마디, 끝 마디. 바장조라 끝 화음(end)도 바장조 */
+const PARADE={mini:true,name:'틈틈 퍼레이드',bpm:64,air:airOf('n3-1'),music:{src:'songs/parade.mp3',at:4*60/64-.005,bpm:64,g:.75,end:[53,65,69,72,77]},bars:[beats(DUNG)],parts:[[0,2],[2,6],[6,10],[10,14],[14,18]]};
 export const LONG=['g1-5','g2-4'];PLAYS['g2-4'].need=GROUPS[3].at(-1);PLAYS['g1-5'].need=GROUPS[4].at(-1);
 /* ── 곡 연습: 레벨 열다섯, 저마다 연습 셋 ── 노래의 두 마디 구간을 하나씩 배우고, 잇고, 끝까지 친다. 한 연습 안에서는 시작의 말 뒤로 누를 것이 없고 박이 멈추지 않는다.
    말의 번호에는 줄이 '13-'에서 바뀌지 않게 하는 글자(\u2060)가 있다. order 구간의 차례(같은 가락은 같은 글자, 같은 리듬). 구간의 자리는 그 글자가 처음 나오는 곳. play 완주하면 열리는 연주: 여덟은 위의 악보를 그대로 나눠 쓰고, 구간마다 리듬을 적은 것은 그것으로 배운다. 그 가운데 위에 없는 연주 여섯은 여기서 만든다.
@@ -192,7 +195,7 @@ export const LONG=['g1-5','g2-4'];PLAYS['g2-4'].need=GROUPS[3].at(-1);PLAYS['g1-
    up 끝 마디를 키우는 배수: 작은 별은 마지막 울림이 앞 마디보다 9데시벨 작다. 다른 곡은 그대로 크다. pic 카드의 그림(img/) */
 const obj=s=>s+((s.charCodeAt(s.length-1)-0xAC00)%28?'을':'를');
 /* 구간 수에 따라 연습 셋으로: 둘 [a 한 번 더][b 잇기](한 번 더는 끝의 덩이 내려올 틈을 준다), 셋 [a b 잇기][c 잇기], 넷 [a b 잇기][c d 잇기], 그리고 완주. all 셋일 때 이어 칠 자리 */
-const setsOf=(n,all)=>[...n===2?[[{learn:'a'},{join:'a',times:1,cue:'한 번 더!'}],[{learn:'b'},{join:'ab'}]]:[[{learn:'a'},{learn:'b'},{join:'ab'}],n===3?[{learn:'c'},{join:all}]:[{learn:'c'},{learn:'d'},{join:'cd'}]]].map(r=>r.map(x=>x.join?{times:2,cue:'이어서!',...x}:x));
+const setsOf=(n,all,own)=>[...own||(n===2?[[{learn:'a'},{join:'a',times:1,cue:'한 번 더!'}],[{learn:'b'},{join:'ab'}]]:[[{learn:'a'},{learn:'b'},{join:'ab'}],n===3?[{learn:'c'},{join:all}]:[{learn:'c'},{learn:'d'},{join:'cd'}]])].map(r=>r.map(x=>x.join?{times:2,cue:'이어서!',...x}:x));
 export const SONGLV=[
  ['작은 별','twinkle',0,'abccab','s1-1',{a:'1-1 1-2',b:'1-3 1-3b',c:'1-5 2-2'}],
  ['환희의 송가','joy',0,'abcb','s1-2'],
@@ -208,18 +211,25 @@ export const SONGLV=[
  ['캉캉','cancan',3,'abcdabab','s4-3',{a:'4-7 3-3',b:'4-7 4-4',c:'4-5 3-7',d:'4-5 4-1'}],
  ['호두까기 인형 행진곡','nutcracker',4,'abacabab','s5-1'],
  ['성자의 행진','saints',4,'abcdabcd','s5-2'],
- ['작은 별','twinkle',4,'abccab','s5-3',{a:'4-2 4-4',b:'4-7 3-7',c:'4-5 4-6'}]].map(([name,pic,shape,order,play,units],i)=>{
+ ['작은 별','twinkle',4,'abccab','s5-3',{a:'4-2 4-4',b:'4-7 3-7',c:'4-5 4-6'}],
+ /* 들머리 e(뒤의 세 번은 북이 대답하는 자리), 첫째 cc, 후렴 ab(a의 마디마다 끝의 두 번이 손뼉 자리), 가운데 dd, 후렴. 후렴부터 배운다. e는 작은 연습에서 배운 한 마디라 따로 배우지 않는다 */
+ ['틈틈 퍼레이드','parade',2,'eccabddab','s3-4',{a:'3-3 3-3',b:'3-5 3-7',c:'1-5 3-2',d:'2-6 2-8',e:'3-6 3-6'},{
+  says:[['손뼉 치는 데부터 배워 보자.','손뼉 자리를 다 배웠어!'],['나머지도 배워 보자.']],
+  rows:[[{learn:'a'},{learn:'b'},{join:'ab'}],[{learn:'c'},{learn:'d'},{join:'abdd',times:1}]]}]].map(([name,pic,shape,order,play,units,own],i)=>{
   let bars=PLAYS[play]?.bars;
-  if(units){bars=[...order].flatMap(k=>units[k].split(' ').map(no=>PAT[no]));if(!PLAYS[play]){const was=Object.values(PLAYS).find(x=>x.name===name),all=PRACTICE.filter(p=>groupOf(p.id)<=shape).flatMap(p=>(p.parts||[]).map(x=>x.pat));if(bars.some(b=>!all.includes(b)))throw Error(name+': 아직 안 배운 리듬');
+  if(units){bars=[...order].flatMap(k=>units[k].split(' ').map(no=>PAT[no]));if(!PLAYS[play]){const was=[...Object.values(PLAYS),PARADE].find(x=>x.name===name),all=PRACTICE.filter(p=>groupOf(p.id)<=shape).flatMap(p=>(p.parts||[]).map(x=>x.pat));if(bars.some(b=>!all.includes(b)))throw Error(name+': 아직 안 배운 리듬');
    PLAYS[play]={...was,need:null,step:shape,bars:[...bars,was.bars.at(-1)]}}}
   const part={},no=k=>`${i+1}-${k+1}`,n=new Set(order).size,len=order.length*2;if(PLAYS[play].bars.length!==len+1)throw Error(name+': 길이');
   [...order].forEach((k,j)=>{const two=bars.slice(j*2,j*2+2);part[k]??=[j*2,two];if(two.length<2||part[k][1].some((b,h)=>b!==two[h]))throw Error(name+': 같은 가락에 다른 리듬 '+k+j)});
   const L={name,pic,shape,order,play,bars:len,part,up:name==='작은 별'?2.8:1},all=order.slice(0,order.indexOf('c')+1),
    says=[['앞부분부터 배워 보자.','앞부분을 다 배웠어!'],[n===4?'뒷부분도 배워 보자.':'새로 하나 배우고 이어 보자.','이제 한 곡을 칠 수 있어!'],['한 곡을 다 쳐 보자.',obj(name)+' 끝까지 쳤어!']];
+  own?.says.forEach((x,k)=>Object.assign(says[k],x));
   if(!i)says[0][0]='덕은 오른손, 쿵은 왼손! 마지막은 두 손으로 덩!';
-  L.sets=[...setsOf(n,all),[{join:order,times:1,cue:'처음부터 끝까지!',whole:true}]].map((rows,k)=>({id:'lv'+no(k),no:no(k),level:L,say:`${name} ${i+1}\u2060-\u2060${k+1}! ${says[k][0]}`,done:says[k][1],rows}));return L});
+  L.sets=[...setsOf(n,all,own?.rows),[{join:order,times:1,cue:'처음부터 끝까지!',whole:true}]].map((rows,k)=>({id:'lv'+no(k),no:no(k),level:L,say:`${name} ${i+1}\u2060-\u2060${k+1}! ${says[k][0]}`,done:says[k][1],rows}));return L});
 /* 연주하기에 보이는 것의 차례: 레벨 열다섯의 곡, 그 뒤에 레벨에 없는 메리의 어린 양 네모(전에 받은 별이 있을 수 있다)와 긴 노래 둘. 긴 노래의 다른 단계는 자료로만 남아 있다 */
 export const SHOWN=[...SONGLV.map(l=>l.play),'s2-1',...LONG];
+/* 고르는 화면의 묶음: 같은 곡은 한 묶음. 차례는 레벨에서 처음 나오는 차례. 레벨의 번호와 저장 이름과는 상관없다 */
+export const PILES=[...new Set(SONGLV.map(l=>l.name))].map(n=>SONGLV.filter(l=>l.name===n));
 export const LVSETS=SONGLV.flatMap(l=>l.sets),lvOf=id=>LVSETS.find(x=>x.id===id),
  /* 곡을 누르면 갈 연습: 아직 안 한 번호, 다 했으면 처음 */
  lvNext=(l,P)=>(l.sets.find(x=>!P.box[x.id])||l.sets[0]).id,
