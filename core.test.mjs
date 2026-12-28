@@ -135,6 +135,8 @@ for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024]
  {const v=m.lv;if(v.kind==='w')assert(v.cols>=2&&v.cols*300+(v.cols-1)*32+2*v.side<=W,t+'레벨의 줄');assert(v.top+v.pad>=head-(v.kind==='l'?24:14)&&v.top+v.pad+(v.kind==='p'?168:v.kind==='l'?258:477)<=H+(H<=375?12:0),t+'레벨의 자리 '+[v.top,v.pad])}
  /* 번호 화면: 카드가 화면 안에 들고 44px보다 크다. 휴대폰 가로는 두 줄이라 옆으로 밀지 않는다 */
  for(const n of[7,8,9]){const[c,w,g]=m.nums.nums(n),v=m.nums,room=W-2*v.side;if(v.kind==='w')assert(c>=3&&c*w+(c-1)*g<=room,t+'번호의 줄 '+[n,c,w]);if(v.kind==='l')assert(c*2>=n&&(room-(c-1)*g)/c>=88&&(H-v.top-8-v.low-16)/2>=88,t+'번호의 두 줄 '+n)}if(m.small.five)assert(6*134+5*32<=W-2*m.small.side,t+'다섯 무리');
+ /* 끝 화면: 단추(game.css의 #main.two)가 호랑이의 발과 상자에서 떨어져 있다. 아이폰 SE 세로만 상자와 2px */
+ {const top=H-Math.max(20,s.b)-(H<=480?52:76),[,y,,h]=m.fin.chest;for(const[n,b]of[['발',m.cheer.foot],['상자 곁의 발',m.fin.tiger.foot],['상자',y+h/2]])assert(top-b>=(W===375?2:6),t+'단추와 '+n+' '+Math.round(top-b))}
  for(const b of[m.fin.chest,[...m.fin.pop,m.fin.pop[2]]])box(b,'끝',true);const sk=spec(W,H,s);assert((sk.box.y+sk.box.h/2+18+8<=sk.skip.top||W/2+sk.box.w/2+14<=W-s.r-20-(ph?92:108))&&sk.skip.top+sk.skip.h<=sk.score.top+sk.score.h&&sk.box.y-sk.box.h/2>=sk.score.top-1,t+'말칸')}
 /* 고르게 흐르는 때: 60, 120번 화면에서 부름이 들쭉날쭉하고 가끔 한 장을 놓쳐도 한 걸음이 화면 간격의 배수에 가깝고, 진짜 때에서 멀어지지 않는다 */
 for(const hz of[60,120]){const p=1/hz,f=C.flow(),r=i=>{const v=Math.sin(i*127.1)*43758.5453;return v-Math.floor(v)},raw=[],out=[];let v=5,a,b,off=0;for(let i=0;i<900;i++){const n=i%60===59?2:1;v+=n*p;const t=Math.round((v+(r(i)-.5)*.7*p)*1e3)/1e3,x=f(t);if(i>60){raw.push(Math.abs(t-a-n*p));out.push(Math.abs(x-b-n*p));off=Math.max(off,Math.abs(x-v));assert(x>b,'거꾸로')}a=t;b=x}

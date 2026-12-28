@@ -33,7 +33,7 @@ export function menu(W,H,safe={l:0,r:0,b:0,t:0}){
     five 다섯 무리를 셋과 둘로 놓을 만큼 넓은가. nums(수) 번호 화면의 [한 줄에 몇, 폭, 사이]. 휴대폰 가로는 두 줄이고 왼쪽부터 차례로 */
  const lvk=isPhone(W,H)?'p':H<=480?'l':'w',lv={tiger:none,kind:lvk,cols:max(1,min(3,Math.floor((W-40+32)/332))),top:head-(H<=480?6:0),pad:16,side:max(16,safe.l,safe.r),low:safe.b+(H<=480?10:24),
   five:lvk==='w'&&W>=1004,nums:n=>lvk==='l'?[Math.ceil(n/2),148,14]:lvk==='p'?[2,W,16]:n>8&&W>=1078?[5,190,22]:[min(4,Math.floor((W-14)/248)),222,26]};
- const cw=v(130,130,260),ty=v(714,314,710),by=ty-cw*.85,bx=v(101,186,260);
+ const cw=v(130,130,260),ty=v(714,298,682),by=ty-cw*.85,bx=v(101,186,260);
  return{k,su,
   top:{tiger:tiger(0,Y(v(450,320,640)),v(270,210,430)),prac:[X(-far),Y(hy)],play:[X(far),Y(hy)],w:s*k,h:v(190,170,320)*k,f:v(26,26,40)*k,small:[X(0),Y(v(752,356,764)),v(160,130,190)*k,max(44,v(52,44,60)*k)],hi:Y(v(140,52,160))},
   title:{y:head-BTN/2,f:isPhone(W,H)?26:34},
