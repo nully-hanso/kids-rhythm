@@ -58,7 +58,7 @@
 .lvs.w,.lvs.p,.lvs.songs{-webkit-mask:var(--ends);mask:var(--ends);--ends:linear-gradient(#0000,#000 10px,#000 calc(100% - 14px),#0000)}
 /* 곡 연습: 곡마다 카드 한 묶음. 시안 3판-그림/곡-묶음. --c 카드 너비, --o 뒤 카드가 옆으로 나온 폭. 세 크기 모두 위아래로 민다 */
 .songs{--c:244px;--h:322px;--o:22px;--r:32px}
-.lvs.songs{grid-auto-flow:row;grid-template-rows:none;touch-action:pan-y;overflow-x:hidden} /* 넘기는 카드가 화면 밖으로 나가도 옆으로 밀리지 않게 */
+.lvs.songs{grid-auto-flow:row;grid-template-rows:none;touch-action:pan-y}
 .songs.w{grid-template-columns:repeat(var(--n),288px);gap:24px 48px}.songs.p{grid-template-columns:minmax(0,1fr);gap:20px}.songs.l{grid-template-columns:repeat(2,minmax(0,376px));gap:15px 28px;justify-content:center}
 .songs:is(.p,.l){--c:calc(100% - 24px);--h:112px;--o:12px;--r:28px}.songs.l{--h:80px;--r:24px}
 .pile{position:relative;height:var(--h);container-type:inline-size}.pile:has(.out){z-index:5}#menu .songs .lv{position:absolute;inset:0 auto auto 0;width:var(--c);height:var(--h);--r:inherit}
