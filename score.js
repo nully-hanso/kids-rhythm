@@ -3,7 +3,7 @@
 import{HUE}from'./bg.js';
 import{burst,LAST}from'./burst.js';
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
-export const LOOKS=['정간보','음표'],INK='#13284c';
+export const LOOKS=['정간보','음표'],INK='#272524';
 /* 마디 하나를 음표로: [{b 때, len 길이(박), rest 쉼표인가}]. gap 기호 만나기에서 보일 쉬는 자리(없으면 한 마디를 다 적는다). 한 손만 떼어 연습하는 것은 두 손이 같은 리듬뿐이라 손은 가리지 않는다.
    적을 줄 모르는 리듬이면 null. 지어내지 않는다 */
 const T=1/3,Q=.25,CUT={'0.67':[[0,2*T,1],[2*T,T]],'0.33,0.67':[[0,T,1],[T,T],[2*T,T]],'0.25,0.75':[[0,Q,1],[Q,.5],[.75,Q]],'0,0.33,0.67':[[0,T],[T,T],[2*T,T]],'0,0.67':[[0,2*T],[2*T,T]],'0,0.25,0.5,0.75':[[0,Q],[Q,Q],[.5,Q],[.75,Q]],'0.25,0.5,0.75':[[0,Q,1],[Q,Q],[.5,Q],[.75,Q]],'0':[[0,1]],'0,0.5':[[0,.5],[.5,.5]],'0,0.75':[[0,.75],[.75,.25]],'0.5':[[0,.5,1],[.5,.5]],'':[[0,1,1]]};
@@ -57,10 +57,10 @@ const isHalf=b=>b.vs?.[0]?.len===2;
 export const FAINT=.36;
 /* 악보 한 장. K 자리(layout.js의 score), sc {look, beat 지금 박, spb, t 지금(초), notes 보일 음, bars 적을 마디, clear 글이 떠 있어 기호를 적지 않음}. 음은 {k, bar, beat, d, t, feel 딱0 빠름-1 늦음1(친 뒤에만), b 마디} */
 export function drawScore(g,W,K,sc){const{top,h,beat,at,y,z}=K,{look,beat:B,spb,t,notes,bars}=sc,X=b=>at+(b-B)*beat,lo=B-at/beat-1,hi=B+(W-at)/beat+1,dim=b=>b.auto.every(Boolean)?FAINT:1;
- g.fillStyle='#fbfaf7';g.fillRect(0,top,W,h);
+ g.fillStyle='#fcf4e8';g.fillRect(0,top,W,h);
  /* 기호 만나기의 "빈칸": 정간보는 비어 있어 보이지 않으므로 그 자리를 옅게 칠한다 */
- if(look!=='음표'&&!sc.clear){g.fillStyle='#dfe8f2';for(const b of bars)for(const i of b.gap?new Set(b.gap.flat()):[])g.fillRect(X(b.i*4+i)-beat*.22,y-h*.3,beat*.44,h*.6)}
- for(let b=Math.ceil(lo);b<hi;b++)b<0||b%4?line(g,X(b),top,X(b),top+h,1,'#b9c2cc'):line(g,X(b),top,X(b),top+h,2.5,'#6d7c92');
+ if(look!=='음표'&&!sc.clear){g.fillStyle='#ede1ce';for(const b of bars)for(const i of b.gap?new Set(b.gap.flat()):[])g.fillRect(X(b.i*4+i)-beat*.22,y-h*.3,beat*.44,h*.6)}
+ for(let b=Math.ceil(lo);b<hi;b++)b<0||b%4?line(g,X(b),top,X(b),top+h,1,'#c0ad94'):line(g,X(b),top,X(b),top+h,2.5,'#837464');
  const all=sc.clear?[]:notes.filter(n=>n.bar*4+n.beat>lo&&n.bar*4+n.beat<hi),done=notes.filter(n=>n.feel!=null&&t-n.t<LAST);
  /* 치는 선은 음의 뒤에. 앞에 두면 폰에서 파란 막대가 가려진다 */
  g.fillStyle=INK;g.fillRect(at-2.5,top-8,5,h+16);
