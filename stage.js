@@ -4,7 +4,9 @@
 import * as T from 'three';
 import{drumHit}from'./burst.js';
 import{drawScore}from'./score.js';
-import{snow,HUE}from'./bg.js';
+import{HUE}from'./bg.js';
+import{loadChest,setChest}from'./chest.js';
+export{drawChest as openChest}from'./chest.js';
 import{paint}from'./face.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), {sin,cos,PI,exp,abs,min,max,floor,sign,sqrt}=Math;
 const mix=(a,b,t)=>a+(b-a)*t, sm=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}, bump=(x,c,w)=>exp(-(((x-c)/w)**2));
@@ -142,7 +144,7 @@ function pose(t,B,ph){beat=B;
 const K=3.8; /* 모델 크기 */
 /* ── 모델의 뼈를 몸짓에 맞춘다 ── */
 const legs=[-1,1].map(s=>({s,h:0})),nod=new T.Euler(),bones={};let body=()=>{};
-async function loadTiger(){const art=loadArt();
+async function loadTiger(){const art=Promise.all([loadArt(),loadChest(S,blob)]);
  const{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const o=(await new GLTFLoader().loadAsync(new URL('tiger-5.glb',import.meta.url).href)).scene,b=bones,rq={},rp={};let skin;
  o.scale.setScalar(K);tiger.add(o);o.traverse(m=>{if(m.isBone)b[m.name]=m;if(m.isSkinnedMesh)skin=m;if(m.isMesh){m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.material.metalness=0;m.material.metalnessMap=null}});
  S.updateMatrixWorld(true);for(const k in b){rq[k]=b[k].quaternion.clone();rp[k]=b[k].getWorldPosition(V())}
@@ -205,7 +207,7 @@ async function loadTiger(){const art=loadArt();
    P.copy(a.st.position).addScaledVector(a.d,a.len);w.copy(P).sub(drum.position).applyQuaternion(q.copy(drum.quaternion).invert());
    P.x+=a.s*max(0,.92*(a.s<0?1.04:.95)-w.x*a.s)*(1-sm(.56,.7,Math.hypot(w.y,w.z)));a.st.quaternion.setFromUnitVectors(Y,P.sub(a.st.position).normalize())}
   for(const l of legs){const n=l.s<0?'Right':'Left',A=n+'UpLeg',E=n+'Leg',H=n+'Foot';T1.copy(rp[H]);T1.y+=l.h*TS;T1.x+=l.s*.08;b[A].getWorldPosition(T2);M1.set(l.s*.8,0,.9);mid(T2,T1,len(A,E),len(E,H),M1,W1);aim(A,E,W1);aim(E,H,T1);setW(H,q2.copy(fq[H]))}}
- await art}
+ await art;R.compile(S,cam)} /* 자개함이 처음 나올 때 멈칫하지 않게 미리 */
 /* 채 방향(주축)과 팔 방향으로 만든 직각 틀 */
 const frameOf=(d,f)=>{const y=d.clone().normalize(),x=f.clone().addScaledVector(y,-f.dot(y)).normalize();return new T.Matrix4().makeBasis(x,y,x.clone().cross(y))};
 
@@ -222,27 +224,27 @@ function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.
 /* 호랑이를 px 자리(u 크기, tx foot 발)에 놓는 카메라 */
 const viewOf=l=>{const W=innerWidth,H=innerHeight,D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return{D,ox:W/2-l.tx,oy:(1-V(0,0,.6).project(cam).y)/2*H-l.foot}};
 /* 결과: 북면 없이 호랑이와 악기만 */
-const frameAll=()=>{const H=innerHeight;room();tiger.rotation.y=0;const v=endView();aim(v);backdrop(toY(0,.6),H/(v.D*TAN))};
+const frameAll=()=>{room();tiger.rotation.y=0;aim(endView())};
 /* 놀이: 호랑이, 북면을 layout.js가 셈한 px 자리에 놓는다. l은 놀이의 자리(spec)나 첫 화면과 연습 끝의 자리(menu, home), null이면 연주의 결과 */
-export function layout(l){L=l?.pads?l:null;high.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
+export function layout(l){L=l?.pads?l:null;foot=l?.foot;leave(0);high.fill(0);const W=innerWidth,H=innerHeight,q=min(devicePixelRatio||1,2);
  fx.width=W*q;fx.height=H*q;g2.setTransform(q,0,0,q,0,0);g2.imageSmoothingQuality='high';
- if(!l)return frameAll();
- room(l);aim(viewOf(l));tiger.rotation.y=0;
- backdrop(l.hz,l.su)}
+ if(!l){frameAll();return setChest(null)}
+ room(l);aim(viewOf(l));tiger.rotation.y=0;setChest(l.chest,cam)}
+/* 끝 화면: 호랑이가 발을 붙인 채 작아지며 옅어져(q 0~1) 자개함에 자리를 내준다. 다 물러나면 캔버스는 상자의 것 */
+let foot=0;
+export function leave(q){const s=R.domElement.style,off=q>=1;tiger.visible=shade.visible=!off;s.transformOrigin=`50% ${foot}px`;s.transform=!q||off||calm.matches?'':`scale(${1-.45*q*q})`;s.opacity=off?1:1-q*q}
 /* 결과 화면의 말풍선은 모자 위 */
 const toY=(y,z)=>(1-V(0,y,z).project(cam).y)/2*innerHeight;
 export const hatY=()=>toY(4.15,.3);
 
-/* ══ 갈아 끼울 그림: 배경, 북. 악보는 score.js ══
-   새 그림이 오면 여기부터 "그림 끝"까지만 바꾼다. 산과 북은 bg.js, 표정은 face.js */
-const bg=document.getElementById('bg'),fx=document.getElementById('fx'),g2=fx.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)'),I=[],live=[true,true],hits=[-9,-9];
+/* ══ 갈아 끼울 그림: 북. 악보는 score.js ══
+   새 그림이 오면 여기부터 "그림 끝"까지만 바꾼다. 표정은 face.js */
+const fx=document.getElementById('fx'),g2=fx.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)'),I=[],live=[true,true],hits=[-9,-9];
 const loadArt=()=>Promise.all(['left','right'].map((n,k)=>(I[k]=new Image,I[k].src=new URL(`img/drum-${n}.webp`,import.meta.url).href,I[k].decode())));
-/* 첫 화면과 결과는 설산, 놀이는 단색(foot 없음). 화면 크기가 바뀔 때만 다시 그린다. foot 눈밭 끝의 y, u 산의 크기 */
-function backdrop(foot,u){bg.style.background=foot==null?'#cfdfec':'';bg.innerHTML=foot==null?'':snow(innerWidth,innerHeight,foot,u/150)}
 /* 발밑의 푸른 그림자. 한 번만 흐려 두고 호랑이와 악기, 북이 같이 쓴다 */
 const sh=document.createElement('canvas');sh.width=sh.height=128;{const s=sh.getContext('2d'),G=s.createRadialGradient(64,64,0,64,64,64);G.addColorStop(0,'#3f6a9c');G.addColorStop(.72,'#4f7aac');G.addColorStop(1,'#4f7aac00');s.fillStyle=G;s.fillRect(0,0,128,128)}
 const shT=new T.CanvasTexture(sh);shT.colorSpace=T.SRGBColorSpace;const shM=new T.MeshBasicMaterial({map:shT,transparent:true,opacity:.5,depthWrite:false,toneMapped:false});
-const blob=(p,z,w,d)=>{const o=new T.Mesh(new T.PlaneGeometry(w*2,d*2),shM);o.rotation.x=-PI/2;o.position.set(0,.01,z);p.add(o);return o};blob(S,.3,1.05,1.25);
+const blob=(p,z,w,d)=>{const o=new T.Mesh(new T.PlaneGeometry(w*2,d*2),shM);o.rotation.x=-PI/2;o.position.set(0,.01,z);p.add(o);return o};const shade=blob(S,.3,1.05,1.25);
 /* 이 계단이 쓰는 북인가. 안 쓰는 북은 옅다 */
 export function setPads(a){a.forEach((v,k)=>live[k]=v)}
 /* 누른 북은 2.5%만 커졌다가 돌아오고, 맞힌 북은 쑥 눌렸다가 튀어 오른다 */

@@ -1,8 +1,9 @@
 /* node rhythm/core.test.mjs */
 import assert from 'node:assert/strict';
+import{readFileSync}from'node:fs';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
-import{spec,home,menu,AT,SEE}from'./layout.js';
+import{spec,home,menu,edge,PEONY,AT,SEE}from'./layout.js';
 import{values,lowest}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
@@ -136,8 +137,13 @@ for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[1180,820],[820,1180],[1024,768],[768,1024]
  /* 번호 화면: 카드가 화면 안에 들고 44px보다 크다. 휴대폰 가로는 두 줄이라 옆으로 밀지 않는다 */
  for(const n of[7,8,9]){const[c,w,g]=m.nums.nums(n),v=m.nums,room=W-2*v.side;if(v.kind==='w')assert(c>=3&&c*w+(c-1)*g<=room,t+'번호의 줄 '+[n,c,w]);if(v.kind==='l')assert(c*2>=n&&(room-(c-1)*g)/c>=88&&(H-v.top-8-v.low-16)/2>=88,t+'번호의 두 줄 '+n)}if(m.small.five)assert(6*134+5*32<=W-2*m.small.side,t+'다섯 무리');
  /* 끝 화면: 단추(game.css의 #main.two)가 호랑이의 발과 상자에서 떨어져 있다. 아이폰 SE 세로만 상자와 2px 조금 못 되게 */
- {const top=H-Math.max(20,s.b)-(H<=480?52:76),[,y,,h]=m.fin.chest;for(const[n,b]of[['발',m.cheer.foot],['상자 곁의 발',m.fin.tiger.foot],['상자',y+h/2]])assert(top-b>=(W===375?1:6),t+'단추와 '+n+' '+Math.round(top-b))}
+ {const top=H-Math.max(20,s.b)-(H<=480?52:76),[,y,,h]=m.fin.chest;for(const[n,b]of[['발',m.fin.foot],['상자',y+h/2]])assert(top-b>=6&&b>H*.6,t+'단추와 '+n+' '+Math.round(top-b))}
  for(const b of[m.fin.chest,[...m.fin.pop,m.fin.pop[2]]])box(b,'끝',true);const sk=spec(W,H,s);assert((sk.box.y+sk.box.h/2+18+8<=sk.skip.top||W/2+sk.box.w/2+14<=W-s.r-20-(ph?92:108))&&sk.skip.top+sk.skip.h<=sk.score.top+sk.score.h&&sk.box.y-sk.box.h/2>=sk.score.top-1,t+'말칸')}
+/* 가장자리 문양: 고르는 화면의 첫 단추들은 띠에 닿지 않고. 연주의 띠는 발밑에 있고 모란은 좁은 화면에도 있다. 띠의 마디는 잘리지 않는다 */
+for(const[W,H]of[[1180,820],[820,1180],[1194,834],[844,390],[390,844],[667,375],[375,667]]){const L=spec(W,H),m=menu(W,H),c=edge('cards',W,H,L),p=edge('play',W,H,L),t=`문양 ${W}x${H} `;assert(m.top.small[1]+m.top.small[3]/2<=H-c.band,t+'작은 연습');assert(Math.abs(W/c.tile-Math.round(W/c.tile))<1e-9);assert(!edge('end',W,H,L).band&&!edge(null,W,H,L).peony);
+ assert(p.peony>=60&&p.peony<=W*.4&&H-p.band>=L.foot||!p.band,t+'발')}
+/* 글꼴에 앱이 쓰는 글자가 다 있다. 없으면 font/build.py로 다시 만든다 */
+{const src=['index.html','core.js','game.js','star.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8')).join('').replace(/\/\*[^]*?\*\/|<!--[^]*?-->/g,''),have=new Set(readFileSync(new URL('font/chars.txt',import.meta.url),'utf8'));assert.deepEqual([...new Set(src)].filter(c=>c>'~'&&!have.has(c)),[],'글꼴에 없는 글자')}
 /* 고르게 흐르는 때: 60, 120번 화면에서 부름이 들쭉날쭉하고 가끔 한 장을 놓쳐도 한 걸음이 화면 간격의 배수에 가깝고, 진짜 때에서 멀어지지 않는다 */
 for(const hz of[60,120]){const p=1/hz,f=C.flow(),r=i=>{const v=Math.sin(i*127.1)*43758.5453;return v-Math.floor(v)},raw=[],out=[];let v=5,a,b,off=0;for(let i=0;i<900;i++){const n=i%60===59?2:1;v+=n*p;const t=Math.round((v+(r(i)-.5)*.7*p)*1e3)/1e3,x=f(t);if(i>60){raw.push(Math.abs(t-a-n*p));out.push(Math.abs(x-b-n*p));off=Math.max(off,Math.abs(x-v));assert(x>b,'거꾸로')}a=t;b=x}
  const avg=q=>q.reduce((x,y)=>x+y,0)/q.length*1e3;console.log(hz+'번 화면에서 한 걸음의 어긋남(ms)',avg(raw).toFixed(2),'→',avg(out).toFixed(2));assert(avg(out)<avg(raw)*.35&&off<p*1.1,'고른 때 '+[avg(raw),avg(out),off])}

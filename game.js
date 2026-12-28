@@ -1,9 +1,9 @@
 import*as C from'./core.js';
 import{SONGLV,PILES,LVSETS,lvOf,lvNext,songNext,songOf,learns,PRACTICE,practice,groupOf,GROUPS,hadOf,PLAYS,SHOWN,LONG,SMALL,TRACKS,opened,half,played,swings,TIPS,noOf,STAGES,stage,winOf,nearOf,usesHand,notesOf,judge,sweep,feel,chain,levelOf,newTally,closeBar,starsOf,barOk,barsOk,hint,Run,SONGS,orders,median,spread}from'./core.js';
-import{spec,menu as menuSpec,home as homeSpec}from'./layout.js';
+import{spec,edge,PEONY,menu as menuSpec,home as homeSpec}from'./layout.js';
 import{LOOKS,values,drawBar}from'./score.js';
 import{noteOn,noteAt,bassOf,endOf}from'./tunes.js';
-import{stars,starRow,barPic,lightAt,badge,shapeOf,signPic,CHEST}from'./star.js';
+import{stars,starRow,barPic,lightAt,badge,shapeOf,signPic}from'./star.js';
 import*as snd from'./sound.js';
 import*as view from'./stage.js';
 const $=i=>document.getElementById(i),show=(i,v=true)=>{$(i).hidden=!v};
@@ -117,12 +117,13 @@ function evalLevel(b){if(!childs({b,k:0}))return;const r=run;closeBar(b.tally,mi
 function levelDone(){const g=run.g,{id}=run,{level:l,done}=lvOf(id),[m,sd]=spread(g.d);P.box[id]=true;note({id,hit:g.hit,tot:g.tot,m,sd,bpm:run.bpm});const next=l.sets[l.sets.indexOf(lvOf(id))+1];finale({say:done,shape:next?null:l.shape,next:next?.id||from!=null&&after(GROUPS[from].at(-1))||songNext(l,P)?.id})}
 /* 격려 장면으로. say 말, shape 상자에서 나올 도형(없으면 상자도 없다), next 다음 연습 */
 function finale(end){cutAt=snd.now()-view.CUT.full;run.res={inst:0,pass:true,end};enter('result');run=null}
-/* 격려 장면: 장면이 바뀐 뒤의 초. 덩에서 3초쯤에 말, 도형이 있으면 상자, 그다음 단추 둘 */
-const CHEER=[2.3,1,1.4];
-function cheer(t){const x=resWas.end,s=t-resultAt,box=x.shape!=null,go=CHEER[0]+(box?CHEER[1]+CHEER[2]:CHEER[1]);
- if(s>=CHEER[0]&&!sayNow)say(x.say);
- if(box&&$('box').hidden&&s>=CHEER[0]+CHEER[1]){paintBox();[72,76,79].forEach((m,i)=>snd.shine(m,t+i*.12))}
- if(s>=go&&$('main').hidden){show('main');show('home',!!x.next)}}
+/* 격려 장면: 장면이 바뀐 뒤의 초. 덩에서 3초쯤에 말. 도형이 있으면 호랑이가 물러나고(leave부터 out 동안) 자개함이 혼자 나와 열린다. 단추 둘은 말이나 상자의 뒤에 */
+const CHEER={say:2.3,leave:4.3,out:.45,box:4.85,open:.6};
+function cheer(t){const x=resWas.end,s=t-resultAt,box=x.shape!=null,e=s-CHEER.box;
+ if(s>=CHEER.say&&!sayNow)say(x.say);
+ if(box){view.leave(Math.min(1,Math.max(0,(s-CHEER.leave)/CHEER.out)));view.openChest(e<0?-1:calm?9:e);
+  if(e>=0&&$('box').hidden){paintBox();[72,76,79].forEach((m,i)=>snd.shine(m,t+(calm?0:CHEER.open)+i*.12))}} /* 반짝이는 소리는 도형이 떠오르는 때 */
+ if(s>=(box?CHEER.box+1.5:CHEER.say+1)&&$('main').hidden){show('main');show('home')}}
 /* 구간의 노래. 구간이 시작될 때 아직 안 풀렸으면 그 구간은 앱의 가락으로 놀고, 다음 구간에서 다시 본다. 소리가 늦는 기기에서도 첫 음이 잘리지 않게 0.3초 앞서 건다. 이어 하기면 그 마디의 자리부터 */
 function clips(r,s){const w=barLen(),b=Object.values(r.bars).findLast(b=>b.clip&&s>=Math.max(b.i,r.resume??0)*w-.3);if(!b||r.talk)return;const i=Math.max(b.i,r.resume??0),[at,n,up=1]=b.clip,to=b.i+n;if(s>=to*w)return;
  if(b.from!==i){b.from=i;if(!r.music&&snd.ready(r.mu.src))r.music=r.mu}
@@ -313,8 +314,10 @@ const idle=()=>document.documentElement.toggleAttribute('data-tt-idle',!!paused|
 let L=null,M=null,N=null;const btns=[null,null];
 /* 화면 크기가 바뀔 때마다 자리를 다시 셈한다 */
 function place(){const c=getComputedStyle($('safe')),px=k=>parseFloat(c[k])||0,safe={l:px('paddingLeft'),r:px('paddingRight'),b:px('paddingBottom'),t:px('paddingTop')};L=spec(innerWidth,innerHeight,safe);document.documentElement.style.setProperty('--sys',L.sys+'px');M=homeSpec(innerWidth,innerHeight,safe);N=menuSpec(innerWidth,innerHeight,safe);
- view.layout(mode==='play'?L:mode==='result'?(run?.res||resWas)?.end?(run?.res||resWas).end.shape==null?N.cheer:N.fin.tiger:null:tab==='more'?M:{su:N.su,...N[tab].tiger});
+ view.layout(mode==='play'?L:mode==='result'?(run?.res||resWas)?.end?{...N.fin,chest:(run?.res||resWas).end.shape==null?null:N.fin.chest}:null:tab==='more'?M:N[tab].tiger);paintEdge();
  $('num').style.top=L.talk.y+'px';$('skip').style.top=L.skip.top+'px';$('skip').style.height=L.skip.h+'px';$('title').style.top=N.title.y+'px';$('title').style.fontSize=N.title.f+'px';if(!$('box').hidden)paintBox();say(sayNow,sayPic);if(mode==='result')placeStars()}
+/* 가장자리 문양. 자리는 layout.js의 edge */
+function paintEdge(){const e=edge(mode==='play'?'play':mode==='result'?(run?.res||resWas)?.end&&'end':'cards',innerWidth,innerHeight,L),s=document.documentElement.style;s.setProperty('--band',e.band+'px');s.setProperty('--tile',e.tile+'px');$('deco').innerHTML=e.peony?`<i style="width:${e.peony}px;height:${e.peony/PEONY}px"></i>`.repeat(2):''}
 /* 마디를 끝나기 몇 초 전에 세나. 마지막 음을 늦게 쳐도 맞는 동안은 기다린다 */
 const tail=r=>r.bars[r.ev].role==='sign'?barLen()-signEnd(r.bars[r.ev])*r.spb-r.near:Math.min(r.bars[r.ev].ask?9:.15,...r.notes.filter(n=>n.bar===r.ev).map(n=>(r.ev+1)*barLen()-n.s-(n.win??r.win)));
 let sayNow='',sayPic
@@ -323,7 +326,7 @@ const NEXT='<button id="next" aria-label="다음"><svg viewBox="0 0 24 24" aria-
 /* 놀이 중의 말은 악보 위의 말칸에: 크기와 자리가 늘 같고 오른쪽 아래에 다음 단추, 맨 첫 말에만 시작 단추. 끝의 말과 첫 인사(HI)는 화면 위에 */
 const HI='처음이지? 작은 연습부터 해 보자!';
 function say(x,pic){sayPic=pic;const r=run,e=$('say'),c=e.classList,slim=mode==='play';c.toggle('no',!x);sayNow=x;if(!x)return;
- const text=P.look==='음표'&&C.NOTE[x]||x;e.textContent=text;c.toggle('slim',slim);c.toggle('top',!slim);e.style.fontSize=(slim?L.talk.say:L.say)+'px';
+ const text=P.look==='음표'&&C.NOTE[x]||x;e.textContent=text;c.toggle('slim',slim);c.toggle('top',!slim);e.style.fontSize=(slim?L.talk.say:innerHeight<=480?innerWidth*.028:L.say)+'px';
  if(!slim){const hi=x===HI;e.style.top=(hi?N.top.hi:N.fin.say)+'px';if(hi){if(innerHeight>480)e.textContent=text.replace('? ','?\n');e.innerHTML=`<span>${e.textContent}</span>`+NEXT}return}
  const k=L.box,first=r.halt?r.last<0:(r.talk?.b??r.cur??r.bars[0])===r.bars[0];c.toggle('first',first);e.style.top=k.y+'px';for(const a of['w','h','n'])e.style.setProperty('--'+a,k[a]+'px');
  e.innerHTML=`${pic!=null?signPic(pic,P.look):''}<span>${pic!=null?text.replace(/([.!]) /,'$1<br>'):text}</span>${first?FIRST:NEXT}`}
@@ -332,7 +335,7 @@ function num(x){if(x===numNow)return;numNow=x;const e=$('num');numMove?.cancel()
  e.style.fontSize=(x!=='시작'&&!/\d/.test(x)?Math.min(L.talk.num*.6,L.talk.w/(x.length*.9)):L.talk.num*(x==='시작'?.6:1))+'px';
  if(/\d/.test(x)&&!calm)numMove=e.animate?.([{transform:'translateY(-50%) scale(1.7)',opacity:0},{transform:'translateY(-50%) scale(.92)',opacity:1,offset:.28},{transform:'translateY(-50%)',offset:.42},{transform:'translateY(-50%)',opacity:1,offset:.8},{transform:'translateY(-50%) scale(.9)',opacity:0}],{duration:run.spb*1000,fill:'both',easing:'ease-out'})}
 function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',t=snd.now();
- const end=res&&run.res.end,more=home&&tab==='more';show('box',false);show('map',more);show('menu',home&&!more);show('title',home&&tab!=='top');$('title').textContent=tab==='nums'?SMALL[grp][0]:TITLE[tab]||'';$('home').innerHTML=inNums()?BACK:HOUSE;$('home').setAttribute('aria-label',inNums()?'작은 연습으로':'첫 화면으로');show('stars',res&&!end);show('main',more||res&&!end);$('prac').innerHTML=res?AGAIN+'한 번 더':'연습';show('home',res&&!end||home&&tab!=='top');$('main').classList.toggle('two',res);$('main').classList.toggle('home',home);show('prac',more||res);show('adultBtn',home&&tab==='top');show('stop',play);show('door',m!=='adult');show('skip',false);num('');say('');place();
+ const end=res&&run.res.end,more=home&&tab==='more';show('box',false);show('map',more);show('menu',home&&!more);show('title',home&&tab!=='top');$('title').textContent=tab==='nums'?SMALL[grp][0]:TITLE[tab]||'';$('home').setAttribute('aria-label','뒤로, '+(res?tab==='nums'?SMALL[grp][0]:TITLE[tab]||'첫 화면':tab==='nums'?TITLE.small:'첫 화면'));show('stars',res&&!end);show('main',more||res&&!end);$('prac').innerHTML=res?AGAIN+'한 번 더':'연습';show('home',res&&!end||home&&tab!=='top');$('main').classList.toggle('two',res);$('main').classList.toggle('home',home);show('prac',more||res);show('adultBtn',home&&tab==='top');show('stop',play);show('door',m!=='adult');show('skip',false);num('');say('');place();
  if(!play)setBtns([null,null]);
  if(home){sel=again&&WAY.includes(last)?last:pick();view.setInst(null);view.mood('calm',t);paintHome()}
  if(play){paint(run?.bars[0])}
@@ -342,8 +345,6 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
   lightAt(x.star,run.spb).forEach((d,i)=>{snd.shine([72,76,79][i],t0+d);snd.bell([72,76,79][i],t0+d)})}}
 const TITLE={lv:'곡 연습',play:'연주하기',small:'작은 연습',more:'더 신나게'};
-/* 번호 화면에서만 집 대신 꺾쇠: 다섯 무리로 돌아간다 */
-const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/></svg>',BACK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',inNums=()=>mode==='home'&&tab==='nums';
 /* 별은 모자 위. 화면을 돌리면 자리만 다시 셈한다. 그림을 다시 넣으면 별이 또 켜진다 */
 const COUNT=['없음','하나','둘','셋'];
 function placeStars(){const e=$('stars'),y=view.hatY()-6,h=Math.min(y-L.sys-8,innerWidth*.2,124);e.style.width=h*284/114+'px';e.style.top=y+'px'}
@@ -373,12 +374,12 @@ const lvDone=x=>x.sets.filter(q=>P.box[q.id]).length,
  topOf=i=>{const p=PILES[i],next=SONGLV.find(x=>lvDone(x)<3),was=P.log.findLast(o=>p.includes(lvOf(o.id)?.level));return tops[i]??Math.max(0,p.indexOf(p.includes(next)?next:lvOf(was?.id)?.level))},
  pile=i=>{const p=PILES[i],k=topOf(i),x=p[k],n=lvDone(x),now=x===SONGLV.find(x=>lvDone(x)<3);
   return`<div class="pile" data-p="${i}" style="--pic:url(img/${x.pic}.webp)">${p.slice(1).map((_,j)=>`<span class="under" style="--n:${j+1}"></span>`).reverse().join('')}<button class="lv${now?' now':''}" data-lv="${SONGLV.indexOf(x)}" aria-label="${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n} 마침"><i></i>${cells(n,3)}<span class="nm">${badge(x.shape)}<b${x.name.length>8?' class="long"':''}>${x.name}</b></span></button>${p[1]?`<button class="turn" data-turn="${i}" aria-label="${x.name}, 다음 카드 ${shapeOf(p[(k+1)%p.length].shape)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>`:''}</div>`};
-/* 옆 단추: 맨 위 카드가 오른쪽으로 빠져 맨 뒤로 가고 다음 카드가 앞에 온다. 그 묶음만 다시 그려 밀어 둔 자리가 그대로다 */
-function flip(i,e){tops[i]=(topOf(i)+1)%PILES[i].length;if(!e?.animate)return paintMenu();const old=e.querySelector('button.lv');e.outerHTML=pile(i);
+/* 옆 단추: 맨 위 카드가 맨 앞에서 단추째 왼쪽으로 다 빠져나간 뒤 새 카드 밑을 지나 오른쪽에 쌓인 묶음의 맨 뒤로 들어가고, 다음 카드는 그 밑에서 드러난다. 그 묶음만 다시 그려 밀어 둔 자리가 그대로다. 빨리 여러 번 누르면 나가던 카드(outs)는 가던 길을 마저 간다 */
+function flip(i,e){tops[i]=(topOf(i)+1)%PILES[i].length;if(!e?.animate)return paintMenu();const old=e.querySelector('.lv:not(.out)'),outs=e.querySelectorAll('.out'),turn=e.querySelector(':scope>.turn');e.outerHTML=pile(i);
  const p=$('menu').querySelector(`[data-p="${i}"]`);p.querySelector('.turn').focus({preventScroll:true});if(calm)return;
- const o={duration:320,easing:'ease-in-out'},n=PILES[i].length-1,back=`translateX(calc(var(--o)*${n})) scale(.95)`;old.inert=true;old.classList.add('out');p.prepend(old);
- p.querySelector('.lv:not(.out)').animate([{transform:'translateX(var(--o)) scale(.96)'},{transform:'none'}],o);
- old.animate([{transform:'none',zIndex:3},{transform:'translateX(45%)',zIndex:3,offset:.5},{transform:'translateX(45%)',zIndex:0,offset:.501},{transform:back,zIndex:0}],o).onfinish=()=>old.remove()}
+ const duration=520,offset=.56,easing='ease-in-out',peek=`var(--o)*${PILES[i].length-1}`,away='translateX(calc(-100% - 12px))';old.inert=true;old.classList.add('out');old.append(turn);p.prepend(old,...outs);
+ p.querySelector('.lv:not(.out)').animate([{transform:'translateX(var(--o)) scale(.96)'},{transform:'none'}],{duration:duration*offset,easing});
+ old.animate([{transform:'none',zIndex:3,easing},{transform:away,zIndex:3,offset},{transform:away,zIndex:0,offset,easing},{opacity:1,offset:.85},{transform:`translateX(calc(${peek})) scale(.95)`,zIndex:0,opacity:0}],duration).onfinish=()=>old.remove()}
 const CARDS={
  lv(){return{cls:'songs',html:PILES.map((_,i)=>pile(i)).join('')}},
  play(){return{html:[...SONGLV.map(x=>[x.play,x.name,x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name,TRACKS[i].pic])].map(([id,b,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
@@ -388,8 +389,9 @@ const CARDS={
  nums(){const a=GROUPS[grp],next=a.find(id=>!did(id));
   return{cls:'nums',n:a.length,html:a.map(id=>{const s=practice(id).parts?.[0].text;return`<button class="lv soft${id===next?' now':''}" data-id="${id}" aria-label="${noOf(id)}번${s?'':', 이어 치기'}${did(id)?', 마침':''}"><b>${noOf(id)}</b><i>${s?beat(s):'<span class="mix">이어 치기</span>'}</i>${cells(+!!did(id),1)}</button>`}).join('')}}};
 $('menu').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||mode!=='home')return;if(empty()&&!P.hi){P.hi=true;save()}from=null;if(d.turn)flip(+d.turn,e.target.closest('.pile'));else if(d.lv)start(lvNext(SONGLV[d.lv],P));else if(d.g){grp=+d.g;setTab('nums');enter('home')}else if(d.go){setTab(d.go);again=false;enter('home')}else if(d.id)start(d.id)};
-/* 격려 장면의 상자와 거기서 나온 도형 */
-function paintBox(){const f=N.fin;show('box');$('box').innerHTML=`<div style="${at(f.chest,f.chest[2],f.chest[3])}">${CHEST}</div><div class="pop" style="${at(f.pop,f.pop[2])}">${badge(resWas.end.shape)}</div>`}
+/* 자개함에서 나온 도형과 둘레의 반짝임. 상자는 stage.js가 그린다 */
+const SPARK=[[-72,-42],[-42,-90],[42,-96],[75,-48],[-90,6],[90,0]];
+function paintBox(){const f=N.fin;show('box');const w=f.pop[2];$('box').innerHTML=`<div class="glow" style="${at(f.pop,w*1.9)}"></div><svg style="${at(f.pop,w)}" viewBox="-50 -50 100 100" aria-hidden="true">${SPARK.map(([x,y],i)=>`<path class="spark" style="--i:${i};--x:${x}px;--y:${y}px" d="M0-9Q1.5-1.5 9 0 1.5 1.5 0 9-1.5 1.5-9 0-1.5-1.5 0-9Z"/>`).join('')}</svg><div class="pop" style="${at(f.pop,w)}">${badge(resWas.end.shape)}</div>`}
 /* 더 신나게의 눈길: 앞의 모든 계단과 노래를 한 줄에 잇고 밀어서 본다. 가운데 온 것이 고른 것이다 */
 let wayX=[];
 function paintMap(lit){
@@ -422,7 +424,8 @@ const labelOf=id=>lvOf(id)?practice(playing)?lvOf(id).level.name:lvOf(id).no:(pr
 const leap=id=>{if(practice(id)){grp=groupOf(id);from=null}else if(practice(playing))from=groupOf(playing);setTab(lvOf(id)?'lv':practice(id)?'nums':WAYS.play.includes(id)?'play':'more');goHome();start(id)},ended=()=>mode==='result'&&!$('main').hidden&&snd.now()-resultAt>.4;
 $('go').onclick=()=>{if(mode==='home')start(sel);else if(ended()){const x=resWas.end,to=x?x.next:nextOf(playing);if(to)leap(to);else{setTab('top');goHome()}}};
 $('prac').onclick=()=>{if(mode==='home')start(sel,'prac');else if(ended())leap(playing)};
-$('home').onclick=()=>{if(mode==='home'||mode==='result'&&snd.now()-resultAt>.4){setTab(inNums()?'small':'top');again=false;goHome()}};
+/* 뒤로: 바로 앞 화면. 끝 화면에서는 그 곡이나 번호를 고르던 화면 */
+$('home').onclick=()=>{if(mode==='home'||mode==='result'&&snd.now()-resultAt>.4){if(mode==='home')setTab(tab==='nums'?'small':'top');again=false;goHome()}};
 /* 틈틈의 세계로 나가는 문. 옆에 허브가 정말 있을 때만 나가고(빈 주소에도 첫 화면을 주는 서버가 있어 종류까지 본다), 없으면 말만 한다 */
 let hush;const hub=()=>fetch('../kids-hub/shared/tt.js',{method:'HEAD'}).then(r=>r.ok&&/javascript/.test(r.headers.get('content-type'))).catch(()=>false);
 $('door').onclick=async()=>{pause();if(await hub()){location.href='../kids-hub/';return}show('toast');clearTimeout(hush);hush=setTimeout(()=>show('toast',false),2200)};
@@ -452,7 +455,7 @@ ${g.length?`<div class="scroll"><table><tr><th>계단</th><th>판</th><th>통과
 <h2>기록 옮기기</h2><p>옮길 기기에서 기록을 복사해, 아이의 이름으로 들어온 앱에 붙여넣습니다. 있던 기록은 지우지 않고 합칩니다.</p>
 <div class="row"><button data-a="copy">기록 복사</button><button data-a="paste">기록 붙여넣기</button></div>
 ${move?`<p id="moveWho"></p><textarea id="moveText" aria-label="${move.in?'붙여넣을 기록':'복사할 기록'}" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" ${move.in?'':'readonly'}></textarea>${move.in?'<div class="row"><button id="moveGo" data-a="merge"></button><button data-a="keep">그만두기</button></div>':''}`:''}<p id="moveMsg" role="status"></p>
-<h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p></div>`;
+<h2>알아 둘 것</h2><p>호랑이는 거울에 비친 모습입니다. 실제로는 장구를 치는 사람의 왼손이 낮은 쿵, 오른손이 높은 덕입니다. 실제 장구는 채로 치지만 여기서는 손가락으로 박자만 익힙니다.</p><p>악기와 가락은 코드로 만든 임시 소리입니다. 기록은 이 기기에만 남습니다.</p><p>문양: 국립문화유산연구원 『우리나라 전통 무늬 7 궁능석조물』, 공공누리 제1유형. 색을 입혀 고쳐 씀</p></div>`;
  paintMove();const h=$('tapHere');if(h)h.onpointerdown=e=>{e.preventDefault();calTap(stamp(e))}}
 let calMsg='';
 /* 기록 옮기기. move는 열린 칸: {in 붙여넣기인가, text, who 보여 준 이름}. 이름과 글은 HTML로 넣지 않는다.
