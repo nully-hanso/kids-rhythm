@@ -44,7 +44,7 @@
 .lvs.w{grid-template-columns:repeat(var(--n),300px);justify-content:center;gap:30px 32px;touch-action:pan-y}.lvs.p{gap:20px;touch-action:pan-y}.lvs.l{grid-template-rows:minmax(0,258px);grid-auto-flow:column;grid-auto-columns:212px;justify-content:start;gap:20px;touch-action:pan-x}
 #menu .lv{position:relative;display:flex;flex-direction:column;align-items:stretch;height:318px;padding:10px;border-radius:32px;background:#fff;color:#13284c;text-align:left;box-shadow:0 7px 0 #a9c0da,0 14px 22px #13284c2e;touch-action:inherit}
 #menu .lv:active{transform:translateY(5px);box-shadow:0 2px 0 #a9c0da}
-.lv i{flex:1;border-radius:24px;background:#dce8f3 center 44%/cover}
+.lv i{flex:1;border-radius:24px;background:#dce8f3 center 44%/cover}.lv i[style*=parade]{background-position:50% 85%} /* 가장 낮은 칸(iPad의 연주하기)에서도 모자 꼭대기부터 발까지 */
 .lv span{display:flex;flex-direction:column;padding:8px 60px 2px 10px;line-height:1.16}.lv em{font-style:normal;font-weight:700;font-size:25px;color:#2f5fc4}.lv b{font-weight:800;font-size:28px;white-space:nowrap}.lv .long{font-size:22px;white-space:normal;word-break:keep-all}
 .lv .badge{position:absolute;right:20px;bottom:22px;width:44px;height:44px}
 /* 연습 셋 가운데 마친 것: 이어진 세 칸이 왼쪽부터 찬다 */

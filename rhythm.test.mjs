@@ -140,12 +140,12 @@ const press=d=>els.menu.onclick({target:{closest:()=>({dataset:d})}}),tabTo=t=>{
 /* 곡 연습: 레벨 열여섯, 모두 눌린다. 노란 테는 다음에 할 곡 하나, 세 칸은 마친 연습의 수 */
 {const cards=()=>els.menu.innerHTML.split('<button').slice(1),was=G.P;tabTo('lv');assert(els.title.textContent==='곡 연습'&&!els.home.hidden&&els.adultBtn.hidden);texts();
  let c=cards();assert.deepEqual(c.map(x=>x.match(/<em>(.*?)<\/em><b[^>]*>(.*?)</).slice(1).join(' ')+' '+x.match(/badge.*?aria-label="(.*?)"/)[1]),['작은 별 세모','환희의 송가 세모','메리의 어린 양 세모','작은 별 네모','나비야 네모','환희의 송가 네모','놀람 교향곡 오각형','캉캉 오각형','나비야 오각형','라데츠키 행진곡 육각형','윌리엄 텔 육각형','캉캉 육각형','호두까기 인형 행진곡 하트','성자의 행진 하트','작은 별 하트','틈틈 퍼레이드 오각형'].map((x,i)=>`레벨 ${i+1} ${x}`));
- assert(c.every((x,i)=>!x.includes('disabled')&&x.includes(`data-lv="${i}"`)));for(const x of C.SONGLV)assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
+ assert(c.every((x,i)=>!x.includes('disabled')&&x.includes(`data-lv="${i}"`)));for(const x of[...C.SONGLV,...C.TRACKS])assert(x.pic&&existsSync(new URL(`img/${x.pic}.webp`,import.meta.url)),x.pic);
  for(const[k,box]of[{},{'lv1-1':true},{'lv1-1':true,'lv1-2':true},{'lv1-1':true,'lv1-2':true,'lv1-3':true}].entries()){G.P=Object.assign(G.fresh(),{box,log:[1]});G.goHome();c=cards();assert.equal(c[0].split('class="on"').length-1,k);assert.deepEqual(c.map(x=>+x.includes(' now')),c.map((_,i)=>+(i===(k<3?0:1))))}
  G.P=was;G.goHome()}
 /* 연주하기: 곡 연습과 같은 차례의 카드 열여섯, 그 뒤에 긴 노래 둘. 못 여는 곡은 눌리지 않고, 앞의 판에서 친 꼬마 호랑이는 열려 있다. 별은 받은 만큼 */
 const cardsOf=()=>els.menu.innerHTML.split('<button').slice(1),openIds=()=>cardsOf().flatMap(x=>x.includes('disabled')?[]:[x.match(/data-id="(.*?)"/)[1]]);
-tabTo('play');assert.deepEqual(openIds(),['g1-5']);assert.equal(cardsOf().length,19);texts();
+tabTo('play');assert.deepEqual(openIds(),['g1-5']);assert.equal(cardsOf().length,19);assert(cardsOf().every(x=>x.includes('background-image')),'그림 없는 카드');texts();
 {const was=G.P;G.P=Object.assign(G.fresh(),{log:[1]});G.goHome();tabTo('play');assert.deepEqual(openIds(),[]);G.P.box={...Object.fromEntries(ids.slice(0,ids.indexOf('n4-1')).map(x=>[x,true])),'lv3-3':true};G.P.star={'s1-2':2};G.goHome();assert.deepEqual(openIds(),['s1-1','s1-2','s1-3','s2-2','s3-1','s3-2','s2-1']);assert.deepEqual(cardsOf().map(x=>x.match(/data-id="(.*?)"/)?.[1]).filter(Boolean),openIds());assert.deepEqual(cardsOf().map(x=>x.split('class="on"').length-1),[0,2,...Array(17).fill(0)]);press({id:'s1-3'});await null;await null;assert(G.mode==='play'&&G.run.id==='s1-3');G.goHome();G.P=was}
 tabTo('more');assert(els.map.innerHTML.includes('data-id="5-8"')&&G.sel==='1-2'&&!els.main.hidden&&els.menu.hidden&&els.go.innerHTML==='시작');texts();await G.start('g1-2');assert.equal(G.mode,'home','닫힌 단계');
 /* 작은 연습: 다섯 무리에서 하나를 누르면 그 번호들, 번호를 누르면 바로 시작. 꺾쇠는 다섯 무리로, 거기서 집은 첫 화면으로. 노란 테는 다음에 할 것 하나 */

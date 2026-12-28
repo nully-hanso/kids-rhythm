@@ -371,8 +371,7 @@ const lvs=(m,html,cls='',n=0)=>{const[c,w,gap]=n?m.nums(n):[m.cols,300,32];retur
 const CARDS={
  lv(){const n=x=>x.sets.filter(q=>P.box[q.id]).length,next=SONGLV.findIndex(x=>n(x)<3);
   return{html:SONGLV.map((x,i)=>card({cls:i===next?' now':'',go:`data-lv="${i}"`,label:`레벨 ${i+1} ${x.name}, ${shapeOf(x.shape)}, 연습 셋 중 ${n(x)} 마침`,pic:x.pic,u:cells(n(x),3),em:'레벨 '+(i+1),b:x.name,shape:x.shape})).join('')}},
- /* shortcut: 긴 노래 둘은 그림이 아직 없어 빈 자리로 맨 뒤에 둔다. 그림이 오면 pic만 넣는다 */
- play(){return{html:[...SONGLV.map((x,i)=>[x.play,x.name,'레벨 '+(i+1),x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'','mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name])].map(([id,b,em,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
+ play(){return{html:[...SONGLV.map((x,i)=>[x.play,x.name,'레벨 '+(i+1),x.pic,x.shape]),['s2-1',PLAYS['s2-1'].name,'','mary',PLAYS['s2-1'].step],...LONG.map((id,i)=>[id,TRACKS[i].name,'',TRACKS[i].pic])].map(([id,b,em,pic,shape])=>{const open=opened(id,P),k=P.star[id]||0;
   return card({cls:open?'':' shut',go:open?`data-id="${id}"`:'disabled',label:`${em?em+' ':''}${b}, ${shape==null?'':shapeOf(shape)+', '}${open?'별 '+COUNT[k]:'아직 잠김'}`,pic,u:`<u class="st">${open?starRow(k):''}</u>`,em,b,shape})}).join('')}},
  small(){const n=g=>GROUPS[g].filter(did).length,next=GROUPS.findIndex((x,g)=>n(g)<x.length);
   return{cls:'five',html:SMALL.map(([b,s],g)=>{const of=GROUPS[g].length,a=noOf(GROUPS[g][0]),em=`${a}~${a+of-1}`;return card({cls:' soft'+(g===next?' now':''),go:`data-g="${g}"`,label:`${em} ${b}, ${shapeOf(g)}, 연습 ${of} 중 ${n(g)} 마침`,mid:beat(s),u:cells(n(g),of),em,b,shape:g})}).join('')}},

@@ -159,8 +159,8 @@ export const STEPS=[
    꼬마 호랑이는 뒤의 여덟 마디가 후렴, 눈산은 앞 네 마디가 잔잔하고 다섯째 마디부터 북이 들어왔다가 아홉째에서 한 번 가라앉고 끝에서 가장 크다.
    music 반주 파일: {src, at 파일의 첫 소리에서 첫 노래 마디까지의 초, bpm 앱의 박으로 센 빠르기(한 박에 음악 두 박이 들어가는 140이면 70)}. 두 곡은 첫 소리가 바로 마디의 첫 박이다 */
 export const TRACKS=[
- {name:'출동! 꼬마 호랑이',air:1,music:{src:'tiger-go.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[1]},{form:[2]},{form:[3,4]}]},
- {name:'눈산 대모험',air:3,music:{src:'snow-adventure.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[2]},{form:[1]},{form:[3,4]}]}];
+ {name:'출동! 꼬마 호랑이',pic:'tiger-go',air:1,music:{src:'tiger-go.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[1]},{form:[2]},{form:[3,4]}]},
+ {name:'눈산 대모험',pic:'snow-adventure',air:3,music:{src:'snow-adventure.mp3',at:0,bpm:70},parts:[{form:[0]},{form:[2]},{form:[1]},{form:[3,4]}]}];
 /* 노래 하나의 한 단계: 칠 마디와, 부분마다 [첫 마디, 끝 다음 마디] */
 export const playOf=(t,p)=>{const bars=[],parts=t.parts.map(({form})=>{const a=bars.length;for(const j of form)bars.push(...p.sec[j]);return[a,bars.length]});return{...t,name:t.name+' '+p.name,bpm:p.bpm||BPM,bars,parts}};
 /* g1-1(첫 노래의 도) ~ g2-5(둘째 노래의 모) */
@@ -212,9 +212,8 @@ export const SONGLV=[
  ['호두까기 인형 행진곡','nutcracker',4,'abacabab','s5-1'],
  ['성자의 행진','saints',4,'abcdabcd','s5-2'],
  ['작은 별','twinkle',4,'abccab','s5-3',{a:'4-2 4-4',b:'4-7 3-7',c:'4-5 4-6'}],
- /* 들머리 e(뒤의 세 번은 북이 대답하는 자리), 첫째 cc, 후렴 ab(a의 마디마다 끝의 두 번이 손뼉 자리), 가운데 dd, 후렴. 후렴부터 배운다. e는 작은 연습에서 배운 한 마디라 따로 배우지 않는다.
-    shortcut: 이 곡의 그림이 아직 없어 연주하기의 무대 그림을 쓴다. 그림이 오면 바꾼다 */
- ['틈틈 퍼레이드','play',2,'eccabddab','s3-4',{a:'3-3 3-3',b:'3-5 3-7',c:'1-5 3-2',d:'2-6 2-8',e:'3-6 3-6'},{
+ /* 들머리 e(뒤의 세 번은 북이 대답하는 자리), 첫째 cc, 후렴 ab(a의 마디마다 끝의 두 번이 손뼉 자리), 가운데 dd, 후렴. 후렴부터 배운다. e는 작은 연습에서 배운 한 마디라 따로 배우지 않는다 */
+ ['틈틈 퍼레이드','parade',2,'eccabddab','s3-4',{a:'3-3 3-3',b:'3-5 3-7',c:'1-5 3-2',d:'2-6 2-8',e:'3-6 3-6'},{
   says:[['손뼉 치는 데부터 배워 보자.','손뼉 자리를 다 배웠어!'],['나머지도 배워 보자.']],
   rows:[[{learn:'a'},{learn:'b'},{join:'ab'}],[{learn:'c'},{learn:'d'},{join:'abdd',times:1}]]}]].map(([name,pic,shape,order,play,units,own],i)=>{
   let bars=PLAYS[play]?.bars;
