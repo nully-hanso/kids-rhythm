@@ -336,7 +336,7 @@ function enter(m){mode=m;const home=m==='home',play=m==='play',res=m==='result',
  if(!play)setBtns([null,null]);
  if(home){sel=again&&WAY.includes(last)?last:pick();view.setInst(null);view.mood('calm',t);paintHome()}
  if(play){paint(run?.bars[0])}
- if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];const to=end?end.next:nextOf(playing),name=to?'다음 '+labelOf(to):'';$('go').innerHTML=name?`<span>${name}</span>`+ON:'처음 화면으로';$('go').classList.toggle('long',name.length>9);lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
+ if(res){resultAt=t;const x=run.res;resWas=x;view.setInst([0,1,2].map(i=>i<x.inst||null));again=!x.pass&&!!P.pass[last];const to=end?end.next:nextOf(playing),name=to?'다음 '+labelOf(to):'';$('go').innerHTML=name?`<span>${name}</span>`+ON:'처음 화면으로';$('go').classList.toggle('long',name.length>8);lastEnd=t;view.mood(x.pass?'hit':'calm',t,true);
   if(end)return;
   const e=$('stars'),t0=run.kind==='stage'?run.t0+run.cur.i*barLen():t;
   e.style.setProperty('--spb',run.spb);e.innerHTML=stars(x.star);e.setAttribute('aria-label','별 셋 중 '+COUNT[x.star]);placeStars();
