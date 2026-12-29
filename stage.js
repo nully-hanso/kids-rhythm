@@ -219,7 +219,8 @@ let V0={};
 function room(l){const W=innerWidth,H=innerHeight,s=R.domElement.style;if(l?.pads){const w=min(W,Math.ceil(l.u*7.2)),y=Math.floor(l.score.top+l.score.h)-2;V0={x:Math.round(min(W-w,max(0,l.tx-w/2))),y,w,h:H-y}}else V0={x:0,y:0,w:W,h:H};
  s.left=V0.x+'px';s.top=V0.y+'px';s.width=V0.w+'px';s.height=V0.h+'px';R.setSize(V0.w,V0.h,false);cam.aspect=W/H}
 /* 카메라: D 거리, oy 화면을 민 만큼. 놀이의 자리에서 결과의 자리로 이어 갈 수 있게 한 곳에 둔다 */
-const endView=()=>{const W=innerWidth,H=innerHeight;return{D:max(5.75,7*H/W)/TAN,oy:H>W?-.12*H:H<=480?14:22}};
+/* down: iPad 가로는 머리줄이 40px 내려와 있다(layout.js sysTop). 발은 그 자리에 두고 모자(4.15)만 그만큼 내려오게 줄여 별의 크기를 지킨다 */
+const endView=()=>{const W=innerWidth,H=innerHeight,down=W>H&&H>500?40:0;return{D:1/(1/max(5.75,7*H/W)-down/(4.15*H))/TAN,oy:H>W?-.12*H:H<=480?14:22-down*2.4/4.15}};
 function aim({D,ox=0,oy}){const W=innerWidth,H=innerHeight;cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.setViewOffset(W,H,ox+V0.x,oy+V0.y,V0.w,V0.h);cam.updateMatrixWorld(true)}
 /* 호랑이를 px 자리(u 크기, tx foot 발)에 놓는 카메라 */
 const viewOf=l=>{const W=innerWidth,H=innerHeight,D=H/(l.u*TAN);cam.clearViewOffset();cam.position.set(0,2.8,D+.6);cam.lookAt(0,2.4,.3);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return{D,ox:W/2-l.tx,oy:(1-V(0,0,.6).project(cam).y)/2*H-l.foot}};
