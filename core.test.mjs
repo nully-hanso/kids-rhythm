@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import{readFileSync}from'node:fs';
 import*as C from'./core.js';
 import{nameOf,orders,STAGES,stage,notesOf,judge,sweep,newTally,closeBar,barsOk,Run,winOf,usesHand,nearOf,feel,JUST,NOTE,hint,SONGS,SIGNS,PASS,median}from'./core.js';
-import{spec,home,menu,edge,PEONY,AT,SEE}from'./layout.js';
+import{spec,home,menu,edge,sysTop,PEONY,AT,SEE}from'./layout.js';
 import{values,lowest}from'./score.js';
 /* 한 판을 셈으로만 돌린다. taps(음들, 한 박) → [[손, 때], …] */
 const play=(st,taps,pat=st.pat)=>{const spb=60/st.bpm,win=winOf(st.id),near=nearOf(win,spb),notes=[],T=[];
@@ -85,7 +85,9 @@ for(const st of STAGES)for(const slow of[0,6]){const spb=60/(st.bpm-slow),win=wi
 /* 자리: 문, 멈춤, 넘어가기, 말, 악보, 북, 호랑이가 화면 안에 있고 서로 닿지 않는다. 치는 선은 늘 왼쪽 15% */
 const hit=(a,b)=>a.x<b.x+b.w-.5&&b.x<a.x+a.w-.5&&a.y<b.y+b.h-.5&&b.y<a.y+a.h-.5;
 assert(AT===.15&&SEE.l===5&&SEE.p===3.75);
-for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[1180,820],[820,1180],[1024,768],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]]){const L=spec(W,H,s),t=`${W}x${H} `,K=L.score,z=K.z;
+/* 맨 위 비우는 띠: iPad 가로만 시계 줄 아래로(kids-hub의 --tt-sys와 같은 값). 세로와 휴대폰은 앞과 같다 */
+for(const[W,H,t,y]of[[1180,820,0,68],[1180,820,32,68],[1180,820,40,84],[1000,501,0,68],[1000,500,0,28],[820,1180,24,28],[390,844,47,62],[390,844,50,64],[844,390,0,28]])assert.equal(sysTop(W,H,t),y,`띠 ${W}x${H} ${t}`);
+for(const[W,H,s={l:0,r:0,t:0,b:0}]of[[390,844],[390,664],[375,667],[844,390],[1180,820],[820,1180],[1024,768],[1133,660],[1366,1024],[1180,820,{l:0,r:0,t:32,b:20}],[390,844,{l:0,r:0,t:47,b:34}],[844,390,{l:47,r:47,t:0,b:21}]]){const L=spec(W,H,s),t=`${W}x${H} `,K=L.score,z=K.z;
  const box={문:{x:s.l+12,y:L.sys+8,w:64,h:64},멈춤:{x:W-s.r-76,y:L.sys+8,w:64,h:64},악보:{x:0,y:K.top-8,w:W,h:K.h+16},호랑이:{x:W/2-1.6*L.u,y:L.foot-4.25*L.u,w:3.2*L.u,h:4.25*L.u}};
  L.pads.forEach((p,k)=>box['북'+k]={x:p.x-p.r*1.2,y:p.y-p.r*1.2,w:p.r*2.4,h:p.r*2.4});
  const E=Object.entries(box);for(const[i,[n,x]]of E.entries()){assert(x.x>=0&&x.y>=0&&x.x+x.w<=W+.5&&x.y+x.h<=H,t+n+JSON.stringify(x));for(const[m,y]of E.slice(i+1))assert(!hit(x,y),t+n+' '+m)}

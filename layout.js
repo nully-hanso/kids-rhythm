@@ -4,10 +4,12 @@ const{min,max}=Math;
 /* 치는 선: 화면 왼쪽에서의 비율. 화면 폭에 보이는 박: l 가로와 iPad 세로, p 폰 세로. 한 박의 폭 = 화면 폭 ÷ 보이는 박 */
 export const AT=.15,SEE={l:5,p:3.75};
 export const isPhone=(W,H)=>W<600&&H>W;
+/* 맨 위 비우는 띠. iPadOS 27은 가로에서 시계 줄 아래 64px쯤까지 흐리게 덮는다. kids-hub shared/tt.css의 --tt-sys와 같은 값 */
+export const sysTop=(W,H,t)=>isPhone(W,H)?max(t+14,62):W>H&&H>500?max(68,t*2+4):max(t,28);
 /* 머리줄(문, 말, 멈춤) 64 아래 남은 높이의 위 절반이 악보, 아래 절반에 북, 호랑이, 북. 모든 단계와 화면이 같은 셈을 쓴다 */
 export const BTN=64,PAD=12;
 export function spec(W,H,safe={l:0,r:0,b:0,t:0},see=SEE){
- const phone=isPhone(W,H),sys=phone?max(safe.t+14,62):max(safe.t,28),top=sys+8+BTN+12,h=min((H-top)*.5,W*.75),y0=top+h,R=H-y0,beat=W/see[phone?'p':'l'],
+ const phone=isPhone(W,H),sys=sysTop(W,H,safe.t),top=sys+8+BTN+12,h=min((H-top)*.5,W*.75),y0=top+h,R=H-y0,beat=W/see[phone?'p':'l'],
   t=min(R*.84,W*.5),r=min(52,max(27,min(W,H)*.063)),u=t/4.35,x=W*.16,
   /* 북의 크기는 하나: r의 두 배까지, 튀어 오를 때(1.14배)도 악보(아래 8px까지), 화면 끝, 호랑이의 채(1.6u)에 닿지 않게. 보이는 반지름은 1.2배 */
   pr=r*max(1,min(2,min(R*.5-8,x,W/2-x-u*1.6)/(r*1.2*1.14))),z=sizes(beat,h),
@@ -24,7 +26,7 @@ export function spec(W,H,safe={l:0,r:0,b:0,t:0},see=SEE){
    모든 자리는 가운데 [x,y].  th는 시안의 호랑이 그림(상모까지) 높이 */
 const BASE={p:[390,844,134],l:[844,390,100],w:[1180,820,100]};
 export function menu(W,H,safe={l:0,r:0,b:0,t:0}){
- const kind=H>W?'p':H<=480?'l':'w',v=(p,l,w)=>({p,l,w})[kind],[bw,bh,b0]=BASE[kind],head=(isPhone(W,H)?max(safe.t+14,62):max(safe.t,28))+8+BTN,
+ const kind=H>W?'p':H<=480?'l':'w',v=(p,l,w)=>({p,l,w})[kind],[bw,bh,b0]=BASE[kind],head=sysTop(W,H,safe.t)+8+BTN,
   k=min(1.5,(W-safe.l-safe.r+60)/bw,(H-safe.b-head)/(bh-b0)),cx=(safe.l+W-safe.r)/2,room=(H-safe.b-head)-(bh-b0)*k,
   X=d=>cx+d*k,Y=y=>head+(y-b0)*k+room/2,low=y=>H-safe.b-(bh-y)*k,
   tiger=(d,y,th)=>{const u=th*k/5.1,foot=y-th*k*.045;return{u,tx:X(d),foot}},none={u:20,tx:-W,foot:H*.8},
