@@ -299,7 +299,7 @@ els.adultBtn.onclick();texts();
  G.P=Object.assign(G.fresh(),{box:{'lv1-1':true},star:{'s1-1':3}});const nav=c=>Object.defineProperty(W,'navigator',{value:{...c&&{clipboard:c}},configurable:true});
  nav({writeText:async x=>{clip=x}});await act('copy');assert(say().startsWith('복사했습니다')&&C.readRecord(clip));for(const c of[null,{writeText:async()=>{throw 0}}]){nav(c);await act('copy');assert(els.moveText.value===clip&&els.adult.innerHTML.includes('readonly')&&els.moveWho.textContent.includes('길게 눌러'))}
  G.P=Object.assign(G.fresh(),{box:{'n1-1':true},star:{'s1-1':1}});const mine=JSON.stringify(G.P);await act('paste');assert(els.moveWho.textContent.startsWith('지금 누구의 기록인지 알 수 없습니다')&&els.moveGo.textContent==='이 기기의 기록에 넣기');
- kid('<b>하늘');await act('paste');assert(els.moveWho.textContent.startsWith('지금은 <b>하늘의 기록')&&els.moveGo.textContent==='<b>하늘의 기록에 넣기'&&!els.adult.innerHTML.includes('하늘'));
+ kid('<b>아이');await act('paste');assert(els.moveWho.textContent.startsWith('지금은 <b>아이의 기록')&&els.moveGo.textContent==='<b>아이의 기록에 넣기'&&!els.adult.innerHTML.includes('하늘'));
  put('이상한 글');await act('merge');assert(say().startsWith('기록을 읽지 못했습니다')&&JSON.stringify(G.P)===mine&&els.moveText.value==='이상한 글');
  put(clip);kid('바다');await act('merge');assert(say().startsWith('그사이 사람이 바뀌어')&&JSON.stringify(G.P)===mine);const set=W.localStorage.setItem;W.localStorage.setItem=()=>{throw 0};await act('merge');W.localStorage.setItem=set;assert(say().startsWith('이 기기에 저장하지 못했습니다')&&JSON.stringify(G.P)===mine);
  await act('merge');assert.equal(say(),'넣었습니다. 새로 마친 것 1개, 별 2개, 논 기록 0개가 늘었습니다.');const k=JSON.parse(KEEP['teumtak-5']);assert.deepEqual([k.box,k.star],[{'n1-1':true,'lv1-1':true},{'s1-1':3}]);
